@@ -1,0 +1,44 @@
+[project]
+name = "doc-harness"
+version = "0.1.0"
+description = "Audit-first toolchain for Chinese technical documents."
+requires-python = ">=3.11"
+dependencies = ["doc-harness-audit"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+doc-harness-contracts = { workspace = true }
+doc-harness-audit = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.5",
+  "mypy>=1.8",
+  "import-linter>=2.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+exclude = ["packages/doc-harness-audit/src/doc_harness/audit/_vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "tests"]
+addopts = "-q"
+
+[tool.mypy]
+explicit_package_bases = true
+ignore_missing_imports = true
+exclude = ["packages/doc-harness-audit/src/doc_harness/audit/_vendor"]
+
+[tool.coverage.run]
+branch = true
+source = ["doc_harness"]

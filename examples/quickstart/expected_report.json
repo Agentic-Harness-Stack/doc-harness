@@ -1,0 +1,378 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "acf0bbdb-7fc7-4ecf-a98f-e12c03acf750",
+  "created_at": "2026-11-02T09:45:43.852083+00:00",
+  "document": {
+    "path": "examples/quickstart/sample.md",
+    "genre": "proposal",
+    "audience": [
+      "技术负责人"
+    ],
+    "purpose": "decide",
+    "title": "边缘推理平台选型建议",
+    "version": "",
+    "sha256": "2c8e05bf8d586b92f97051f2d29b1c34bf533adb087f715d1e34d525fb821e3a",
+    "chars": 375,
+    "language": "zh-CN"
+  },
+  "engine": {
+    "name": "doc-harness",
+    "version": "0.1.0",
+    "ruleset_version": "tech-deai-v2.1",
+    "model": "",
+    "mode": "standard",
+    "deterministic_only": true
+  },
+  "verdict": {
+    "status": "fail",
+    "summary": "存在 P0 实质性问题或维度失败（如不可执行计划/与证据矛盾），需要 L3 提案和人工签核。",
+    "confidence": 0.7,
+    "quadrant": "内容待核 / 存在 P0",
+    "l3_required": true,
+    "human_signoff_required": true
+  },
+  "dimensions": [
+    {
+      "id": "fact_fidelity",
+      "name": "事实与证据",
+      "status": "not_applicable",
+      "summary": "单文档审计未提供原文对照；改写前后请运行 check_fidelity/verify_fidelity。",
+      "issue_count": 0
+    },
+    {
+      "id": "argument",
+      "name": "论证与决策",
+      "status": "fail",
+      "score": 56.6,
+      "summary": "检查 claim-evidence、跨节矛盾、建议可执行性；L3 需人工签核。",
+      "issue_count": 1
+    },
+    {
+      "id": "genre",
+      "name": "体裁与读者任务",
+      "status": "pass",
+      "score": 100.0,
+      "summary": "检查必需件、结构自由度、读者任务。",
+      "issue_count": 0
+    },
+    {
+      "id": "ai_tells",
+      "name": "AI 痕迹",
+      "status": "pass",
+      "score": 81.1,
+      "summary": "词法/句式/结构/认知/翻译腔/路线图模板；只统计 effective 命中。",
+      "issue_count": 8
+    },
+    {
+      "id": "readability",
+      "name": "可读性",
+      "status": "pass",
+      "score": 93.0,
+      "summary": "句长/段长节奏、长句比例、扫读负担。",
+      "issue_count": 0
+    },
+    {
+      "id": "information_architecture",
+      "name": "信息架构",
+      "status": "warn",
+      "score": 56.0,
+      "summary": "详略、章节功能、标题路标、列表/表格可读性。",
+      "issue_count": 0
+    }
+  ],
+  "issues": [
+    {
+      "id": "ISS-001",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "建设",
+      "why": "抽象词，未落到具体对象/结果",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 86,
+        "end": 88,
+        "text": "业务。平台采用统一调度、统一模型仓库和统一监控，降低重复【建设】。 现状 过去两个季度，模型调用量增长约 3 倍，现有三",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "建设",
+          "text": "业务。平台采用统一调度、统一模型仓库和统一监控，降低重复【建设】。 现状 过去两个季度，模型调用量增长约 3 倍，现有三"
+        }
+      ],
+      "rule_id": "建设",
+      "tags": [
+        "soft",
+        "L1"
+      ]
+    },
+    {
+      "id": "ISS-002",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "建设",
+      "why": "抽象词，未落到具体对象/结果",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 214,
+        "end": 216,
+        "text": "台，复用现有 GPU 资源。 方案 B：继续按业务线独立【建设】。 方案 C：全部迁移到公有云推理服务。 初步判断，方案",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "建设",
+          "text": "台，复用现有 GPU 资源。 方案 B：继续按业务线独立【建设】。 方案 C：全部迁移到公有云推理服务。 初步判断，方案"
+        }
+      ],
+      "rule_id": "建设",
+      "tags": [
+        "soft",
+        "L1"
+      ]
+    },
+    {
+      "id": "ISS-003",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "建设",
+      "why": "抽象词，未落到具体对象/结果",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 267,
+        "end": 269,
+        "text": "判断，方案 A 在成本和可控性之间更平衡；方案 B 重复【建设】；方案 C 受数据出域限制。 投入路线 第一阶段（0–6",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "建设",
+          "text": "判断，方案 A 在成本和可控性之间更平衡；方案 B 重复【建设】；方案 C 受数据出域限制。 投入路线 第一阶段（0–6"
+        }
+      ],
+      "rule_id": "建设",
+      "tags": [
+        "soft",
+        "L1"
+      ]
+    },
+    {
+      "id": "ISS-004",
+      "dimension": "argument",
+      "severity": "P0",
+      "layer": "L4",
+      "title": "不可执行的计划/路线图",
+      "why": "路线图只有时间桶、清单和比例，缺少负责人、前置依赖、通过/停止标准、基线或资源口径",
+      "fix": "路线图不是日历+清单+比例。补负责人、前置依赖、基线/资源口径、通过标准、停止条件；否则只是正确但不可执行的建议。",
+      "needs_human": true,
+      "confidence": 0.85,
+      "span": {
+        "start": 305,
+        "end": 421,
+        "text": "第一阶段（0–6 个月）完成试点；第二阶段（6–18 个月）推广到全部业务线；第三阶段（18 个月以上）实现全覆盖。资源按 70/20/10 分配，70% 用于平台建设，20% 用于试点，10% 用于前沿探索。…",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "roadmap_template",
+          "text": "第一阶段（0–6 个月）完成试点；第二阶段（6–18 个月）推广到全部业务线；第三阶段（18 个月以上）实现全覆盖。资源按 70/20/10 分配，70% 用于平台建设，20% 用于试点，10% 用于前沿探索。…"
+        }
+      ],
+      "rule_id": "roadmap_template",
+      "tags": [
+        "L4",
+        "L4"
+      ]
+    },
+    {
+      "id": "ISS-005",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "赋能",
+      "why": "赋能：于试点，10% 用于前沿探索。 预期收益 平台建成后，将【赋能】各业务团队，形成模型上线闭环，显著提升资源利用率和交付效",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.85,
+      "span": {
+        "start": 407,
+        "end": 409,
+        "text": "于试点，10% 用于前沿探索。 预期收益 平台建成后，将【赋能】各业务团队，形成模型上线闭环，显著提升资源利用率和交付效",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "赋能",
+          "text": "于试点，10% 用于前沿探索。 预期收益 平台建成后，将【赋能】各业务团队，形成模型上线闭环，显著提升资源利用率和交付效"
+        }
+      ],
+      "rule_id": "赋能",
+      "tags": [
+        "banned",
+        "L1"
+      ]
+    },
+    {
+      "id": "ISS-006",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "闭环",
+      "why": "抽象词，未落到具体对象/结果",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 421,
+        "end": 423,
+        "text": "。 预期收益 平台建成后，将赋能各业务团队，形成模型上线【闭环】，显著提升资源利用率和交付效率。 决策请求 请批准平台立",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "闭环",
+          "text": "。 预期收益 平台建成后，将赋能各业务团队，形成模型上线【闭环】，显著提升资源利用率和交付效率。 决策请求 请批准平台立"
+        }
+      ],
+      "rule_id": "闭环",
+      "tags": [
+        "soft",
+        "L1"
+      ]
+    },
+    {
+      "id": "ISS-007",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "显著",
+      "why": "抽象词，未落到具体对象/结果",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 424,
+        "end": 426,
+        "text": "期收益 平台建成后，将赋能各业务团队，形成模型上线闭环，【显著】提升资源利用率和交付效率。 决策请求 请批准平台立项，并",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "显著",
+          "text": "期收益 平台建成后，将赋能各业务团队，形成模型上线闭环，【显著】提升资源利用率和交付效率。 决策请求 请批准平台立项，并"
+        }
+      ],
+      "rule_id": "显著",
+      "tags": [
+        "soft",
+        "L1"
+      ]
+    },
+    {
+      "id": "ISS-008",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L4",
+      "title": "万能增益句",
+      "why": "万能增益句：期收益 平台建成后，将赋能各业务团队，形成模型上线闭环，【显著提升资源利用率和交付效率】。 决策请求 请批准平台立项，并确认首期资源。",
+      "fix": "把“提升能力”落到具体对象、动作、数值和结果。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 424,
+        "end": 438,
+        "text": "期收益 平台建成后，将赋能各业务团队，形成模型上线闭环，【显著提升资源利用率和交付效率】。 决策请求 请批准平台立项，并确认首期资源。",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "vague_gain",
+          "text": "期收益 平台建成后，将赋能各业务团队，形成模型上线闭环，【显著提升资源利用率和交付效率】。 决策请求 请批准平台立项，并确认首期资源。"
+        }
+      ],
+      "rule_id": "vague_gain",
+      "tags": [
+        "L4",
+        "L4"
+      ]
+    },
+    {
+      "id": "ISS-009",
+      "dimension": "ai_tells",
+      "severity": "P2",
+      "layer": "L1",
+      "title": "提升",
+      "why": "抽象词，未落到具体对象/结果",
+      "fix": "回到上下文，判断是否承载真实信息；不承载就删除或改写。",
+      "needs_human": false,
+      "confidence": 0.65,
+      "span": {
+        "start": 426,
+        "end": 428,
+        "text": "益 平台建成后，将赋能各业务团队，形成模型上线闭环，显著【提升】资源利用率和交付效率。 决策请求 请批准平台立项，并确认",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "提升",
+          "text": "益 平台建成后，将赋能各业务团队，形成模型上线闭环，显著【提升】资源利用率和交付效率。 决策请求 请批准平台立项，并确认"
+        }
+      ],
+      "rule_id": "提升",
+      "tags": [
+        "soft",
+        "L1"
+      ]
+    }
+  ],
+  "l3_proposals": [
+    {
+      "id": "L3-001",
+      "issue_id": "ISS-004",
+      "section": "投入路线/计划",
+      "action": "restructure",
+      "reason": "路线图只有时间桶、清单和比例，缺少负责人、前置依赖、通过/停止标准、基线或资源口径",
+      "steelman": "原文试图用阶段化时间表给出投入顺序，优点是覆盖面广、易读；但缺少负责人、前置依赖、基线和停止条件，且可能与文档自己的诊断矛盾。",
+      "proposal": "改为 Gate 0–3 门控路线图：每道门写负责人（角色，待确认）、前置依赖、通过标准、停止/回退条件；验证基础设施前置；资源比例降级为待验证假设。",
+      "counterargument": "如果时间表只是内部讨论稿、不用于派活，缺 owner/gate 可以暂缓；但作为技术决策材料，必须可执行。",
+      "facts_to_preserve": [],
+      "needs_signoff": true
+    }
+  ],
+  "needs_human": [
+    {
+      "id": "Q-L3-ROADMAP",
+      "question": "路线图缺少负责人/依赖/停止条件，是否接受 L3 重写提案？",
+      "why": "L3 会删除/替换整节，涉及投入顺序和责任分配，必须由作者或决策者签核。",
+      "blocking": true
+    }
+  ],
+  "limitations": [
+    "本报告是编辑诊断，不是作者身份检测；不能用分数断定文本由 AI 或人类撰写。",
+    "结构严谨的真人文档也可能句长波动小；技术术语、引用和规范表达不应机械删除。",
+    "软性抽象词只在“未落到具体对象/结果”时计为风险；标题、表格、引号内已降级。",
+    "docx 提取不包含文本框、批注、修订痕迹和部分图表内容，长文档需人工核对。",
+    "提纲、工作稿、汇编材料的成稿度低，不能按成稿的同一把尺子评分。",
+    "Sprint 0 只做确定性扫描；claim-evidence、steelman、读者任务尚未接入 LLM judge。",
+    "单文档模式不做事实保真；请在改写前后提供原文/改写稿对。"
+  ],
+  "artifacts": []
+}

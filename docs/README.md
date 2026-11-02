@@ -1,6 +1,25 @@
 # Docs
 
-- `ADR-001-architecture.md`：四层架构（Engine / Agent / MCP / Skill）。
-- `ADR-002-reuse-stack.md`：复用优先的技术栈与许可证风险。
-- `SPRINT-0.md`：Sprint 0 计划。
-- `SPRINT-0-RESULT.md`：Sprint 0 结果（10 篇 seed、3 个测试、已知缺口）。
+## Start here
+
+- [Quickstart](guides/quickstart.md)
+- [CLI reference](reference/cli.md)
+- [Report contract](reference/contracts.md)
+
+## Concepts
+
+- [Architecture overview](architecture/overview.md)
+- [Agent runtime design](architecture/runtime.md)
+- [Related work](architecture/related-work.md)
+
+## Decisions
+
+- [ADR-0001: four-layer architecture](adr/0001-four-layer.md)
+- [ADR-0002: reuse-first stack](adr/0002-reuse-first.md)
+- [RFCs](rfcs/README.md)
+
+## Evaluation
+
+- [Benchmark methodology](benchmarks/methodology.md)
+- [Sprint 0 plan](process/sprints/sprint-0.md)
+- [Sprint 0 result](process/sprints/sprint-0-result.md)

@@ -1,0 +1,25 @@
+name: Rule false positive
+description: A rule fired on legitimate writing.
+title: "[rule-fp] "
+labels: [rule-fp]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID
+      placeholder: "ZH-AI-001 / ARG-ROADMAP-001"
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: Synthetic example
+      description: A minimal, non-confidential example that should not fire.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is legitimate
+    validations:
+      required: true

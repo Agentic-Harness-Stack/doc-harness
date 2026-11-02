@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Doc-Harness in research, please cite this repository."
+title: "Doc-Harness: audit-first toolchain for Chinese technical documents"
+type: software
+authors:
+  - name: "Doc-Harness contributors"
+repository-code: "https://github.com/Agentic-Harness-Stack/doc-harness"
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-11-02

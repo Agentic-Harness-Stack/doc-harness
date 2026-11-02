@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and usage
+    url: https://github.com/Agentic-Harness-Stack/doc-harness/discussions
+    about: Ask questions, share reports, discuss rule design.
+  - name: Security report
+    url: https://github.com/Agentic-Harness-Stack/doc-harness/security/advisories/new
+    about: Report vulnerabilities privately.

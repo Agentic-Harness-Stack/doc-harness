@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "doc-harness-audit"
+version = "0.1.0"
+description = "Audit-first engine for Chinese technical documents: facts, arguments, genre, AI-era writing quality."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Doc-Harness contributors" }]
+dependencies = [
+  "doc-harness-contracts",
+  "pydantic>=2.7",
+  "python-docx>=1.0",
+]
+
+[project.scripts]
+doc-harness = "doc_harness.audit.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc_harness"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/doc_harness/audit", "README.md"]
