@@ -10,6 +10,8 @@
 
 - [Architecture overview](architecture/overview.md)
 - [Agent runtime design](architecture/runtime.md)
+- [Feature matrix](architecture/feature-matrix.md)
+- [Anti-patterns and hard constraints](architecture/anti-patterns.md)
 - [Related work](architecture/related-work.md)
 
 ## Decisions
