@@ -1,0 +1,595 @@
+# Doc-Harness System Design
+
+> Status: v0.1 implemented; v0.2/v0.3 planned. This document separates **implemented**
+> from **planned** explicitly.
+>
+> Audience: maintainers, contributors, integrators, reviewers, and operators.
+
+## 1. Summary
+
+Doc-Harness is an **audit-first toolchain** for Chinese technical documents:
+technical proposals, architecture docs, white papers, review materials, standards,
+and technical decision/delivery materials.
+
+The problem is not that AI-generated documents are ungrammatical. The problem is
+that they are often **fluent but untrustworthy**: claims without evidence, numbers
+without baselines, roadmaps without owners, recommendations that contradict the
+document's own analysis, and sections that satisfy a template while saying nothing.
+
+Doc-Harness audits:
+
+1. **Facts and evidence**: numbers, dates, units, sources, negations, risks.
+2. **Arguments and decisions**: claim-evidence links, roadmap executability,
+   cross-section contradictions, empty advice.
+3. **Genre and reader task**: required elements, structure freedom, decision request,
+   actionability.
+4. **AI-era writing quality**: lexical, syntactic, structural, cognitive, and
+   translationese signals, with context suppression.
+5. **Readability and information architecture**: rhythm, scanability, section paths.
+
+It outputs a typed `AuditReport` and, when needed, an **L3 proposal** for substantive
+rewriting. It does not rewrite source files by default; L3 requires human sign-off.
+
+### Release shape
+
+| Release | Scope | Status |
+|---|---|---|
+| v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
+| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, 30-case benchmark | Planned |
+| v0.3 | Editor/CI integrations, domain packs, enterprise deployment | Planned |
+
+## 2. Goals and non-goals
+
+### Goals
+
+1. Make technical documents **verifiable and decision-ready**, not merely fluent.
+2. Give every finding a **span, evidence, severity, confidence, and rule ID**.
+3. Separate **audit** from **rewrite**; L3 is a proposal, not an automatic action.
+4. Make the engine **deterministic-first**, model-agnostic, and local-first.
+5. Reuse community components for parsing, NLP, linting, fact-checking, MCP, and
+   evaluation instead of rebuilding them.
+6. Build a **public benchmark** before claiming quality.
+
+### Non-goals
+
+- A humanizer, detector-evasion tool, or “undetectable AI” product.
+- A one-click full-document rewriter.
+- A general-purpose document editor or CMS.
+- An authorship detector. `template_risk` is an editorial diagnostic, not proof of
+  AI authorship.
+- A system that fabricates facts, sources, examples, or experience in order to look
+  specific.
+
+## 3. Users and use cases
+
+| User | Job | Input | Output |
+|---|---|---|---|
+| Technical writer | Improve a draft before review | `.docx` / `.md` | report + proposed fixes |
+| Architect / tech lead | Check a proposal is executable | proposal / architecture doc | P0/P1 findings, decision gaps |
+| Documentation team | Audit AI-generated drafts | draft | fact, genre, AI-tell findings |
+| Standards / compliance | Check mandatory sections and risks | standard / PRD | genre-contract findings |
+| CI / MCP client | Automate document checks | file path or text | JSON report / MCP result |
+
+Primary use cases:
+
+1. **Single-document audit**: “Is this document usable as-is?”
+2. **Rewrite/fidelity diff**: “Did the rewrite preserve facts and arguments?”
+3. **Outline expansion**: “Turn an outline into a draft without inventing facts.”
+4. **Review support**: “What must be fixed before the decision meeting?”
+
+## 4. Requirements
+
+### 4.1 Functional requirements
+
+- Ingest `.docx`, `.md`, `.txt`; PDF/PPTX planned.
+- Detect genre, audience, purpose, outline mode, and required elements.
+- Run deterministic rules for roadmap executability, outline/plan smell, genre
+  required elements, and AI-era writing signals.
+- Emit a schema-valid `AuditReport` in JSON and Markdown.
+- Provide stable CLI exit codes for pass/warn/fail/needs_human.
+- v0.2: build a fact/claim ledger with spans and sources.
+- v0.2: run opt-in LLM argument audits with calibration and abstention.
+- v0.2: expose read-only MCP tools plus one proposal tool.
+- v0.3: editor/CI integrations and domain packs.
+
+### 4.2 Non-functional requirements
+
+| Requirement | Target |
+|---|---|
+| Determinism | Same input + rules → same normalized report (except IDs/timestamps) |
+| Report contract | Pydantic v2 single source; generated JSON Schema |
+| Performance | Deterministic 10k-char audit p95 < 2s |
+| CI feedback | PR hot cache 3–5 min; hard ceiling 8 min |
+| Privacy | Local-first; no private docs in repo/CI/logs |
+| Extensibility | Rules, parsers, judges, and genre profiles are plugins |
+| Observability | Rule/model/prompt versions, cost, latency, degraded state |
+| License | Apache-2.0 code; CC-BY-4.0 docs; no unlicensed vendor in public builds |
+
+### 4.3 Constraints
+
+- Private documents must not enter the public benchmark or CI artifacts.
+- `tech-deai` vendored rules currently have no explicit license; public release is
+  blocked until relicensed or clean-room rewritten.
+- GPL/AGPL code (e.g., Marker, PyMuPDF) must not enter the core.
+- The engine must work offline; LLM use is opt-in.
+
+## 5. System context
+
+```mermaid
+flowchart LR
+    Author["Author / reviewer"] --> CLI["doc-harness CLI"]
+    CI["CI / GitHub Action"] --> CLI
+    MCPClient["MCP client / IDE"] --> MCP["doc-harness MCP server"]
+    CLI --> Engine["Audit engine"]
+    MCP --> Runtime["Agent runtime"]
+    Runtime --> Engine
+    Engine --> Report["AuditReport JSON / Markdown"]
+    Engine -. optional .-> LLM["LLM judge"]
+    Engine -. optional .-> Sources["Internal KB / Crossref / GitHub"]
+    Bench["Benchmark / evals"] --> Engine
+```
+
+Trust boundaries:
+
+- **Documents are untrusted input.** Assume malicious/oversized content.
+- **LLM providers are optional and untrusted.** No private data without explicit
+  configuration and redaction.
+- **External evidence sources are untrusted.** Claims must be linked, not blindly
+  trusted.
+- **Private corpora stay local.** Public benchmark data is synthetic or licensed.
+
+## 6. Logical architecture
+
+```mermaid
+flowchart TD
+    subgraph Interfaces["Interfaces"]
+        CLI["CLI"]
+        MCP["MCP server (v0.2)"]
+        Skill["Skill / editor integrations (v0.3)"]
+    end
+    subgraph Runtime["Agent runtime (v0.2)"]
+        Orchestrator["Orchestrator / state machine"]
+        Roles["Profile · Ingest · Ledger · Diagnose · Argue · Genre · Propose · Verify · Report"]
+    end
+    subgraph Engine["Audit engine"]
+        Ingest["Ingest"]
+        Rules["Deterministic rules"]
+        Ledger["Fact/claim ledger (v0.2)"]
+        Argument["Argument audit (v0.2)"]
+        Genre["Genre profiles"]
+        Report["Report builder"]
+    end
+    Contracts["Pydantic contracts + generated schema"]
+    CLI --> Engine
+    MCP --> Runtime
+    Skill --> MCP
+    Runtime --> Engine
+    Engine --> Contracts
+    Runtime --> Contracts
+```
+
+Four layers:
+
+1. **Engine**: deterministic contracts, rules, report. Model-independent.
+2. **Agent runtime**: state machine, roles, typed handoffs, human sign-off (v0.2).
+3. **MCP server**: read-only tools + proposal tool (v0.2).
+4. **Interfaces**: CLI, Skill, editor/CI integrations.
+
+## 7. Package and component design
+
+| Package | Responsibility | Status | Boundaries |
+|---|---|---|---|
+| `doc-harness-contracts` | Pydantic models, schema version, errors | v0.1 | No audit logic; no I/O |
+| `doc-harness-audit` | Engine, CLI, ingest, deterministic rules, render | v0.1 | No MCP; no editor UI |
+| `doc-harness-runtime` | Orchestrator, roles, state, tools, budget | v0.2 | No rule implementations |
+| `doc-harness-mcp` | MCP tools/resources/prompts, async jobs | v0.2 | Read-only by default |
+| `doc-harness-benchmark` | Cases, runner, human ratings, reports | v0.2 | Public/private split |
+| `doc-harness-integrations` | GitHub Action, VS Code, Word/Feishu adapters | v0.3 | Thin adapters |
+| `skills/doc-harness` | Portable playbook for agents | Planned | No business logic |
+
+Current tree:
+
+```text
+packages/
+  doc-harness-contracts/src/doc_harness/contracts/
+  doc-harness-audit/src/doc_harness/audit/
+    cli.py  engine.py  api.py  config.py
+    ingest/  rules/  render/  _vendor/
+benchmark/public/  benchmark/private/  schema/v1/
+docs/  examples/  scripts/  tests/
+```
+
+## 8. Data contracts
+
+`doc-harness-contracts` is the single source of truth. JSON Schema is generated, not
+hand-written.
+
+### 8.1 AuditReport v1 (implemented)
+
+- `schema_version`, `report_id`, `created_at`
+- `document`: path, genre, audience, purpose, sha256, chars, language
+- `engine`: name, version, ruleset, mode
+- `verdict`: `pass | warn | fail | needs_human`, summary, confidence, quadrant,
+  `l3_required`, `human_signoff_required`
+- `dimensions`: fact fidelity, argument, genre, AI tells, readability, information
+  architecture
+- `issues`: severity, layer, title, why, fix, span, evidence, `needs_human`,
+  confidence, `rule_id`, tags
+- `l3_proposals`: action, reason, steelman, counterargument, proposal,
+  facts-to-preserve, sign-off
+- `needs_human`, `limitations`, `artifacts`
+
+### 8.2 v0.2 additions (planned)
+
+- `coverage`: audited/partial/not_audited/skipped per dimension, scope, truncation.
+- `policy`: versioned fail-on, evidence requirements, FP budget, waivers, LLM/privacy.
+- `run`: engine/rules/profile/model/prompt hashes, seed, input SHA, budget, degraded.
+- `SpanV2`: block ID, intra-block offsets, document offsets, quote hash, section path,
+  table cell.
+- `Issue`: fingerprint, lifecycle status, first/last seen.
+- `FactLedger`, `ClaimGraph`, `ChangeLog`.
+
+### 8.3 Versioning
+
+- Package SemVer and schema version are independent.
+- Additive fields within a schema major are allowed; breaking changes require an RFC
+  and a major schema version.
+- A report with an unaudited fact dimension (`not_applicable` in v0.1; `not_audited` in v0.2) can never be `pass`.
+
+## 9. Core flows
+
+### 9.1 v0.1 single-document audit
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as CLI
+    participant I as Ingest
+    participant R as Rules
+    participant B as Report
+    U->>C: doc-harness audit file --genre
+    C->>I: extract text and blocks
+    I-->>C: blocks and spans
+    C->>R: deterministic analysis
+    R-->>C: findings, scores, limitations
+    C->>B: build AuditReport
+    B-->>U: JSON/Markdown + exit code
+```
+
+No LLM, no network, no source writes.
+
+### 9.2 v0.2 full audit (planned)
+
+```mermaid
+sequenceDiagram
+    participant C as CLI/MCP
+    participant O as Orchestrator
+    participant P as Profile
+    participant L as Ledger
+    participant D as Diagnose
+    participant A as Argue
+    participant G as Genre
+    participant V as Verify
+    participant H as Human
+    C->>O: audit(document, policy)
+    O->>P: genre/audience/purpose
+    O->>L: facts/claims/spans
+    O->>D: deterministic + semantic findings
+    O->>A: claim-evidence, roadmap, contradictions
+    O->>G: required elements, reader task
+    A-->>O: L3 proposals (steelman, counterargument)
+    O->>V: fidelity and over-edit checks
+    V-->>O: pass/warn/needs_human
+    O-->>H: L3 proposal + sign-off request
+    H-->>O: approve/reject + rationale
+    O-->>C: AuditReport + change log
+```
+
+### 9.3 Rewrite/fidelity diff (planned)
+
+Source + rewrite → extract protected facts → compare numbers/dates/units/negations/
+sources/risks → semantic audit → over-editing check → verdict. The engine never
+writes the rewrite itself.
+
+### 9.4 L3 lifecycle (planned)
+
+```text
+finding → L3 proposal → steelman → counterargument → human sign-off
+        → change log → optional external apply → rescan
+```
+
+If sign-off is missing, the proposal remains a proposal. Rejected proposals stay in
+the report; they are not silently dropped.
+
+### 9.5 MCP flow (planned)
+
+```text
+client → tool call → allowlist/size check → runtime → artifact store → typed result
+```
+
+Tools are read-only except `propose_rewrite`; no tool writes source files.
+
+## 10. Rule engine
+
+### 10.1 Registry (v0.2)
+
+Each rule has:
+
+```yaml
+id: DH-ARG-ROADMAP-001
+name: Unexecutable roadmap
+dimension: argument
+layer: L4
+severity: P0
+requires_llm: false
+version: 1
+fixtures: [tests/fixtures/rules/arg-roadmap-001.md]
+false_positive_note: "A public strategy document may omit owners by design."
+status: active
+```
+
+ID convention: `DH-<DIM>-<CAT>-<NNN>` (e.g. `DH-FACT-NUM-001`,
+`DH-ARG-CLAIM-001`, `DH-GEN-REQ-001`, `DH-AI-SYN-001`). IDs are never reused;
+deprecated rules keep their ID with `status: deprecated`.
+
+### 10.2 Severity policy
+
+- **P0**: blocks delivery/decision; needs evidence + span; cannot be triggered by an
+  AI-tell signal alone.
+- **P1**: fix before external use.
+- **P2**: diagnostic/optional; grouped and ranked.
+
+### 10.3 Context suppression
+
+Soft words and AI-tell patterns are suppressed when:
+
+- part of a technical compound (`开源生态`, `缓存机制`, `持续集成`);
+- followed by a concrete object/number (`优化接口延迟`);
+- inside headings, tables, quotes, or formal definitions;
+- allowed by a genre profile.
+
+The report distinguishes `raw`, `suppressed`, and `effective` hits.
+
+### 10.4 Lifecycle
+
+`proposed → active → deprecated`. A rule PR needs a fixture, expected span/severity,
+a false-positive note, a negative fixture, a regression test, and a benchmark delta
+or an explicit no-public-case-change baseline.
+
+## 11. Agent runtime (v0.2)
+
+### 11.1 State machine
+
+```text
+ingest → profile → ledger → diagnose → argue → genre → propose → verify → report
+```
+
+Each phase has typed input/output, a budget, a timeout, a failure mode, and a
+degraded path. The runtime is resumable from a run directory.
+
+### 11.2 Roles
+
+| Role | Responsibility | Hard boundary |
+|---|---|---|
+| Profile | genre/audience/purpose/required elements | cannot invent requirements |
+| Ingest | blocks/tables/comments/spans | cannot silently drop content |
+| Ledger | facts/claims/evidence links | cannot judge truth alone |
+| Diagnostician | find issues | cannot rewrite |
+| Argument auditor | claim-evidence, roadmap, contradictions, L3 | cannot delete author thesis |
+| Genre auditor | contract compliance | cannot require whole-doc elements from a section |
+| Style auditor | AI-era signals | cannot decide verdict alone |
+| Adversarial critic | residual tells/over-editing | cannot approve its own work |
+| Fidelity auditor | fact drift veto | cannot rewrite |
+| Reader advocate | decision/actionability | cannot judge prose quality |
+| Report writer | render report | cannot change findings |
+
+### 11.3 Handoffs and independence
+
+- Handoffs use a typed artifact plus a `HANDOFF v1` YAML index with base SHA and
+  artifact hashes. Free-text handoff is not a contract.
+- Author and reviewer are different sessions/identities.
+- Reviewer writes findings before reading the author summary.
+- Agent review is advisory; it is never human sign-off.
+- High-risk changes need two humans outside the author, including one external expert.
+
+### 11.4 Failure and degradation
+
+| Failure | Response |
+|---|---|
+| Parse error | report `not_audited`, include limitation |
+| Unsupported format | actionable error; no silent skip |
+| Budget/timeout | partial report, `degraded=true` |
+| LLM refusal/timeout | fall back to deterministic findings; no P0 from LLM alone |
+| Missing evidence | `needs_human` / `needs_source`; never fabricate |
+| Fact drift | reject rewrite; return to author |
+
+## 12. Fact and claim subsystem (v0.2)
+
+- **Facts**: numbers, dates, units, percentages, ranges, negations, modalities,
+  conditions, sources, risks, entities, table cells, code, links.
+- **Claims**: metric, causal, comparison, requirement, roadmap, risk, status,
+  recommendation.
+- **Evidence**: source, quote, span, confidence, freshness, attribution.
+- **Adapters**: MiniCheck/FActScore/SelfCheckGPT/RAGAS/ProvenanceGuard; no custom
+  factuality model.
+- **Cross-section consistency**: the same metric/date/unit/owner must not conflict
+  across sections; report both spans.
+- **Abstention**: if evidence is missing or ambiguous, return `needs_source`/`abstain`,
+  not a confident verdict.
+
+## 13. Argument audit and L3 governance (v0.2)
+
+Rules:
+
+- `DH-ARG-CLAIM-001`: decision-relevant claim without evidence.
+- `DH-ARG-ROADMAP-001`: roadmap missing owner/dependency/gate/stop/rollback.
+- `DH-ARG-CONTRADICT-001`: plan contradicts diagnosis/resources/timeline.
+- `DH-ARG-EMPTY-001`: empty advice (no object/condition/cost/owner).
+- `DH-ARG-DECISION-001`: decision material missing request/options/criteria.
+
+L3 proposal requirements:
+
+- steelman: strongest version of the author argument;
+- counterargument/alternatives;
+- facts-to-preserve;
+- action (`delete/replace/restructure/mark_needs_author`);
+- human sign-off record;
+- change log linking issue → proposal → sign-off → diff.
+
+Over-editing is measured and gated; L3 cannot be applied by the engine.
+
+## 14. Genre profiles (v0.2)
+
+Genre profiles are versioned YAML, not engine if/else:
+
+- required elements;
+- section scope (whole-document vs section);
+- weights and severity overrides;
+- waivers;
+- reader tasks;
+- outline vs finished-document rules.
+
+Known profiles: proposal, architecture, white paper, analysis, decision material,
+standard, PRD, report, discussion, brainstorm. Unknown genre → `needs_human`.
+
+## 15. Security, privacy, and license
+
+### 15.1 Untrusted input
+
+- DOCX zip bombs, XXE, macros/OLE, external relationships, path traversal.
+- Prompt injection in document text, comments, or hidden text.
+- MCP path allowlists, size limits, timeouts, no network by default.
+- No source writes from audit tools.
+
+### 15.2 Privacy
+
+- Local-first; no upload by default.
+- Private corpora are gitignored and never used in CI or uploaded artifacts.
+- Reports keep hashes/IDs, not document text, in logs.
+- LLM use is opt-in, with provider/privacy configuration and redaction.
+
+### 15.3 License
+
+- Code: Apache-2.0. Docs/synthetic examples: CC-BY-4.0 (`LICENSE-docs`).
+- `tech-deai` vendored rules have no explicit license; public release is blocked
+  until relicensed or clean-room rewritten.
+- Avoid GPL/AGPL code in the core (e.g., Marker, PyMuPDF).
+
+## 16. Observability, cost, and performance
+
+- Every run records: run ID, engine/rules/profile/model/prompt versions, input hash,
+  budget, token/cost, latency, degraded state.
+- Metrics: P0 recall/precision, false positives per document, over-editing rate,
+  reader-task time, needs_human precision, L3 acceptance, cost p50/p95.
+- Performance targets: deterministic 10k chars p95 < 2s; standard LLM audit p95 < 90s;
+  cost ≤ ¥1/document (v0.2 target).
+
+## 17. Run artifacts and storage
+
+```text
+.dae/runs/<run_id>/
+  source.txt
+  doc-profile.json
+  fact-ledger.json        # v0.2
+  claim-graph.json        # v0.2
+  scan-before.json
+  findings.json
+  l3-proposals.json
+  change-log.json         # only for proposals/applications
+  report.json
+  report.md
+  trace.jsonl
+```
+
+Artifacts are versioned by run; the source document is never mutated.
+
+## 18. Deployment and operations
+
+- **Local CLI** (v0.1): `uv run doc-harness audit`.
+- **CI**: GitHub Action / `--fail-on` / SARIF (planned).
+- **MCP**: stdio first; streamable HTTP later; read-only default.
+- **Private deployment**: local/on-prem; no SaaS requirement.
+- **Release**: release-please, TestPyPI dry run, PyPI Trusted Publishing, sigstore,
+  SBOM, checksums, rollback plan.
+
+## 19. Testing and benchmark
+
+- Unit: contracts, rules, suppression, parser fixtures.
+- Integration: CLI, MCP tools, report schema, run artifacts.
+- E2E: clean wheel install, sample audit, exit codes.
+- Golden: normalized reports for a fixed corpus.
+- Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
+- Benchmark: 30 dev / 300 frozen test; human ratings; baselines; Wilson CIs.
+- Gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false positives
+  ≤0.15/doc, over-editing ≤5%, reader task +20%.
+
+## 20. Roadmap
+
+| Release | Scope | Status |
+|---|---|---|
+| v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
+| v0.2 | Fact ledger, claim graph, argument audit, L3 sign-off, MCP, 30-case benchmark | Planned (Sprint 1–3) |
+| v0.3 | Word/Feishu/CI integrations, domain packs, enterprise deployment | Planned |
+
+Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
+[#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12); plan in
+[PLAN](../process/PLAN.md).
+
+## 21. Risks and open questions
+
+| Risk | Mitigation |
+|---|---|
+| `tech-deai` license unclear | relicense/clean-room; isolate from public wheel |
+| LLM cost/instability | deterministic first; small models; cache; pin/version; abstain |
+| Benchmark validity | 30/300 cases, human ratings, frozen test, no SOTA claims |
+| Single maintainer | agent roles + independent review; bootstrap rules; second maintainer |
+| Scope creep | Sprint gates; one big bet; explicit non-goals |
+| False positives erode trust | FP budget, negative fixtures, context suppression, grouped P2 |
+| Over-editing | L3 sign-off, facts-to-preserve, over-editing metric ≤5% |
+
+Open questions:
+
+1. Publish a root meta package `doc-harness` or only `doc-harness-audit`?
+2. MCP transport priority: stdio first, then HTTP?
+3. Word vs Feishu vs VS Code integration order?
+4. Which LLM providers are allowed for private deployments?
+5. How to fund/maintain the 300-case benchmark?
+
+## 22. Appendices
+
+### Rule ID convention
+
+`DH-<DIM>-<CAT>-<NNN>`
+
+- DIM: `FACT`, `ARG`, `GEN`, `AI`, `READ`, `IA`
+- CAT: short category (`NUM`, `ROADMAP`, `REQ`, `SYN`)
+- NNN: zero-padded sequence, never reused
+
+### Abridged report example (required document/engine fields omitted)
+
+```json
+{
+  "schema_version": "1.0.0",
+  "verdict": {"status": "fail", "l3_required": true},
+  "dimensions": [{"id": "argument", "status": "fail"}],
+  "issues": [{
+    "severity": "P0",
+    "layer": "L3",
+    "dimension": "argument",
+    "title": "不可执行的计划/路线图",
+    "why": "缺少负责人/依赖/停止条件",
+    "fix": "改为 gate/owner/dependency/criteria/stop",
+    "needs_human": true
+  }]
+}
+```
+
+### Glossary
+
+- **Claim**: a statement that can be supported or refuted.
+- **Evidence**: source, quote, data, or test supporting a claim.
+- **L1/L2/L3**: expression edit / structural rewrite / substantive rewrite.
+- **L3 proposal**: a proposed deletion/replacement requiring human sign-off.
+- **Genre contract**: required elements and structure freedom for a document type.
+- **Effective hit**: a finding counted after context suppression.
+- **Over-editing**: unjustified change to facts, claims, or author intent.

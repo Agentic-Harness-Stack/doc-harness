@@ -8,6 +8,7 @@
 
 ## Concepts
 
+- [System design](architecture/system-design.md)
 - [Architecture overview](architecture/overview.md)
 - [Agent runtime design](architecture/runtime.md)
 - [Feature matrix](architecture/feature-matrix.md)

@@ -133,7 +133,7 @@ CLI · MCP · CI/SARIF · editor integrations
 - **L3 is a proposal.** It carries a steelman, a counterargument, and a sign-off requirement.
 - **Reports are typed.** Every issue has a span, evidence, severity, confidence, and rule ID.
 
-Design details: [`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md), [`docs/architecture/related-work.md`](docs/architecture/related-work.md).
+Design details: [`docs/architecture/system-design.md`](docs/architecture/system-design.md), [`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md), [`docs/architecture/related-work.md`](docs/architecture/related-work.md).
 
 ## Why not another humanizer
 
