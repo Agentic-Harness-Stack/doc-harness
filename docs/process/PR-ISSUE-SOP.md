@@ -29,7 +29,8 @@ sign-off.
 - Never use admin bypass or force-push. If a break-glass action is unavoidable,
   stop and require a human decision recorded in `docs/process/signoffs/`.
 - Keep at most one `status:*` label; replace the previous status label when the
-  state changes. A resolved/merged item has no `status:*` label.
+  state changes. A merged PR has no `status:*` label; a resolved issue retains
+  `status:resolved` as its terminal label.
 
 ## 1. Inventory
 
@@ -266,8 +267,8 @@ If any box is unchecked or the evidence is ambiguous, keep the issue open.
 
 ## 6. Labels
 
-Keep at most one `status:*` label; replace the previous one. Do not add a status
-label to a closed/merged item.
+Keep at most one `status:*` label; replace the previous one. A merged PR has no
+status label; a resolved issue retains `status:resolved`.
 
 | Label | Meaning |
 |---|---|
