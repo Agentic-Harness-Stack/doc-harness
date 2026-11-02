@@ -31,15 +31,27 @@ ABSOLUTE_PATH_PATTERNS = [
 ]
 
 TEXT_SUFFIXES = {
-    ".md", ".py", ".toml", ".yaml", ".yml", ".json", ".txt", ".cff",
-    ".ini", ".cfg", ".sh", ".ps1", ".html", ".css", ".js", ".ts",
+    ".md",
+    ".py",
+    ".toml",
+    ".yaml",
+    ".yml",
+    ".json",
+    ".txt",
+    ".cff",
+    ".ini",
+    ".cfg",
+    ".sh",
+    ".ps1",
+    ".html",
+    ".css",
+    ".js",
+    ".ts",
 }
 
 
 def tracked_files() -> list[Path]:
-    out = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True
-    ).stdout
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
     return [ROOT / p for p in out.decode("utf-8", "ignore").split("\0") if p]
 
 

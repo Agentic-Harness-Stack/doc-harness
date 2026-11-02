@@ -42,7 +42,9 @@ def _print_summary(report: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="doc-harness", description="Audit-first toolchain for Chinese technical documents.")
+    ap = argparse.ArgumentParser(
+        prog="doc-harness", description="Audit-first toolchain for Chinese technical documents."
+    )
     ap.add_argument("--version", action="version", version=f"doc-harness {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -50,7 +52,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("file", type=Path)
     a.add_argument("--genre", default="auto")
     a.add_argument("--audience", action="append", default=[])
-    a.add_argument("--purpose", default="unknown", choices=["decide", "inform", "comply", "persuade", "record", "expand", "review", "unknown"])
+    a.add_argument(
+        "--purpose",
+        default="unknown",
+        choices=["decide", "inform", "comply", "persuade", "record", "expand", "review", "unknown"],
+    )
     a.add_argument("--mode", default="standard", choices=["quick", "standard", "deep"])
     a.add_argument("--json", type=Path, default=None, help="写出 JSON 报告")
     a.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 报告")
@@ -74,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             return 4
         if args.validate:
             from doc_harness.contracts import validate_report
+
             validate_report(report)
         if args.json:
             write_report(report, out_json=args.json)

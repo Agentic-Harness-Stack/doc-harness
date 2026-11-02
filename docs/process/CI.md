@@ -1,0 +1,84 @@
+# CI and release gates
+
+Status: v0.1 baseline. PR feedback target: 3–5 minutes; hard ceiling 8 minutes.
+
+## Current PR jobs
+
+| Job | Purpose | Blocking |
+|---|---|---|
+| `pr-title` | Conventional Commits title | yes |
+| `dco` | `Signed-off-by` on every non-merge commit | yes |
+| `privacy` | tracked private paths, absolute local paths, secret patterns | yes |
+| `test (3.11/3.12/3.13)` | ruff, format check, mypy, import-linter, pytest + coverage, schema diff, benchmark, build, wheel smoke | yes |
+| `CI gate` | stable aggregation check | yes |
+
+`CI gate` is the check name branch protection should require. Do not require every
+matrix job name directly; renaming a job would silently break protection.
+
+## Planned jobs
+
+| Job | Purpose | Notes |
+|---|---|---|
+| `quality` | lint/format/type/import-linter/schema in one fast job | split from `test` |
+| `dependency-audit` | pip-audit on runtime dependencies | non-blocking for 3 PRs, then required |
+| `secret-scan` | gitleaks full history | rotate first, then clean |
+| `benchmark-smoke` | public smoke + artifact | separate from test |
+| `build` | wheel/sdist + twine check | upload artifact |
+| `wheel-smoke` | clean venv install | needs build |
+| `docs` | `mkdocs build --strict` | add mkdocs.yml first |
+| `coverage` | combine matrix, ratchet thresholds | baseline first |
+
+## Branch protection
+
+Current repository is private on GitHub Free: branch protection and rulesets
+return 403. Merge discipline is process-enforced (see `WORKING-AGREEMENTS.md`).
+When Pro/Team or public is available, require `CI gate`, conversation resolution,
+linear history, no force push, no deletion, and 0 approvals (solo) or 1 approval
+after a second maintainer exists.
+
+## Coverage
+
+Current baseline: contracts high, audit ~69%, total ~69%. Ratchet plan:
+
+1. Baseline: report only (`fail_under=0`).
+2. Add in-process CLI tests; raise total to 70.
+3. Raise contracts and audit core to 85; exclude `_vendor`, CLI glue.
+4. Never lower a threshold to merge; fix or split the change.
+
+## Architecture gates
+
+`import-linter` currently enforces:
+
+- `doc_harness.contracts` must not import `doc_harness.audit`.
+- `doc_harness.audit` must not import `mcp`.
+- Layers: `doc_harness.audit` -> `doc_harness.contracts`.
+
+## Supply chain
+
+- Dependabot weekly; group minor/patch; majors separate.
+- `pip-audit` for runtime dependencies; `gitleaks` for secrets.
+- CodeQL, dependency-review, Scorecard only when public or GHAS is available.
+- Pin Actions by SHA once Dependabot grouping is stable; keep version comments.
+- Least privilege: `contents: read`; release adds `id-token: write` only.
+
+## Release (planned)
+
+- release-please with Conventional Commits and squash merges.
+- Version consistency check across root, packages, `__version__`, `CITATION.cff`.
+- TestPyPI dry run -> PyPI Trusted Publishing -> sigstore -> GitHub Release.
+- Attach wheel, sdist, SBOM, SHA256SUMS, `.sigstore.json`.
+- No public release while `tech-deai` provenance is unresolved.
+
+## Performance budget
+
+- PR hot cache: 3–5 minutes.
+- PR cold cache: <8 minutes.
+- CodeQL, lychee, full benchmark, LLM eval: nightly/main only, not PR blocking.
+
+## If only five things
+
+1. Add `CI gate` and make it the required check when protection is available.
+2. Fix coverage measurement (in-process CLI tests) and ratchet.
+3. Enforce import-linter and Ruff TID.
+4. Add release workflow with TestPyPI/PyPI/sigstore/SBOM.
+5. Add supply-chain baseline: Dependabot groups, pip-audit, gitleaks, SHA pinning.

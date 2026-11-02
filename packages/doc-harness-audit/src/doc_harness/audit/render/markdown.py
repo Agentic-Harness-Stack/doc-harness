@@ -70,7 +70,9 @@ def render_markdown(report: dict[str, Any]) -> str:
     if report.get("needs_human"):
         lines += ["", "## 需要人工确认", ""]
         for q in report["needs_human"]:
-            lines.append(f"- **{q['id']}**（{'阻塞' if q.get('blocking') else '非阻塞'}）：{q['question']}  \n  原因：{q['why']}")
+            lines.append(
+                f"- **{q['id']}**（{'阻塞' if q.get('blocking') else '非阻塞'}）：{q['question']}  \n  原因：{q['why']}"
+            )
 
     lines += ["", "## 限制", ""]
     for lim in report.get("limitations", []):

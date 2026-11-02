@@ -119,10 +119,7 @@ def audit(
     needs_human: list[NeedsHuman] = []
     seen: set[tuple[str, str]] = set()
 
-    effective_hits = [
-        h for h in scan.get("pattern_hits", [])
-        if h.get("severity") in {"strong", "medium"}
-    ]
+    effective_hits = [h for h in scan.get("pattern_hits", []) if h.get("severity") in {"strong", "medium"}]
     for hit in effective_hits:
         key = (hit.get("name", ""), hit.get("context", "")[:80])
         if key in seen:
@@ -208,16 +205,20 @@ def audit(
 
     dims = [
         Dimension(
-            id="fact_fidelity", name="事实与证据",
-            status=cast(DimensionStatus, "not_applicable"), score=None,
+            id="fact_fidelity",
+            name="事实与证据",
+            status=cast(DimensionStatus, "not_applicable"),
+            score=None,
             summary="单文档审计未提供原文对照；改写前后请运行 check_fidelity/verify_fidelity。",
             issue_count=sum(1 for i in issues if i.dimension == "fact_fidelity"),
         ),
         Dimension(
-            id="argument", name="论证与决策",
+            id="argument",
+            name="论证与决策",
             status=cast(
                 DimensionStatus,
-                "fail" if any(i.dimension == "argument" and i.severity == "P0" for i in issues)
+                "fail"
+                if any(i.dimension == "argument" and i.severity == "P0" for i in issues)
                 else _dimension_status(quality.get("论证主线"), fail_below=45, warn_below=65),
             ),
             score=quality.get("论证主线"),
@@ -225,7 +226,8 @@ def audit(
             issue_count=sum(1 for i in issues if i.dimension == "argument"),
         ),
         Dimension(
-            id="genre", name="体裁与读者任务",
+            id="genre",
+            name="体裁与读者任务",
             status=cast(
                 DimensionStatus,
                 "needs_human" if outline_mode else _dimension_status(quality.get("体裁适配")),
@@ -235,7 +237,8 @@ def audit(
             issue_count=sum(1 for i in issues if i.dimension == "genre"),
         ),
         Dimension(
-            id="ai_tells", name="AI 痕迹",
+            id="ai_tells",
+            name="AI 痕迹",
             status=cast(
                 DimensionStatus,
                 "pass" if template_risk <= 30 else "warn" if template_risk <= 55 else "fail",
@@ -245,14 +248,16 @@ def audit(
             issue_count=sum(1 for i in issues if i.dimension == "ai_tells"),
         ),
         Dimension(
-            id="readability", name="可读性",
+            id="readability",
+            name="可读性",
             status=cast(DimensionStatus, _dimension_status(quality.get("可读性"))),
             score=quality.get("可读性"),
             summary="句长/段长节奏、长句比例、扫读负担。",
             issue_count=0,
         ),
         Dimension(
-            id="information_architecture", name="信息架构",
+            id="information_architecture",
+            name="信息架构",
             status=cast(DimensionStatus, _dimension_status(quality.get("结构节奏"))),
             score=quality.get("结构节奏"),
             summary="详略、章节功能、标题路标、列表/表格可读性。",

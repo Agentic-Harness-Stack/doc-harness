@@ -60,15 +60,7 @@ Replace placeholders before running. These require GitHub Pro/Team or a public r
 gh api -X PUT repos/Agentic-Harness-Stack/doc-harness/branches/main/protection \
   -H "Accept: application/vnd.github+json" \
   -F required_status_checks.strict=true \
-  -F required_status_checks.contexts[]='lint' \
-  -F required_status_checks.contexts[]='type' \
-  -F required_status_checks.contexts[]='test (3.11)' \
-  -F required_status_checks.contexts[]='test (3.12)' \
-  -F required_status_checks.contexts[]='test (3.13)' \
-  -F required_status_checks.contexts[]='schema-drift' \
-  -F required_status_checks.contexts[]='benchmark-smoke' \
-  -F required_status_checks.contexts[]='build' \
-  -F required_status_checks.contexts[]='wheel-smoke' \
+  -F required_status_checks.contexts[]='CI gate' \
   -F enforce_admins=true \
   -F required_pull_request_reviews.dismiss_stale_reviews=true \
   -F required_pull_request_reviews.required_approving_review_count=1 \

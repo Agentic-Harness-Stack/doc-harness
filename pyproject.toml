@@ -41,4 +41,33 @@ exclude = ["packages/doc-harness-audit/src/doc_harness/audit/_vendor"]
 
 [tool.coverage.run]
 branch = true
-source = ["doc_harness"]
+parallel = true
+source = ["doc_harness.contracts", "doc_harness.audit"]
+omit = ["*/_vendor/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 0
+
+
+[tool.importlinter]
+root_package = "doc_harness"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "contracts must not import audit"
+type = "forbidden"
+source_modules = ["doc_harness.contracts"]
+forbidden_modules = ["doc_harness.audit"]
+
+[[tool.importlinter.contracts]]
+name = "audit core must not import mcp"
+type = "forbidden"
+source_modules = ["doc_harness.audit"]
+forbidden_modules = ["mcp"]
+
+[[tool.importlinter.contracts]]
+name = "layers: audit -> contracts"
+type = "layers"
+layers = ["doc_harness.audit", "doc_harness.contracts"]

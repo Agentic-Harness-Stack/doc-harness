@@ -65,20 +65,21 @@ def main() -> int:
                 deferred += 1
                 continue
             if any(
-                i["dimension"] == kf.get("dimension") and i["severity"] == kf.get("severity")
-                for i in report["issues"]
+                i["dimension"] == kf.get("dimension") and i["severity"] == kf.get("severity") for i in report["issues"]
             ):
                 found += 1
-        rows.append({
-            "doc_id": case["doc_id"],
-            "genre": report["document"]["genre"],
-            "verdict": report["verdict"]["status"],
-            "issues": len(report["issues"]),
-            "l3": len(report["l3_proposals"]),
-            "expected": len(case.get("known_findings", [])),
-            "found": found,
-            "deferred": deferred,
-        })
+        rows.append(
+            {
+                "doc_id": case["doc_id"],
+                "genre": report["document"]["genre"],
+                "verdict": report["verdict"]["status"],
+                "issues": len(report["issues"]),
+                "l3": len(report["l3_proposals"]),
+                "expected": len(case.get("known_findings", [])),
+                "found": found,
+                "deferred": deferred,
+            }
+        )
 
     print("| doc_id | genre | verdict | issues | L3 | expected/found | deferred |")
     print("|---|---|---|---:|---:|---:|---:|")

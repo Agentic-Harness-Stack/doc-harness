@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +19,7 @@ jobs:
   pr-title:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Validate PR title
@@ -28,6 +30,7 @@ jobs:
   dco:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +44,7 @@ jobs:
 
   privacy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Check private paths and secrets
@@ -48,6 +52,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -58,10 +63,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
-      - run: uv sync --all-packages
+      - run: uv sync --all-packages --locked
       - run: uv run ruff check .
+      - run: uv run ruff format --check .
       - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
-      - run: uv run pytest
+      - run: uv run lint-imports
+      - run: uv run pytest --cov=doc_harness.contracts --cov=doc_harness.audit --cov-report=term-missing
       - run: uv run doc-harness --version
       - run: uv run python scripts/export_schema.py
       - run: git diff --exit-code schema/v1/audit-report.schema.json
@@ -73,3 +80,22 @@ jobs:
           /tmp/dh-venv/bin/pip install dist/*.whl
           /tmp/dh-venv/bin/doc-harness --version
           /tmp/dh-venv/bin/doc-harness audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]
+
+  gate:
+    name: CI gate
+    if: always()
+    needs: [pr-title, dco, privacy, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all gates to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "required job failed: $result"; exit 1 ;;
+            esac
+          done

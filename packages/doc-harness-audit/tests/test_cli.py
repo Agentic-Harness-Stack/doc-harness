@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from doc_harness.audit import cli
 from doc_harness.contracts import validate_report
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -13,9 +14,20 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_cli_audit_synthetic_example(tmp_path: Path):
     out = tmp_path / "report.json"
     proc = subprocess.run(
-        [sys.executable, "-m", "doc_harness.audit.cli", "audit", "examples/quickstart/sample.md",
-         "--genre", "proposal", "--json", str(out)],
-        cwd=ROOT, capture_output=True, text=True,
+        [
+            sys.executable,
+            "-m",
+            "doc_harness.audit.cli",
+            "audit",
+            "examples/quickstart/sample.md",
+            "--genre",
+            "proposal",
+            "--json",
+            str(out),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
     )
     assert proc.returncode == 1, proc.stderr
     report = json.loads(out.read_text(encoding="utf-8"))
@@ -29,7 +41,27 @@ def test_cli_audit_synthetic_example(tmp_path: Path):
 def test_cli_version():
     proc = subprocess.run(
         [sys.executable, "-m", "doc_harness.audit.cli", "--version"],
-        cwd=ROOT, capture_output=True, text=True,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
     )
     assert proc.returncode == 0
     assert "doc-harness" in proc.stdout
+
+
+def test_cli_main_in_process(tmp_path: Path):
+    out = tmp_path / "report.json"
+    code = cli.main(
+        [
+            "audit",
+            str(ROOT / "examples/quickstart/sample.md"),
+            "--genre",
+            "proposal",
+            "--json",
+            str(out),
+        ]
+    )
+    assert code == 1
+    report = json.loads(out.read_text(encoding="utf-8"))
+    validate_report(report)
+    assert report["verdict"]["status"] == "fail"
