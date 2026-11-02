@@ -32,7 +32,7 @@ Doc-Harness is designed to audit:
 
 v0.1 implements the deterministic subset: roadmap/plan executability, outline and
 genre required elements, AI-tell signals, and readability/IA scores. Fact ledger,
-claim graph, LLM argument audit, and rewrite/fidelity diff are v0.2.
+claim graph, LLM argument audit, and rewrite/fidelity diff are v0.2.0; ledger-lite and diff are v0.2.0-beta.
 
 It outputs a typed `AuditReport` and, when needed, an **L3 proposal** for substantive
 rewriting. It does not rewrite source files by default; L3 requires human sign-off.
@@ -42,8 +42,9 @@ rewriting. It does not rewrite source files by default; L3 requires human sign-o
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
-| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, GitHub Action/SARIF, 30-case benchmark | Planned |
-| v0.3 | Editor integrations, domain packs, enterprise deployment | Planned |
+| v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI, 10 cases | Planned |
+| v0.2.0 | Claim graph, MiniCheck, genre profiles, LLM argument/L3, MCP, 30 cases | Planned |
+| v0.3 | 300-case frozen test, editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
 
@@ -96,10 +97,10 @@ Primary use cases:
   required elements, and AI-era writing signals.
 - Emit a schema-valid `AuditReport` in JSON and Markdown.
 - Provide stable CLI exit codes for pass/warn/fail/needs_human.
-- v0.2: build a fact/claim ledger with spans and sources.
-- v0.2: run opt-in LLM argument audits with calibration and abstention.
-- v0.2: expose read-only MCP tools plus one proposal tool.
-- v0.2: GitHub Action / SARIF for CI.
+- v0.2.0-beta: ledger-lite (facts with spans/sources); v0.2.0: full claim graph.
+- v0.2.0: run opt-in LLM argument audits with calibration and abstention.
+- v0.2.0: expose read-only MCP tools plus one proposal tool.
+- v0.2.0: GitHub Action / SARIF for CI.
 - v0.3: editor integrations (VS Code, Word, Feishu) and domain packs.
 
 ### 4.2 Non-functional requirements
@@ -396,7 +397,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 
 Each phase has typed input/output, a budget, a timeout, a failure mode, and a
 degraded path. The runtime is resumable from a run directory. CLI and MCP must
-share one application path (D1); the recommended v0.2 walking skeleton is D10.
+share one application path (D1); the recommended v0.2.0-beta walking skeleton is D10.
 
 ### 11.2 Roles
 
@@ -552,7 +553,7 @@ Artifacts are versioned by run; the source document is never mutated.
 
 - **Local CLI** (v0.1): `uv run doc-harness audit`.
 - **CI** (v0.2): GitHub Action / `--fail-on` / SARIF.
-- **MCP** (v0.2): stdio first; streamable HTTP later; read-only default. Trust
+- **MCP** (v0.2.0): stdio first; streamable HTTP later; read-only default. Trust
   boundary and controls: decision D8.
 - **Private deployment** (v0.2/v0.3): local/on-prem; no SaaS requirement.
 - **Release (v0.2+)**: release-please, TestPyPI dry run, PyPI Trusted Publishing,
@@ -565,8 +566,8 @@ Artifacts are versioned by run; the source document is never mutated.
 - E2E: clean wheel install, sample audit, exit codes.
 - Golden: normalized reports for a fixed corpus.
 - Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
-- Benchmark: Sprint 2 target is 30 dev cases; final target is 300 frozen test
-  cases (v0.2 or later). Human ratings, baselines, Wilson CIs. Measurement model
+- Benchmark: Sprint 2 beta = 10 cases; Sprint 3 = 30 dev cases; 300 frozen cases
+  are the v0.3.0 exit. Human ratings, baselines, Wilson CIs. Measurement model
   (unit, matching, annotation, power): decision D5.
 - Sprint 3 intermediate gate: P0 recall ≥0.85, precision ≥0.80.
 - Final gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false
@@ -577,8 +578,9 @@ Artifacts are versioned by run; the source document is never mutated.
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
-| v0.2 | Fact ledger, claim graph, argument audit, L3 sign-off, MCP, 30-case benchmark | Planned (Sprint 1–4; release in Sprint 4) |
-| v0.3 | Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
+| v0.2.0-beta | `diff` + ledger-lite + roadmap + one argument rule + CLI + 10 cases | Planned (Sprint 2) |
+| v0.2.0 | Claim graph + MiniCheck + genre + argument/L3 + MCP + 30 cases | Planned (Sprint 3–4) |
+| v0.3 | 300-case frozen test, Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
 [#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12); plan in

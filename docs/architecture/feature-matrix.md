@@ -1,11 +1,13 @@
 # Feature matrix
 
+Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argument rule + CLI + 10 cases; **v0.2.0** = claim graph + MiniCheck + genre + LLM argument/L3 + MCP + 30 cases; **v0.3.0** = 300 cases + editor integrations + domain packs + enterprise.
+
 Status by release. "Current" means implemented and tested; "next" means designed
 and scheduled; "later" means not committed.
 
 | Dimension | v0.1 current | v0.2 next | v0.3 later |
 |---|---|---|---|
-| Fact & evidence | `fact_fidelity=not_applicable`; no claim audit | claim ledger, numbers/dates/units/negation, MiniCheck/ProvenanceGuard adapter, cross-section consistency | source quality/freshness, citation-claim alignment, full claim graph |
+| Fact & evidence | `fact_fidelity=not_applicable`; no claim audit | claim ledger, numbers/dates/units/negation, MiniCheck/ProvenanceGuard adapter, cross-section consistency | source quality/freshness, citation-claim alignment, claim-graph extensions |
 | Argument & decision | roadmap executability, outline/plan smell, L3 proposal | claim-evidence graph, plan-diagnosis contradiction, empty-advice detection, steelman | multi-role red team, domain argument packs |
 | Genre & reader task | required elements, outline detection | versioned genre profiles, section scope, waivers, reader-task tests | cross-chapter contracts, domain packs |
 | AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
