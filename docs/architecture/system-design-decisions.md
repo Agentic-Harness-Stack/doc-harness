@@ -1,10 +1,11 @@
 # System design decisions and review gaps
 
-> Status: proposed, 2026-11-02. This is a decision log for
+> Status: accepted for planning, 2026-11-02. This is a decision log for
 > [system-design.md](system-design.md), not a second system design.
 >
 > Review source: #23. Related implementation issues: #4, #5, #6, #7, #8, #10,
-> #11, #12. Each decision needs an owner and a target sprint before code starts.
+> #11, #12. Decisions D1–D11 are accepted for planning; implementation follows the
+> stated sprint gates. D10 defines the v0.2 beta slice; the full roadmap remains.
 
 The v0.1/v0.2 separation in the system design is honest. The gaps below are the
 ones most likely to make v0.2 expensive, inconsistent, or untrustworthy.
@@ -289,6 +290,26 @@ The design makes interface/data/security decisions that need ADRs:
 Each ADR needs status, alternatives, compatibility, and tests. The system design
 can link to the ADRs instead of duplicating them.
 
+**Acceptance:** each ADR exists with an owner, status, alternatives, compatibility,
+and a linked test plan before the corresponding implementation issue starts.
+
+## Terminology
+
+| Term | Meaning |
+|---|---|
+| D-layer (D) | Document-level argument and information architecture |
+| L4 / L3 / L2 / L1 | Cognitive / structural / syntactic / lexical layers |
+| L1 / L2 / L3 edit | Light edit / structural rewrite / substantive rewrite |
+| P0 / P1 / P2 | Blocks delivery / fix before external use / diagnostic |
+| `pass` | No P0/P1; required gates pass |
+| `warn` | Non-blocking findings or a non-fatal dimension warning |
+| `fail` | P0 or failed dimension |
+| `needs_human` | Blocked on a human decision/sign-off |
+| `not_applicable` | Dimension not applicable (v0.1 fact fidelity) |
+| `not_audited` | Dimension in scope but not audited (v0.2) |
+| `partial` | Partial coverage/truncation |
+| `skipped` | Deliberately excluded by policy |
+
 ## Consistency fixes (P2)
 
 - **CI release mapping**: GitHub Action/SARIF ships in v0.2; editor (VS Code,
@@ -296,16 +317,13 @@ can link to the ADRs instead of duplicating them.
 - **Schema reader tense**: the v2 reader “will accept” v1 reports; migration
   fixtures are planned, not implemented.
 - **Performance**: the 10k p95 <2s target is unmeasured; the current gate is a
-  single 50k <10s ceiling. Do not present the ceiling as a p95 result.
+  single 50k <5s ceiling. Do not present the ceiling as a p95 result.
 - **Document hash**: v1 `document.sha256` hashes normalized extracted text, not
   the source file. v2 must record `file_sha256` and `text_sha256` separately.
-- **Terminology**: add one table for D/L0–L4, P0–P2, L1–L3/edit levels, and audit
-  statuses (`pass`, `warn`, `fail`, `needs_human`, `not_applicable`,
-  `not_audited`, `partial`, `skipped`). These are currently used with overlapping
-  meanings.
+- **Terminology**: table added above; keep it in sync with contracts and CLI docs.
 - **CI docs**: `docs/process/CI.md` still reports an audit coverage baseline of
-  ~69%; the current gates are contracts ≥90% and audit ≥85%, measured 98.6% and
-  93.6% on 2026-11-02. Update or date-stamp the baseline.
+  ~69%; the current gates are contracts ≥90% and audit ≥85%, measured by PR CI on
+  2026-11-02 at 98.60% and 90.85% (per-package gates; PR #26 updates CI.md).
 - **Agreement statistic**: `PLAN.md` says “kappa ≥0.6”; D5 proposes Krippendorff's
   alpha ≥0.6. Pre-register one statistic (alpha is preferable for >2 annotators)
   and update the plan, so the benchmark gate is not ambiguous.

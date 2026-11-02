@@ -39,7 +39,8 @@ v0.1 实现确定性子集：路线图/计划、提纲与体裁必需件、AI �
 | `doc-harness-runtime` | 编排器、角色、状态、预算 | v0.2 |
 | `doc-harness-mcp` | MCP tools/resources/prompts | v0.2 |
 | `doc-harness-benchmark` | 30/300 篇评测、人类评分 | v0.2 |
-| `doc-harness-integrations` | GitHub Action、VS Code、Word/飞书 | v0.3 |
+| `.github/actions/doc-harness` | GitHub Action / SARIF（仅 CI） | v0.2 |
+| `doc-harness-integrations` | VS Code、Word/飞书 | v0.3 |
 
 ## 4. 核心流程
 

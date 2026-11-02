@@ -42,8 +42,8 @@ rewriting. It does not rewrite source files by default; L3 requires human sign-o
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
-| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, 30-case benchmark | Planned |
-| v0.3 | Editor/CI integrations, domain packs, enterprise deployment | Planned |
+| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, GitHub Action/SARIF, 30-case benchmark | Planned |
+| v0.3 | Editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
 
@@ -108,7 +108,7 @@ Primary use cases:
 |---|---|
 | Determinism | D0: same input + rule bundle → same normalized report (except IDs/timestamps); D1/D2 findings carry a class and reproducibility flag (D6) |
 | Report contract | Pydantic v2 single source; generated JSON Schema |
-| Performance | Deterministic 10k-char audit p95 < 2s (target; not yet measured). Current CI gate is a single 50k-char <10s ceiling, not a p95. |
+| Performance | Deterministic 10k-char audit p95 < 2s (target; not yet measured). Current CI gate is a single 50k-char <5s ceiling, not a p95. |
 | CI feedback | PR hot cache 3–5 min; hard ceiling 8 min |
 | Privacy | Local-first; no private docs in repo/CI/logs |
 | Extensibility | Rules, parsers, judges, and genre profiles are plugins |
@@ -183,7 +183,7 @@ Four layers:
 1. **Engine**: deterministic contracts, rules, report. Model-independent.
 2. **Agent runtime**: state machine, roles, typed handoffs, human sign-off (v0.2).
 3. **MCP server**: read-only tools + proposal tool (v0.2).
-4. **Interfaces**: CLI, Skill, editor/CI integrations.
+4. **Interfaces**: CLI, Skill, editor integrations; GitHub Action/SARIF is v0.2.
 
 ## 7. Package and component design
 
@@ -523,7 +523,7 @@ cost. The following is the v0.2 target:
 - Metrics: P0 recall/precision, false positives per document, over-editing rate,
   reader-task time, needs_human precision, L3 acceptance, cost p50/p95.
 - Deterministic 10k-char p95 < 2s is a **target**, not a measured result; the
-  current CI gate is a single 50k-char run under 10s.
+  current CI gate is a single 50k-char run under 5s.
 - LLM audit p95 < 90s and cost ≤ ¥1/document are **v0.2 targets**, not yet measured.
 
 ## 17. Run artifacts and storage (v0.2 target)
