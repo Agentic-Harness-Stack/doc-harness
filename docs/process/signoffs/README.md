@@ -15,7 +15,7 @@ YYYY-MM-DD-<slug>.md
 | S2 | OIDC/SSO identity bound to the run | named identity approved |
 | S3 | append-only enterprise audit trail | org-grade evidence |
 
-High-risk L3/schema/release changes require **S1 or stronger**. S0 is a working
+High-risk L3/schema/security/release/license changes require **S1 or stronger**. S0 is a working
 record, not proof; do not describe it as human sign-off without the trust level.
 
 Minimum fields:
