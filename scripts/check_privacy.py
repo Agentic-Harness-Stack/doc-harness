@@ -14,6 +14,9 @@ FORBIDDEN_PATH = [
     re.compile(r"^benchmark/private/"),
     re.compile(r"(^|/)secrets/"),
     re.compile(r"(^|/)\.env($|\.)"),
+    re.compile(r"^\.coverage"),
+    re.compile(r"^coverage\.xml$"),
+    re.compile(r"^htmlcov/"),
     re.compile(r"\.(pem|key|p12|pfx)$", re.I),
 ]
 

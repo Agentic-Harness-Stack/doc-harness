@@ -31,6 +31,10 @@
 - One issue, one concern, one PR. No drive-by refactors or dependency upgrades.
 - Target <= 400 changed lines (excluding generated schema, fixtures, `uv.lock`).
   400–800 lines require `size:justified` and a split rationale; >800 lines fail CI.
+- **Bootstrap exception:** the initial process-adoption PR (#13) may exceed 800
+  lines because it establishes the process itself. This is a one-time exception
+  recorded in the merge commit; it expires immediately and cannot be cited by later
+  PRs.
 - Use a Draft PR until it is reviewable. Ready means: PR template complete, local
   `make check` passes, issue linked, CI triggered.
 - `[WIP]` is not a substitute for Draft. A ready PR with `[WIP]` may be rejected.
@@ -67,9 +71,11 @@ GitHub does not allow self-approval. Until a second human maintainer has write a
   one human maintainer + one independent review record + a 7-day public comment
   period, recorded in `docs/process/signoffs/`. The record must state that the
   two-human rule is deferred under this clause.
-- **Initial adoption:** PR #13 is the bootstrap decision itself; it is recorded in
-  `docs/process/signoffs/2026-11-02-bootstrap-governance.md`. The 7-day comment
-  period applies to subsequent governance changes, not to this initial adoption.
+- **Initial adoption:** PR #13 is the bootstrap decision itself; the merge commit
+  SHA is the head SHA for the adoption. Record it in
+  `docs/process/signoffs/2026-11-02-bootstrap-governance.md` in a follow-up PR.
+  The 7-day comment period applies to subsequent governance changes, not to this
+  initial adoption.
 - This bootstrap expires automatically when a second human maintainer is added; add
   the date and the new approval rule to `GOVERNANCE.md` in the same PR.
 - An agent review is never a human approval and never satisfies a sign-off.
