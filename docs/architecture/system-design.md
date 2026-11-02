@@ -358,8 +358,9 @@ Soft words and AI-tell patterns are suppressed when:
 - inside headings, tables, quotes, or formal definitions;
 - allowed by a genre profile.
 
-The v0.1 scanner distinguishes raw/suppressed/effective internally; `AuditReport`
-v1 exposes only effective findings. v0.2 adds the counts to the report (#4/#9).
+The v0.1 scanner keeps total/effective/suppressed counts internally (including
+suppressed hits); `AuditReport` v1 exposes only effective findings. v0.2 adds the
+counts to the report (#4/#9).
 
 ### 10.4 Lifecycle
 
@@ -497,8 +498,8 @@ cost. The following is the v0.2 target:
   budget, token/cost, latency, degraded state.
 - Metrics: P0 recall/precision, false positives per document, over-editing rate,
   reader-task time, needs_human precision, L3 acceptance, cost p50/p95.
-- Performance targets: deterministic 10k chars p95 < 2s; standard LLM audit p95 < 90s;
-  cost ≤ ¥1/document (v0.2 target).
+- Deterministic 10k-char p95 < 2s is a **v0.1 NFR** and continues in v0.2.
+- LLM audit p95 < 90s and cost ≤ ¥1/document are **v0.2 targets**, not yet measured.
 
 ## 17. Run artifacts and storage (v0.2 target)
 
@@ -525,16 +526,16 @@ Artifacts are versioned by run; the source document is never mutated.
 ## 18. Deployment and operations
 
 - **Local CLI** (v0.1): `uv run doc-harness audit`.
-- **CI**: GitHub Action / `--fail-on` / SARIF (planned).
-- **MCP**: stdio first; streamable HTTP later; read-only default.
-- **Private deployment**: local/on-prem; no SaaS requirement.
+- **CI** (v0.2): GitHub Action / `--fail-on` / SARIF.
+- **MCP** (v0.2): stdio first; streamable HTTP later; read-only default.
+- **Private deployment** (v0.2/v0.3): local/on-prem; no SaaS requirement.
 - **Release (v0.2+)**: release-please, TestPyPI dry run, PyPI Trusted Publishing,
   sigstore, SBOM, checksums, rollback plan. v0.1 has no release automation.
 
 ## 19. Testing and benchmark
 
 - Unit: contracts, rules, suppression, parser fixtures.
-- Integration: CLI, MCP tools, report schema, run artifacts.
+- Integration: CLI (v0.1); MCP tools and run artifacts (v0.2 planned).
 - E2E: clean wheel install, sample audit, exit codes.
 - Golden: normalized reports for a fixed corpus.
 - Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
@@ -617,4 +618,4 @@ Open questions:
 
 ---
 
-Revision history: v1.0, 2026-11-02, initial system design.
+Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates.

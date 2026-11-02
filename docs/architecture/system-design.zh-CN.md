@@ -46,7 +46,7 @@ Doc-Harness 是面向**中文技术文档**的审计优先工具链：技术方�
 文档 → ingest → 确定性规则 → AuditReport（JSON/Markdown）→ 退出码
 ```
 
-无 LLM、无网络、不改写源文件。`fact_fidelity=not_applicable`。
+无 LLM、无网络、不改写源文件。`fact_fidelity=not_applicable`；v0.1 **不阻断** `pass`，v0.2 的 `not_audited` 才硬阻断（见 #4）。
 
 ### v0.2（计划）
 
@@ -97,7 +97,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - v0.2：事实台账、claim graph、论证审计、MCP、30 篇 benchmark。
 - v0.3：Word/飞书/CI 集成、领域包、企业私有化。
 
-公开 benchmark 门槛：P0 recall ≥0.90、precision ≥0.85、必需件 ≥0.90、误报 ≤0.15/篇、过度改写 ≤5%、读者任务 +20%。
+Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最终目标 P0 recall ≥0.90、precision ≥0.85、必需件 ≥0.90、误报 ≤0.15/篇、过度改写 ≤5%、读者任务 +20%。这些是目标，不是 v0.1 现状。
 
 在这些门槛达到前，不宣称“业界最强”或 SOTA。
 
