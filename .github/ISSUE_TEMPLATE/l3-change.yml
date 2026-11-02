@@ -1,0 +1,46 @@
+name: L3 behavior change
+description: Change L3 rules, verdict semantics, or sign-off behavior.
+title: "[l3] "
+labels: [contracts, prio:P0, risk:contract]
+body:
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: What L3 behavior changes and why.
+    validations:
+      required: true
+  - type: textarea
+    id: steelman
+    attributes:
+      label: Steelman
+      description: Strongest version of the author argument this change may affect.
+    validations:
+      required: true
+  - type: textarea
+    id: counter
+    attributes:
+      label: Counterargument and alternatives
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: Facts to preserve
+      description: Claim IDs or protected content.
+    validations:
+      required: true
+  - type: textarea
+    id: signoff
+    attributes:
+      label: Sign-off plan
+      description: Who approves, role, record path; author cannot self-approve.
+    validations:
+      required: true
+  - type: textarea
+    id: eval
+    attributes:
+      label: Evaluation
+      description: Over-editing, false positives, benchmark delta.
+    validations:
+      required: true

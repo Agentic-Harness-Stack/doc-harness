@@ -169,7 +169,7 @@ uv run python benchmark/run.py
 
 ## 贡献
 
-见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。规则 PR 必须带最小 fixture、期望 span、误报说明和回归测试。
+见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。流程：[工作约定](docs/process/WORKING-AGREEMENTS.md)、[评审清单](docs/process/REVIEW.md)、[Agent 团队](docs/process/AGENT-TEAM.md)。规则 PR 必须带最小 fixture、期望 span、误报说明和回归测试。
 
 ## 安全
 
@@ -177,4 +177,4 @@ uv run python benchmark/run.py
 
 ## License
 
-代码 Apache-2.0；文档与合成示例 CC-BY-4.0。见 [`LICENSE`](LICENSE)、[`NOTICE`](NOTICE)。
+代码 Apache-2.0；文档与合成示例 CC-BY-4.0。见 [`LICENSE`](LICENSE)、[`LICENSE-docs`](LICENSE-docs)、[`NOTICE`](NOTICE)。

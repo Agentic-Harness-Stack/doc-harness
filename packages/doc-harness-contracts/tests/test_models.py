@@ -43,6 +43,11 @@ def test_span_offsets_are_non_negative():
 def test_invalid_severity_rejected():
     with pytest.raises(ValidationError):
         Issue(
-            id="i1", dimension="argument", severity="critical", layer="L3",
-            title="x", why="y", fix="z",
+            id="i1",
+            dimension="argument",
+            severity="critical",
+            layer="L3",
+            title="x",
+            why="y",
+            fix="z",
         )

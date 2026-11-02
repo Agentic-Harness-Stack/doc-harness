@@ -1,0 +1,98 @@
+# Agent team
+
+Doc-Harness uses a small, typed agent team. Agents do not replace human sign-off;
+they make work parallel, evidence-backed, and reviewable.
+
+## Roles
+
+| Role | Owns | Must not |
+|---|---|---|
+| Architect | scope, priorities, acceptance, ADR/RFC, decision memos | implement and review the same change |
+| Contracts | Pydantic models, generated schema, contract tests, migration | change audit behavior; hand-edit schema |
+| Rules | registry, rules, fixtures, span assertions, FP negatives, benchmark delta | change schema; use pattern text as rule ID |
+| CI | workflows, required checks, flake isolation, build artifacts | weaken gates; hide failures |
+| Reviewer | independent verdict, checklist, blocking comments | review own PR; approve without evidence |
+| Security | threat model, privacy, license, dependency audit, veto | approve license-pending code |
+| Docs | README/docs/changelog/examples/migration | claim unsupported capabilities |
+| Release | version, tag, release notes, rollback | skip gates; delete published tags |
+
+Author and reviewer must be different sessions/identities. No reciprocal approvals.
+An agent reviewer is advisory; it is never a human approval or sign-off.
+
+## Handoff contract
+
+Every handoff is a YAML index plus typed artifacts with hashes:
+
+```yaml
+handoff: v1
+task: "#6"
+from: contracts
+to: rules
+base_sha: "<sha>"
+branch: "contract/6-ledger-lite"
+scope: ["packages/doc-harness-contracts/**", "packages/doc-harness-audit/src/doc_harness/audit/ledger/**"]
+inputs:
+  - path: "docs/rfcs/0002-ledger-lite.md"
+    sha256: "<sha256>"
+outputs:
+  - path: "packages/doc-harness-contracts/src/doc_harness/contracts/ledger.py"
+    sha256: "<sha256>"
+acceptance:
+  - cmd: "uv run pytest packages/doc-harness-contracts/tests -q"
+    expect: "exit 0"
+risks: ["fact extraction may miss CJK units"]
+stop_if: ["schema needs a new RFC", "new dependency required"]
+```
+
+Rules:
+
+- One artifact has one owner.
+- Never write the same path in parallel.
+- Handoffs carry a base SHA so reviewers do not work against stale code.
+- `stop_if` triggers a stop and an Architect decision; agents do not expand scope.
+
+## Current sprint assignments
+
+Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
+[#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12).
+
+| Issue | Primary | Agent reviewer (advisory) | Human sign-off | Notes |
+|---|---|---|---|---|
+| #4 contract v0.2 | Contracts | Reviewer | Yes: external expert for breaking schema | RFC first |
+| #5 block-aware span | Contracts | Reviewer | No | docx tables/comments/revisions |
+| #6 ledger-lite | Contracts + Rules | Reviewer | No | no LLM/network |
+| #7 ledger rules | Rules | Reviewer | No | 5 positive + 5 negative per family |
+| #8 rule registry | Rules + Contracts | Reviewer | No | stable IDs, migration map |
+| #9 CI hardening | CI | Reviewer | Maintainer approval | required checks; branch protection fallback |
+| #10 benchmark design | Architect | Reviewer (different session) | Yes: 2 humans outside author, incl. external expert | 30 cases + 6 pilots |
+| #11 public/private + license | Security | Reviewer | Yes: legal + maintainer + external expert | release blocker |
+| #12 docs | Docs | Reviewer | No | contract/ledger/rule/data policy |
+
+## Parallel and serial work
+
+**Parallel:** docs; distinct rule IDs with disjoint files; CI changes; fixture
+writing; benchmark annotation; read-only research.
+
+**Serial:** contracts -> schema -> rules/engine -> CLI/docs; RFC -> schema ->
+migration -> release; required checks -> branch protection -> merge; L3 behavior ->
+human sign-off -> release; security review -> public release.
+
+**Hot files:** one open PR at a time (`lock:contracts`, `lock:ci`):
+`packages/doc-harness-contracts/**`, `schema/**`, `.github/workflows/**`,
+`pyproject.toml`, `uv.lock`, `.github/CODEOWNERS`.
+
+## Review independence
+
+- Reviewer receives issue, diff, CI artifacts, and acceptance commands only.
+- Reviewer writes findings before reading the author's summary.
+- An APPROVE cites commands/file lines; "another agent said OK" is invalid.
+- At least change session; prefer a different model family.
+- Each PR: max 2 review rounds per agent, 3 handoffs; then escalate to a human.
+
+## Escalation
+
+- Blocked > 1 day -> Architect.
+- Technical disagreement -> two evidence rounds -> decision memo -> ADR/RFC.
+- Security/privacy/license -> Security veto.
+- Breaking schema -> Contracts veto.
+- L3 application -> human sign-off only.

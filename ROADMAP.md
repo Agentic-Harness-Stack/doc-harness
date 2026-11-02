@@ -1,5 +1,7 @@
 # Roadmap
 
+Execution plan: [docs/process/PLAN.md](docs/process/PLAN.md) · [Sprint 1 milestone](https://github.com/Agentic-Harness-Stack/doc-harness/milestone/1)
+
 No dates. Status is evidence-driven.
 
 ## Now (v0.1)

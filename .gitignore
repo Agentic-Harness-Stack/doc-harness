@@ -17,3 +17,7 @@ secrets/
 
 benchmark/private/
 benchmark/reports/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/

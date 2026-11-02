@@ -1,5 +1,11 @@
 # Contributing
 
+## Read first
+
+- [Working agreements](docs/process/WORKING-AGREEMENTS.md): branch, commit, PR size, review SLA, sign-off.
+- [Review checklist](docs/process/REVIEW.md): what reviewers check.
+- [Agent team](docs/process/AGENT-TEAM.md): roles and handoffs.
+
 ## Setup
 
 ```bash
@@ -28,6 +34,14 @@ A rule PR must include:
 
 Rules must have stable IDs (e.g. `ZH-AI-001`, `ARG-ROADMAP-001`) and metadata:
 dimension, default severity, docs URL, version.
+
+## PR rules
+
+- One issue, one concern; target <=400 changed lines.
+- Use Draft until `make check` passes and the PR template is complete.
+- CI must be green; author cannot self-approve.
+- No private documents, customer names, internal paths, or secrets.
+- Rule PRs need fixture + expected span/severity + FP negative + benchmark delta or a no-public-case-change baseline.
 
 ## DCO
 
