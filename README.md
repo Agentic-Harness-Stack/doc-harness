@@ -161,7 +161,7 @@ Doc-Harness does **not** provide detector evasion, fake citations, fake experien
 - `v0.1.0-alpha`: deterministic audit, typed report, roadmap/L3 detection, synthetic smoke suite.
 - **v0.2.0-beta** (planned): `diff`, ledger-lite, roadmap + one argument rule, CLI JSON/HTML, 10 cases; no runtime/MCP/claim graph.
 - **v0.2.0** (planned): claim graph, MiniCheck, genre profiles, LLM argument/L3, MCP, 30 cases.
-- **v0.3.0**: 300 frozen cases, editor integrations, domain packs.
+- **v0.3.0** (planned): 300 frozen cases, editor integrations, domain packs, enterprise.
 - See [`ROADMAP.md`](ROADMAP.md).
 
 ## Benchmark

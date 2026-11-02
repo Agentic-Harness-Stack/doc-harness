@@ -11,7 +11,7 @@ corresponding implementation starts; they are **proposed** until accepted.
 | 0004 | Span coordinates, normalization, block IDs | Proposed | Contracts | Sprint 1 (#5) |
 | 0005 | Fact/claim/evidence ontology | Proposed | Contracts + Rules | Sprint 1 (#6/#7) |
 | 0006 | L3 sign-off trust model (S0–S3) | Proposed | Architect + Security | Sprint 2 (D4) |
-| 0007 | MCP trust boundary and tool catalog | Proposed | Architect + Security | Sprint 3 |
+| 0007 | MCP trust boundary and tool catalog | Proposed | Architect + Security | Sprint 2 (before Sprint 3 MCP) |
 | 0008 | Benchmark methodology and frozen-test governance | Proposed | Architect + Reviewer | Sprint 1 design (#10) |
 | 0009 | Parser sandbox and untrusted-input limits | Proposed | Security | Sprint 2 (D8) |
 | 0010 | Config/policy/waiver precedence | Proposed | Contracts + Docs | Sprint 2 (D9) |

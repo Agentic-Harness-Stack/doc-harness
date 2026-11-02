@@ -152,7 +152,7 @@ CLI · MCP · CI/SARIF · 编辑器集成
 - `v0.1.0-alpha`：确定性审计、类型化报告、路线图/L3 检测、合成 smoke suite。
 - **v0.2.0-beta**（计划）：`diff`、ledger-lite、路线图+一个 argument rule、CLI JSON/HTML、10 例；无 runtime/MCP/claim graph。
 - **v0.2.0**（计划）：claim graph、MiniCheck、体裁 profiles、LLM 论证/L3、MCP、30 例。
-- **v0.3.0**：300 例 frozen test、编辑器集成、领域包。
+- **v0.3.0**（计划）：300 例 frozen test、编辑器集成、领域包、企业私有化。
 - 路线图见 [`ROADMAP.md`](ROADMAP.md)。
 
 ## Benchmark

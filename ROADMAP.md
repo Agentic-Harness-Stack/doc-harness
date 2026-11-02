@@ -31,12 +31,13 @@ runtime/MCP are explicitly deferred, not half-built.
 - MiniCheck/ProvenanceGuard adapters; cross-section consistency.
 - Versioned genre profiles; LLM argument audit with L3 proposals.
 - MCP server (official SDK / FastMCP): read-only tools + one proposal tool.
+- GitHub Action / SARIF for CI.
 - 30-case dev benchmark with human ratings.
 
 ## Later (v0.3+)
 
 - 300-case frozen test; false-positive and over-editing report.
 - Vale/textlint integration for style rules.
-- Word/Feishu/Confluence editor integrations; GitHub Action/SARIF is already v0.2.
+- Word/Feishu/Confluence editor integrations.
 - Domain packs: telecom/OS, government, academic, standards.
 - Enterprise: private deployment, audit trail, SSO, retention.
