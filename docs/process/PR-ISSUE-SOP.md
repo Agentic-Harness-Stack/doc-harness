@@ -28,8 +28,8 @@ sign-off.
 - Never self-approve; use a different session/identity, preferably `qa-verifier`.
 - Never use admin bypass or force-push. If a break-glass action is unavoidable,
   stop and require a human decision recorded in `docs/process/signoffs/`.
-- Set exactly one `status:*` label; remove the previous status label when the
-  state changes.
+- Keep at most one `status:*` label; replace the previous status label when the
+  state changes. A resolved/merged item has no `status:*` label.
 
 ## 1. Inventory
 
@@ -112,13 +112,14 @@ uv run python scripts/check_privacy.py
 uv run python scripts/perf_gate.py
 uv run python benchmark/run.py
 uv build --all-packages
-python -m venv "$RUNNER_TEMP/dh-venv"
-if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
-  PY="$RUNNER_TEMP/dh-venv/bin/python"
-  DH="$RUNNER_TEMP/dh-venv/bin/doc-harness"
+VENV_DIR="$(mktemp -d)"
+python -m venv "$VENV_DIR/dh-venv"
+if [ -f "$VENV_DIR/dh-venv/bin/python" ]; then
+  PY="$VENV_DIR/dh-venv/bin/python"
+  DH="$VENV_DIR/dh-venv/bin/doc-harness"
 else
-  PY="$RUNNER_TEMP/dh-venv/Scripts/python.exe"
-  DH="$RUNNER_TEMP/dh-venv/Scripts/doc-harness.exe"
+  PY="$VENV_DIR/dh-venv/Scripts/python.exe"
+  DH="$VENV_DIR/dh-venv/Scripts/doc-harness.exe"
 fi
 "$PY" -m pip install dist/*.whl
 "$PY" -m doc_harness.audit.cli --version
@@ -146,12 +147,14 @@ Record schema:
 
 ```text
 review-record: v1
-reviewer: <name/session, not the author>
+reviewer: <name/session, not the author session>
 reviewer_login: <github login of the reviewer>
-reviewer_session: <reviewer session id>
+reviewer_session: <reviewer session id; required for the same-login exception>
 author: <github login>
-author_session: <author session id>
+author_session: <author session id; required for the same-login exception>
 solo_maintainer_exception: same-login-independent-session | none
+diff_hash: <diff sha256; required for a rebase-only refresh>
+signed_head_sha: <parent head; required for an administrative signoff commit>
 head_sha: <exact head SHA>
 verdict: APPROVE | REQUEST_CHANGES | COMMENT
 scope: ...
@@ -160,17 +163,20 @@ evidence: ...
 blocking: <number and links>
 ```
 
+The existing `REVIEW.md` template is valid as-is for the default distinct-login
+case; the extra fields are extensions required only for the exceptions below.
+
 Independence rule:
 
 - Default: `reviewer_login` must differ from `author`; the gate verifies the
-  comment author login via the GitHub API.
+  comment author login via the GitHub API. Session fields are optional here.
 - Solo-maintainer exception: the same GitHub login is allowed only when
   `reviewer_session != author_session`, the record states
   `solo_maintainer_exception: same-login-independent-session`, and the comment
   was posted by that login. This is trust-based; it is an agent review, never a
   human approval.
-- A record with the same session as the author, or with a missing session, is
-  malformed and therefore absent.
+- Same login without distinct session fields, or the same session as the author,
+  is treated as `status:needs-review` (not silently accepted).
 
 Exceptions to "new head invalidates the record", matching
 `WORKING-AGREEMENTS.md`:
@@ -260,7 +266,8 @@ If any box is unchecked or the evidence is ambiguous, keep the issue open.
 
 ## 6. Labels
 
-Set exactly one `status:*` label; remove the previous one.
+Keep at most one `status:*` label; replace the previous one. Do not add a status
+label to a closed/merged item.
 
 | Label | Meaning |
 |---|---|
@@ -269,7 +276,7 @@ Set exactly one `status:*` label; remove the previous one.
 | `status:needs-review` | CI green; valid independent review record missing |
 | `status:changes-requested` | Review found blocking findings |
 | `status:ready-to-merge` | All gates pass; eligible for squash merge |
-| `status:needs-triage` | Missing type/priority/size or acceptance information |
+| `status:needs-triage` | Missing type/priority/size; use `needs-acceptance` for acceptance gaps |
 | `status:needs-acceptance` | Issue lacks testable acceptance criteria |
 | `status:stale` | No activity for 30+ days; not auto-closed |
 | `status:resolved` | Acceptance evidenced; comment then close |
