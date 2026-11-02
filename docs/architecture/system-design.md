@@ -4,6 +4,8 @@
 > from **planned** explicitly.
 >
 > Audience: maintainers, contributors, integrators, reviewers, and operators.
+>
+> Decision log and open review gaps: [system-design-decisions.md](system-design-decisions.md).
 
 ## 1. Summary
 
@@ -40,8 +42,8 @@ rewriting. It does not rewrite source files by default; L3 requires human sign-o
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
-| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, 30-case benchmark | Planned |
-| v0.3 | Editor/CI integrations, domain packs, enterprise deployment | Planned |
+| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, GitHub Action/SARIF, 30-case benchmark | Planned |
+| v0.3 | Editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
 
@@ -97,15 +99,16 @@ Primary use cases:
 - v0.2: build a fact/claim ledger with spans and sources.
 - v0.2: run opt-in LLM argument audits with calibration and abstention.
 - v0.2: expose read-only MCP tools plus one proposal tool.
-- v0.3: editor/CI integrations and domain packs.
+- v0.2: GitHub Action / SARIF for CI.
+- v0.3: editor integrations (VS Code, Word, Feishu) and domain packs.
 
 ### 4.2 Non-functional requirements
 
 | Requirement | Target |
 |---|---|
-| Determinism | Same input + rules → same normalized report (except IDs/timestamps) |
+| Determinism | D0: same input + rule bundle → same normalized report (except IDs/timestamps); D1/D2 findings carry a class and reproducibility flag (D6) |
 | Report contract | Pydantic v2 single source; generated JSON Schema |
-| Performance | Deterministic 10k-char audit p95 < 2s (target; not yet measured) |
+| Performance | Deterministic 10k-char audit p95 < 2s (target; not yet measured). Current CI gate is a single 50k-char <5s ceiling, not a p95. |
 | CI feedback | PR hot cache 3–5 min; hard ceiling 8 min |
 | Privacy | Local-first; no private docs in repo/CI/logs |
 | Extensibility | Rules, parsers, judges, and genre profiles are plugins |
@@ -180,7 +183,7 @@ Four layers:
 1. **Engine**: deterministic contracts, rules, report. Model-independent.
 2. **Agent runtime**: state machine, roles, typed handoffs, human sign-off (v0.2).
 3. **MCP server**: read-only tools + proposal tool (v0.2).
-4. **Interfaces**: CLI, Skill, editor/CI integrations.
+4. **Interfaces**: CLI, Skill, editor integrations; GitHub Action/SARIF is v0.2.
 
 ## 7. Package and component design
 
@@ -191,7 +194,8 @@ Four layers:
 | `doc-harness-runtime` | Orchestrator, roles, state, tools, budget | v0.2 | No rule implementations |
 | `doc-harness-mcp` | MCP tools/resources/prompts, async jobs | v0.2 | Read-only by default |
 | `doc-harness-benchmark` | Cases, runner, human ratings, reports | v0.2 | Public/private split |
-| `doc-harness-integrations` | GitHub Action, VS Code, Word/Feishu adapters | v0.3 | Thin adapters |
+| `doc-harness-integrations` | VS Code, Word/Feishu adapters | v0.3 | Thin adapters |
+| `.github/actions/doc-harness` | GitHub Action / SARIF | v0.2 | CI only; no domain logic |
 | `skills/doc-harness` | Portable playbook for agents | Planned | No business logic |
 
 Current tree:
@@ -226,13 +230,17 @@ hand-written.
   facts-to-preserve, sign-off
 - `needs_human`, `limitations`, `artifacts`
 
+`document.sha256` in v1 is currently the hash of normalized extracted text, not
+the raw file bytes. It is not a file identity. v0.2 adds `file_sha256` and
+`text_sha256`; until then, consumers must not use the v1 field for provenance.
+
 ### 8.2 v0.2 additions (planned)
 
 - `coverage`: audited/partial/not_audited/skipped per dimension, scope, truncation.
 - `policy`: versioned fail-on, evidence requirements, FP budget, waivers, LLM/privacy.
 - `run`: engine/rules/profile/model/prompt hashes, seed, input SHA, budget, degraded.
 - `SpanV2`: block ID, intra-block offsets, document offsets, quote hash, section path,
-  table cell.
+  table cell. Coordinate and normalization rules: decision D3.
 - `Issue`: fingerprint, lifecycle status, first/last seen.
 - `FactLedger`, `ClaimGraph`, `ChangeLog`.
 
@@ -244,10 +252,10 @@ hand-written.
 - **v0.2 target schema is `2.0.0`.** `coverage`, `policy`, `run`, and `SpanV2`
   change required/optional semantics, so they are not treated as additive. RFC-0001
   (#4) owns the final decision.
-- **v1 compatibility:** the v2 reader accepts v1 reports and upcasts them:
-  missing `coverage` → `not_audited`/`partial`; missing block IDs → quote-hash fallback;
-  missing issue lifecycle → `legacy`. Migration fixtures live in
-  `tests/fixtures/schema/v1-to-v2/` (planned).
+- **v1 compatibility (planned):** the v2 reader will accept v1 reports and upcast
+  them: missing `coverage` → `not_audited`/`partial`; missing block IDs → quote-hash
+  fallback; missing issue lifecycle → `legacy`. Migration fixtures will live in
+  `tests/fixtures/schema/v1-to-v2/`; they are not implemented yet.
 - v0.2 hard constraint: `not_audited` cannot produce `pass`. v0.1 uses
   `not_applicable` and does **not** yet block `pass`; tracked in #4.
 
@@ -375,6 +383,9 @@ counts to the report (#4).
 a false-positive note, a negative fixture, a regression test, and a benchmark delta
 or an explicit no-public-case-change baseline.
 
+Pipeline order, dedupe/fingerprint, severity aggregation, suppression/waiver
+precedence, and truncation coverage are decision D7.
+
 ## 11. Agent runtime (v0.2)
 
 ### 11.1 State machine
@@ -384,7 +395,8 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 ```
 
 Each phase has typed input/output, a budget, a timeout, a failure mode, and a
-degraded path. The runtime is resumable from a run directory.
+degraded path. The runtime is resumable from a run directory. CLI and MCP must
+share one application path (D1); the recommended v0.2 walking skeleton is D10.
 
 ### 11.2 Roles
 
@@ -457,6 +469,9 @@ L3 proposal requirements:
 - change log linking issue → proposal → sign-off → diff. A new commit after the
   signed head invalidates the sign-off until re-signed.
 
+Sign-off trust levels, record fields, and invalidation rules are decision D4. A
+local Markdown record is S0 (intent only), not proof of human approval.
+
 Over-editing is measured and gated; L3 cannot be applied by the engine.
 
 ## 14. Genre profiles (v0.2)
@@ -476,6 +491,8 @@ standard, PRD, report, discussion, brainstorm. Unknown genre → `needs_human`.
 ## 15. Security, privacy, and license
 
 ### 15.1 Untrusted input
+
+Concrete controls and required tests are in decision D8. The minimum set:
 
 - DOCX zip bombs, XXE, macros/OLE, external relationships, path traversal.
 - Prompt injection in document text, comments, or hidden text.
@@ -505,7 +522,8 @@ cost. The following is the v0.2 target:
   budget, token/cost, latency, degraded state.
 - Metrics: P0 recall/precision, false positives per document, over-editing rate,
   reader-task time, needs_human precision, L3 acceptance, cost p50/p95.
-- Deterministic 10k-char p95 < 2s is a **v0.1 NFR** and continues in v0.2.
+- Deterministic 10k-char p95 < 2s is a **target**, not a measured result; the
+  current CI gate is a single 50k-char run under 5s.
 - LLM audit p95 < 90s and cost ≤ ¥1/document are **v0.2 targets**, not yet measured.
 
 ## 17. Run artifacts and storage (v0.2 target)
@@ -534,7 +552,8 @@ Artifacts are versioned by run; the source document is never mutated.
 
 - **Local CLI** (v0.1): `uv run doc-harness audit`.
 - **CI** (v0.2): GitHub Action / `--fail-on` / SARIF.
-- **MCP** (v0.2): stdio first; streamable HTTP later; read-only default.
+- **MCP** (v0.2): stdio first; streamable HTTP later; read-only default. Trust
+  boundary and controls: decision D8.
 - **Private deployment** (v0.2/v0.3): local/on-prem; no SaaS requirement.
 - **Release (v0.2+)**: release-please, TestPyPI dry run, PyPI Trusted Publishing,
   sigstore, SBOM, checksums, rollback plan. v0.1 has no release automation.
@@ -547,7 +566,8 @@ Artifacts are versioned by run; the source document is never mutated.
 - Golden: normalized reports for a fixed corpus.
 - Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
 - Benchmark: Sprint 2 target is 30 dev cases; final target is 300 frozen test
-  cases (v0.2 or later). Human ratings, baselines, Wilson CIs.
+  cases (v0.2 or later). Human ratings, baselines, Wilson CIs. Measurement model
+  (unit, matching, annotation, power): decision D5.
 - Sprint 3 intermediate gate: P0 recall ≥0.85, precision ≥0.80.
 - Final gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false
   positives ≤0.15/doc, over-editing ≤5%, reader task +20%.
@@ -558,7 +578,7 @@ Artifacts are versioned by run; the source document is never mutated.
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
 | v0.2 | Fact ledger, claim graph, argument audit, L3 sign-off, MCP, 30-case benchmark | Planned (Sprint 1–4; release in Sprint 4) |
-| v0.3 | Word/Feishu/CI integrations, domain packs, enterprise deployment | Planned |
+| v0.3 | Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
 [#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12); plan in
@@ -576,13 +596,18 @@ Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issue
 | False positives erode trust | FP budget, negative fixtures, context suppression, grouped P2 |
 | Over-editing | L3 sign-off, facts-to-preserve, over-editing metric ≤5% |
 
-Open questions:
+Open questions are tracked in the decision log with owners, target sprints, and
+acceptance tests:
 
 1. Publish a root meta package `doc-harness` or only `doc-harness-audit`?
 2. MCP transport priority: stdio first, then HTTP?
 3. Word vs Feishu vs VS Code integration order?
 4. Which LLM providers are allowed for private deployments?
 5. How to fund/maintain the 300-case benchmark?
+
+The architectural gaps that block Sprint 1 (single application path, fact/claim
+ontology, span coordinates, sign-off trust, benchmark measurement, determinism)
+are D1–D6 in the decision log.
 
 ## 22. Appendices
 
@@ -625,4 +650,4 @@ Open questions:
 
 ---
 
-Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates.
+Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates. v1.2, 2026-11-02, add the decision log, unify CI release mapping, clarify performance evidence and document hashing, and mark the v2 reader as planned.
