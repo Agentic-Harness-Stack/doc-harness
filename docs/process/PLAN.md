@@ -5,7 +5,7 @@ Status: active. One big bet per sprint; no new scope until the exit gate passes.
 ## Principles
 
 - **Trust before features.** A report that cannot say what was audited, with which rules/model, and whether it is reproducible is not a product.
-- **One big bet per sprint.** S1 contracts/ledger, S2 claims/genre, S3 argument/MCP, S4 evaluation/release.
+- **One big bet per sprint.** S1 trust infrastructure, S2 beta walking skeleton, S3 full v0.2 audit, S4 evaluation/release.
 - **Exit gates are hard.** If a gate fails, fix it; do not start the next sprint.
 - **Private data never enters public CI.** Use synthetic or licensed fixtures.
 - **No SOTA claims before the 300-case frozen test.**
@@ -33,34 +33,58 @@ Milestone: [Sprint 1](https://github.com/Agentic-Harness-Stack/doc-harness/miles
 
 **Exit gate:** RFC-0001 accepted; schema v2 generated; contract/golden/CI gates green; ledger fixtures 30/30; stable rule IDs; 6 pilot cases; license status explicit. If the gate fails, Sprint 2 does not start.
 
-## Sprint 2: claims, evidence, genre
+## Release slices (D10)
 
-- ClaimGraph + claim decomposition.
-- MiniCheck/ProvenanceGuard adapters (offline CI; calibrated).
-- Cross-section consistency.
+| Release | Scope | Exit |
+|---|---|---|
+| v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI JSON/HTML, 10 cases | beta user sees protected-fact drift in <5 min; 10-case benchmark reproducible |
+| v0.2.0 | claim graph, MiniCheck/ProvenanceGuard, genre profiles, LLM argument audit/L3, MCP, 30 dev cases | claim/evidence gates; MCP security; zero unsigned L3 |
+| v0.3.0 | 300 frozen cases, integrations, domain packs, enterprise | frozen-test gates; no SOTA claim before this |
+
+## Sprint 2: v0.2.0-beta walking skeleton
+
+The beta is a vertical slice, not a second platform.
+
+- `doc-harness diff <source> <rewrite>`: numbers, dates, units, ranges,
+  negations, modalities, conditions; roadmap structure drift.
+- Ledger-lite integrated into the audit path; facts with spans, no claim graph.
+- Roadmap rule + one argument rule; no LLM dependency.
+- CLI JSON/HTML report; no runtime, no MCP.
+- 10-case benchmark with human ratings; no precision/recall claims.
+- Public/private split and license status explicit.
+
+**Exit gate:** 10/10 synthetic diff pairs behave as expected (5 clean, 5 mutated);
+no false positives on clean pairs; 10-case benchmark reproducible; CLI JSON/HTML
+valid; runtime/MCP/claim graph explicitly deferred. Tag `v0.2.0-beta.1`.
+
+## Sprint 3: v0.2.0 full audit layer
+
+- ClaimGraph + claim decomposition; cross-section consistency.
+- MiniCheck/ProvenanceGuard adapters (offline CI; calibrated; abstain on missing
+  evidence).
 - 10 versioned genre profiles; engine contains no genre literals.
-- 30-case dev set, 3 annotator roles, blind protocol, Krippendorff's alpha >=0.6
-  (pre-registered; kappa only if the protocol is reduced to 2 annotators).
-
-**Exit gate:** claim recall >=0.80 / precision >=0.75; evidence link precision >=0.80; MiniCheck kappa >=0.6; dev set frozen with provenance/license.
-
-## Sprint 3: argument, L3 governance, MCP
-
-- Argument rules: claim-evidence, roadmap gate, plan-diagnosis contradiction, empty advice, missing decision request.
-- L3 governance: steelman, counterargument, facts-to-preserve, dissent, rollback, sign-off, change log.
+- Argument rules: claim-evidence, roadmap gate, plan-diagnosis contradiction,
+  empty advice, missing decision request.
+- L3 governance: steelman, counterargument, facts-to-preserve, dissent, rollback,
+  S1+ sign-off, change log.
 - MCP MVP: 6 read-only tools + 1 proposal tool; path allowlist; no source writes.
-- Red-team: prompt injection, path traversal, oversized inputs.
+- 30-case dev set, 3 annotator roles, blind protocol, Krippendorff's alpha >=0.6.
 
-**Exit gate:** P0 recall >=0.85 / precision >=0.80; plan contradictions 9/10; empty advice 8/10; zero unsigned L3 applications; MCP security tests pass.
+**Exit gate:** claim recall >=0.80 / precision >=0.75; evidence link precision
+>=0.80; MiniCheck kappa >=0.6; P0 recall >=0.85 / precision >=0.80; plan
+contradictions 9/10; empty advice 8/10; zero unsigned L3 applications; MCP
+security tests pass; dev set frozen with provenance/license.
 
 ## Sprint 4: evaluation and release
 
-- 300-case frozen test; baselines; Wilson CIs; per-genre metrics.
+- 30 dev + 300 frozen test; baselines; Wilson CIs; per-genre metrics.
 - False-positive and over-editing report.
-- v0.2 release or honest beta; SBOM, signing, rollback.
-- Word/Feishu/CI integration decision materials.
+- v0.2.0 release or honest beta; SBOM, signing, rollback.
+- Word/Feishu editor integration decision materials; GitHub Action/SARIF is v0.2.
+- v0.3 scope decision: 300-case test, integrations, domain packs.
 
-**Exit gate:** methodology gates met, or release is labeled beta with a gap table. No license, no public release.
+**Exit gate:** methodology gates met, or release is labeled beta with a gap table.
+No license, no public release.
 
 ## Cadence
 

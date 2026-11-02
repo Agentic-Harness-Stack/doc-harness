@@ -1,7 +1,7 @@
 # CI and release gates
 
-Status: v0.1 baseline, measured 2026-11-02. PR feedback target: 3–5 minutes;
-hard ceiling 8 minutes (targets, not yet measured).
+Status: v0.1 baseline. Coverage measured 2026-11-02; PR timing targets are not
+yet measured (3–5 minutes target, 8-minute hard ceiling).
 
 ## Current PR jobs
 
@@ -40,8 +40,8 @@ after a second maintainer exists.
 
 ## Coverage
 
-Current gates (2026-11-02): contracts ≥90%, audit ≥85%; `_vendor` and test-only
-glue are excluded. Measured by PR CI on 2026-11-02: contracts 98.60%, audit
+Current gates (2026-11-02): contracts ≥90%, audit ≥85%; coverage is
+package-scoped and `_vendor` is omitted. Measured by PR CI on 2026-11-02: contracts 98.60%, audit
 90.85% (per-package gates; combined totals differ). The earlier ~69% baseline is
 historical.
 

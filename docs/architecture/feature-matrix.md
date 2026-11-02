@@ -1,5 +1,7 @@
 # Feature matrix
 
+Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argument rule + CLI + 10 cases; **v0.2.0** = claim graph + MiniCheck + genre + LLM argument/L3 + MCP + 30 cases; **v0.3.0** = 300 cases + editor integrations + domain packs.
+
 Status by release. "Current" means implemented and tested; "next" means designed
 and scheduled; "later" means not committed.
 

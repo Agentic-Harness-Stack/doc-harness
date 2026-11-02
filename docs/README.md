@@ -19,6 +19,7 @@
 
 ## Decisions
 
+- [ADR index](adr/README.md)
 - [ADR-0001: four-layer architecture](adr/0001-four-layer.md)
 - [ADR-0002: reuse-first stack](adr/0002-reuse-first.md)
 - [RFCs](rfcs/README.md)

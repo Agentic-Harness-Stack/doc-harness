@@ -11,20 +11,32 @@ No dates. Status is evidence-driven.
 - Synthetic public smoke suite.
 - CI, tests, governance baseline.
 
-## Next (v0.2)
+## Next (v0.2.0-beta): walking skeleton
 
-- Fact ledger: numbers, dates, units, sources, spans, claim-evidence.
-- LLM argument auditor (opt-in): claim graph, contradiction, steelman.
-- 30-case public benchmark with human ratings, precision/recall, false-positive
-  and over-editing metrics.
-- MCP server (official SDK / FastMCP), 6 read-only tools + 1 proposal tool.
-- Docling/MarkItDown ingestion adapter.
+The first beta is the D10 vertical slice, not the full v0.2:
+
+- `doc-harness diff` for source vs rewrite: numbers, dates, units, negations.
+- Ledger-lite: protected facts with spans; no claim graph yet.
+- Roadmap rule + one argument rule.
+- CLI + JSON/HTML report; no runtime or MCP.
+- 10-case benchmark with human ratings.
+
+Beta exit: a user can run `doc-harness diff before.md after.md` and see
+protected-fact drift in under 5 minutes; the 10-case benchmark is reproducible;
+runtime/MCP are explicitly deferred, not half-built.
+
+## v0.2.0: full audit layer
+
+- Claim graph + claim-evidence links.
+- MiniCheck/ProvenanceGuard adapters; cross-section consistency.
+- Versioned genre profiles; LLM argument audit with L3 proposals.
+- MCP server (official SDK / FastMCP): read-only tools + one proposal tool.
+- 30-case dev benchmark with human ratings.
 
 ## Later (v0.3+)
 
+- 300-case frozen test; false-positive and over-editing report.
 - Vale/textlint integration for style rules.
-- MiniCheck/ProvenanceGuard integration for claim verification.
-- Word/Feishu/Confluence integrations.
+- Word/Feishu/Confluence editor integrations; GitHub Action/SARIF is already v0.2.
 - Domain packs: telecom/OS, government, academic, standards.
-- SARIF output and GitHub Action.
 - Enterprise: private deployment, audit trail, SSO, retention.

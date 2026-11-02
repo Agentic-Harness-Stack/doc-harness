@@ -42,7 +42,8 @@ rewriting. It does not rewrite source files by default; L3 requires human sign-o
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
-| v0.2 | Fact ledger, claim graph, LLM argument audit, MCP, GitHub Action/SARIF, 30-case benchmark | Planned |
+| v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI, 10 cases | Planned |
+| v0.2.0 | Claim graph, MiniCheck, genre profiles, LLM argument/L3, MCP, 30 cases | Planned |
 | v0.3 | Editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
@@ -577,7 +578,8 @@ Artifacts are versioned by run; the source document is never mutated.
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
-| v0.2 | Fact ledger, claim graph, argument audit, L3 sign-off, MCP, 30-case benchmark | Planned (Sprint 1–4; release in Sprint 4) |
+| v0.2.0-beta | `diff` + ledger-lite + roadmap + one argument rule + CLI + 10 cases | Planned (Sprint 2) |
+| v0.2.0 | Claim graph + MiniCheck + genre + argument/L3 + MCP + 30 cases | Planned (Sprint 3–4) |
 | v0.3 | Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –

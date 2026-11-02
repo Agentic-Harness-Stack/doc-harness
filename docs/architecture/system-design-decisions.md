@@ -299,7 +299,8 @@ and a linked test plan before the corresponding implementation issue starts.
 |---|---|
 | D-layer (D) | Document-level argument and information architecture |
 | L4 / L3 / L2 / L1 | Cognitive / structural / syntactic / lexical layers |
-| L1 / L2 / L3 edit | Light edit / structural rewrite / substantive rewrite |
+| L1 / L2 / L3 edit | Expression edit / structural rewrite / substantive rewrite |
+| D1–D11 | Design decisions in this log, accepted for planning |
 | P0 / P1 / P2 | Blocks delivery / fix before external use / diagnostic |
 | `pass` | No P0/P1; required gates pass |
 | `warn` | Non-blocking findings or a non-fatal dimension warning |
@@ -321,8 +322,8 @@ and a linked test plan before the corresponding implementation issue starts.
 - **Document hash**: v1 `document.sha256` hashes normalized extracted text, not
   the source file. v2 must record `file_sha256` and `text_sha256` separately.
 - **Terminology**: table added above; keep it in sync with contracts and CLI docs.
-- **CI docs**: `docs/process/CI.md` still reports an audit coverage baseline of
-  ~69%; the current gates are contracts ≥90% and audit ≥85%, measured by PR CI on
+- **CI docs**: `docs/process/CI.md` previously reported an audit coverage baseline
+  of ~69%; #26 updated it; the current gates are contracts ≥90% and audit ≥85%, measured by PR CI on
   2026-11-02 at 98.60% and 90.85% (per-package gates; PR #26 updates CI.md).
 - **Agreement statistic**: `PLAN.md` says “kappa ≥0.6”; D5 proposes Krippendorff's
   alpha ≥0.6. Pre-register one statistic (alpha is preferable for >2 annotators)
