@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: uv run ruff check .
+      - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
+      - run: uv run pytest
+      - run: uv run doc-harness --version
+      - run: uv run python scripts/export_schema.py
+      - run: git diff --exit-code schema/v1/audit-report.schema.json
+      - run: uv run python benchmark/run.py
+      - run: uv build --all-packages
+      - name: Wheel smoke test
+        run: |
+          python -m venv /tmp/dh-venv
+          /tmp/dh-venv/bin/pip install dist/*.whl
+          /tmp/dh-venv/bin/doc-harness --version
+          /tmp/dh-venv/bin/doc-harness audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]

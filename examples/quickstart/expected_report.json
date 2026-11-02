@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "48171f09-b863-4de1-b10b-8620d07f8978",
+  "created_at": "2026-11-02T10:20:25.353622+00:00",
+  "document": {
+    "path": "examples/quickstart/sample.md",
+    "genre": "proposal",
+    "audience": [
+      "技术负责人"
+    ],
+    "purpose": "decide",
+    "title": "边缘推理平台选型建议",
+    "version": "",
+    "sha256": "4359642866f24c7277703001ff7cc631ab4209ba7dec83e917bd1f8f0721fada",
+    "chars": 382,
+    "language": "zh-CN"
+  },
+  "engine": {
+    "name": "doc-harness",
+    "version": "0.1.0",
+    "ruleset_version": "tech-deai-v2.1",
+    "model": "",
+    "mode": "standard",
+    "deterministic_only": true
+  },
+  "verdict": {
+    "status": "fail",
+    "summary": "存在 P0 实质性问题或维度失败（如不可执行计划/与证据矛盾），需要 L3 提案和人工签核。",
+    "confidence": 0.7,
+    "quadrant": "内容待核 / 存在 P0",
+    "l3_required": true,
+    "human_signoff_required": true
+  },
+  "dimensions": [
+    {
+      "id": "fact_fidelity",
+      "name": "事实与证据",
+      "status": "not_applicable",
+      "summary": "单文档审计未提供原文对照；改写前后请运行 check_fidelity/verify_fidelity。",
+      "issue_count": 0
+    },
+    {
+      "id": "argument",
+      "name": "论证与决策",
+      "status": "fail",
+      "score": 50.2,
+      "summary": "检查 claim-evidence、跨节矛盾、建议可执行性；L3 需人工签核。",
+      "issue_count": 1
+    },
+    {
+      "id": "genre",
+      "name": "体裁与读者任务",
+      "status": "pass",
+      "score": 86.0,
+      "summary": "检查必需件、结构自由度、读者任务。",
+      "issue_count": 1
+    },
+    {
+      "id": "ai_tells",
+      "name": "AI 痕迹",
+      "status": "pass",
+      "score": 80.3,
+      "summary": "词法/句式/结构/认知/翻译腔/路线图模板；只统计 effective 命中。",
+      "issue_count": 0
+    },
+    {
+      "id": "readability",
+      "name": "可读性",
+      "status": "pass",
+      "score": 93.0,
+      "summary": "句长/段长节奏、长句比例、扫读负担。",
+      "issue_count": 0
+    },
+    {
+      "id": "information_architecture",
+      "name": "信息架构",
+      "status": "warn",
+      "score": 56.0,
+      "summary": "详略、章节功能、标题路标、列表/表格可读性。",
+      "issue_count": 0
+    }
+  ],
+  "issues": [
+    {
+      "id": "ISS-001",
+      "dimension": "argument",
+      "severity": "P0",
+      "layer": "L4",
+      "title": "不可执行的计划/路线图",
+      "why": "路线图只有时间桶、清单和比例，缺少负责人、前置依赖、通过/停止标准、基线或资源口径",
+      "fix": "路线图不是日历+清单+比例。补负责人、前置依赖、基线/资源口径、通过标准、停止条件；否则只是正确但不可执行的建议。",
+      "needs_human": true,
+      "confidence": 0.85,
+      "span": {
+        "start": 307,
+        "end": 423,
+        "text": "第一阶段（0–6 个月）完成试点；第二阶段（6–18 个月）推广到全部业务线；第三阶段（18 个月以上）实现全覆盖。资源按 70/20/10 分配，70% 用于平台开发，20% 用于试点，10% 用于前沿探索。…",
+        "section": ""
+      },
+      "evidence": [
+        {
+          "type": "rule",
+          "ref": "roadmap_template",
+          "text": "第一阶段（0–6 个月）完成试点；第二阶段（6–18 个月）推广到全部业务线；第三阶段（18 个月以上）实现全覆盖。资源按 70/20/10 分配，70% 用于平台开发，20% 用于试点，10% 用于前沿探索。…"
+        }
+      ],
+      "rule_id": "roadmap_template",
+      "tags": [
+        "L4",
+        "L4"
+      ]
+    },
+    {
+      "id": "ISS-002",
+      "dimension": "genre",
+      "severity": "P1",
+      "layer": "D",
+      "title": "体裁必需件可能缺失：风险/应对",
+      "why": "体裁 proposal 的必需件“风险/应对”未检出。",
+      "fix": "按体裁契约补齐；如果是分节稿，确认该必需件是否由其他章节承担。",
+      "needs_human": false,
+      "confidence": 0.6,
+      "evidence": [],
+      "rule_id": "genre_required_element",
+      "tags": [
+        "genre",
+        "required_element"
+      ]
+    }
+  ],
+  "l3_proposals": [
+    {
+      "id": "L3-001",
+      "issue_id": "ISS-001",
+      "section": "投入路线/计划",
+      "action": "restructure",
+      "reason": "路线图只有时间桶、清单和比例，缺少负责人、前置依赖、通过/停止标准、基线或资源口径",
+      "steelman": "原文试图用阶段化时间表给出投入顺序，优点是覆盖面广、易读；但缺少负责人、前置依赖、基线和停止条件，且可能与文档自己的诊断矛盾。",
+      "proposal": "改为 Gate 0–3 门控路线图：每道门写负责人（角色，待确认）、前置依赖、通过标准、停止/回退条件；验证基础设施前置；资源比例降级为待验证假设。",
+      "counterargument": "如果时间表只是内部讨论稿、不用于派活，缺 owner/gate 可以暂缓；但作为技术决策材料，必须可执行。",
+      "facts_to_preserve": [],
+      "needs_signoff": true
+    }
+  ],
+  "needs_human": [
+    {
+      "id": "Q-L3-ROADMAP",
+      "question": "路线图缺少负责人/依赖/停止条件，是否接受 L3 重写提案？",
+      "why": "L3 会删除/替换整节，涉及投入顺序和责任分配，必须由作者或决策者签核。",
+      "blocking": true
+    }
+  ],
+  "limitations": [
+    "本报告是编辑诊断，不是作者身份检测；不能用分数断定文本由 AI 或人类撰写。",
+    "结构严谨的真人文档也可能句长波动小；技术术语、引用和规范表达不应机械删除。",
+    "软性抽象词只在“未落到具体对象/结果”时计为风险；标题、表格、引号内已降级。",
+    "docx 提取不包含文本框、批注、修订痕迹和部分图表内容，长文档需人工核对。",
+    "提纲、工作稿、汇编材料的成稿度低，不能按成稿的同一把尺子评分。",
+    "Sprint 0 只做确定性扫描；claim-evidence、steelman、读者任务尚未接入 LLM judge。",
+    "单文档模式不做事实保真；请在改写前后提供原文/改写稿对。"
+  ],
+  "artifacts": []
+}

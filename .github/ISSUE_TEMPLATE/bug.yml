@@ -1,0 +1,25 @@
+name: Bug report
+description: Something is broken or produces a wrong result.
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste confidential documents. Use a synthetic minimal reproduction."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Command, expected, actual.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "doc-harness --version"
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Synthetic text or a short fixture. No private data.

@@ -1,109 +1,189 @@
 # Doc-Harness
 
-**中文技术文档审计栈**（Chinese Technical Document Audit Stack）。
+**English** | [简体中文](README.zh-CN.md)
 
-只聚焦一类文档：**中文技术类文档**与**给技术领导汇报的专业文档**。
+[![CI](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](ROADMAP.md)
 
-- 技术方案 / 架构设计文档
-- 技术白皮书 / 章节稿
-- CTO / 技术管理层汇报
-- 项目申报书 / 技术总结
-- 标准、规范、评审材料
-- 周报、会议纪要、技术邮件（轻量场景）
+**Audit first. Rewrite last.**
 
-它不是 humanizer，不是“一键去 AI 味”，也不做 AI 检测规避。它做三件事：
+Audit-first toolchain for **Chinese technical documents**: technical proposals, architecture docs, white papers, review materials, standards, and technical decision documents.
 
-1. **审计**：事实是否可核、论证是否成立、体裁是否合规、读者能否决策。
-2. **判级**：L1 轻改 / L2 结构重构 / L3 实质重写，给出证据和理由。
-3. **提案**：改写提案、L3 替换方案、需要作者确认的问题；默认不直接覆盖原文。
+For architects, tech leads, documentation teams, reviewers, and standards/compliance teams. Not for detector evasion, one-click rewriting, or marketing copy.
 
-目标不是“看起来像人写的”，而是**让技术文档可核、可决策、可交付**。
+AI makes documents fluent. It does not make them trustworthy. Doc-Harness audits what actually matters:
 
-## 方案 A：伞项目 + 包
+- Are the facts traceable?
+- Do the claims have evidence?
+- Is the plan executable (owner, dependency, gate, stop condition)?
+- Does the document satisfy its genre contract?
+- Is the writing specific, or just fluent?
+
+It does **not** rewrite by default. It produces a typed audit report and, when needed, an **L3 proposal** that a human must sign off.
 
 ```text
-doc-harness/
-  packages/
-    doc-audit/       # 审计引擎：CLI、报告 schema、规则适配（v0.1 已可运行）
-    doc-ledger/      # 事实/claim 台账（规划中）
-    doc-mcp/         # MCP server（规划中）
-    doc-benchmark/   # 30/300 篇中文技术文档 benchmark（规划中）
-  docs/
-    ADR-001-architecture.md
-    ADR-002-reuse-stack.md
-    SPRINT-0.md
-    SPRINT-0-RESULT.md
+FAIL  examples/quickstart/sample.md
+2 issues · 1 L3 proposal · signoff required
+
+P0  argument  不可执行的计划/路线图   missing owner / dependency / stop condition
+P1  genre     体裁必需件可能缺失：风险/应对
 ```
 
-- **`doc-audit`** 是当前可运行的引擎包。
-- **`doc-ledger`** 负责事实、claim、来源、span、跨节一致性。
-- **`doc-mcp`** 用官方 MCP SDK / FastMCP 暴露审计工具，不自造协议。
-- **`doc-benchmark`** 负责公开/私有评测、人类盲评、误报/过度改写指标。
+## Why this exists
 
-## 快速开始
+Most "AI writing" tools optimize style. They replace words, humanize tone, or chase detector scores. That is not the hard problem.
 
-```bash
-cd packages/doc-audit
+The hard problem is that a technical document can be fluent, well-formatted, and still be unusable:
 
-python3 cli.py audit "../../../AI在操作系统领域研发提效的能力分析.md" \
-  --genre analysis --audience CTO --purpose decide \
-  --json /tmp/dae/report.json --markdown /tmp/dae/report.md
+- a number with no baseline or source;
+- a roadmap with no owner, dependency, gate, or stop condition;
+- a recommendation that contradicts the document's own evidence;
+- a "decision memo" with no decision request;
+- a section that would read the same if you replaced the company name.
 
-python3 benchmark/run.py
-python3 -m unittest discover -s tests -v
-```
+Doc-Harness targets that layer.
 
-v0.1 复用本地 `tech-deai/scripts` 的确定性规则。默认向上查找 `tech-deai`；也可设置：
+## What it audits
 
-```bash
-export TECH_DEAI_SCRIPTS=/path/to/tech-deai/scripts
-export DAE_WORKSPACE=/path/to/workspace
-```
-
-公开开源前，需要把 `tech-deai` 规则以明确许可证 vendor 进本仓库，或拆成独立依赖。
-
-## 当前状态
-
-- v0.1 可运行：报告 schema、10 篇 seed、CLI、benchmark runner、3 个 unittest。
-- 已跑通：DAE-001 产出 L3 路线图提案；DAE-004 判 `needs_human`（提纲）；DAE-005 判 `warn`（保留经验、清理浮夸）。
-- 只做确定性审计；D 层论证、claim-evidence、读者任务、steelman 需要 Sprint 1 的 LLM judge。
-- 解析仍用 `tech-deai` 的 python-docx 提取；Docling/MarkItDown、MiniCheck/ProvenanceGuard、Vale 在 Sprint 1 接入。
-
-## 复用优先
-
-不在通用能力上造轮子。详细选型见 `docs/ADR-002-reuse-stack.md`。
-
-| 能力 | 复用 |
-|---|---|
-| DOCX/PDF/PPT 解析 | Docling、MarkItDown、Unstructured、python-docx |
-| 中文 NLP | HanLP、LTP、spaCy、jieba |
-| 风格/语法 lint | Vale、textlint、LanguageTool |
-| 事实核查 | MiniCheck、FActScore、SelfCheckGPT、RAGAS、ProvenanceGuard |
-| 引用核验 | GROBID、anystyle、Crossref、OpenAlex |
-| 结构化输出 | pydantic、instructor、outlines |
-| Agent 编排 | LangGraph、Pydantic AI、DSPy |
-| MCP | 官方 `mcp` Python SDK v2 / FastMCP 4 |
-| 评测 | promptfoo、Inspect AI、DeepEval、RAGAS |
-| 可观测性 | Langfuse、Arize Phoenix、OpenTelemetry |
-
-**自研只做差异化层**：中文技术文档体裁契约、L1/L2/L3 判级、事实台账、论证审计、报告契约、benchmark。
-
-## 路线图
-
-| 阶段 | 交付 | 验收 |
+| Dimension | v0.1 | Planned |
 |---|---|---|
-| Sprint 0（已完成） | 报告 schema、10 篇 seed、CLI、benchmark runner、测试 | 10/10 文档可审计；DAE-001 L3；DAE-004 needs_human |
-| Sprint 1 | Docling/MarkItDown、MiniCheck/ProvenanceGuard、Vale、claim-evidence、30 篇盲评 | 事实漏检=0；误报/过度改写有数据 |
-| Sprint 2 | MCP server 6 工具、Word/飞书/CI 集成、公开 benchmark | 外部可用；审计留痕 |
-| Sprint 3 | 领域包、私有化、SLA、社区运营 | 真实团队试点 |
+| Fact & evidence | **not implemented**; `fact_fidelity` is `not_applicable` | claim ledger, source routing, MiniCheck/ProvenanceGuard (v0.2) |
+| Argument & decision | roadmap executability, outline/plan smell | claim-evidence graph, cross-section contradiction, steelman |
+| Genre & reader task | required elements, outline detection | configurable genre packs, reader-task tests |
+| AI-era writing quality | lexical/syntax/structure/cognitive tells with context suppression | calibrated, benchmarked |
+| Readability | sentence/paragraph rhythm, scanability | layout-aware |
+| Report contract | typed JSON Schema / Pydantic | SARIF, change log, MCP |
 
-## 非目标
+v0.1 is **deterministic** and **diagnostic**. It does not call an LLM and does not rewrite source files.
 
-- 不做通用 humanizer；不承诺过 GPTZero/知网 AIGC/朱雀/Turnitin。
-- 不默认全文重写；L3 必须提案 + 人工签核。
-- 不编造事实、数字、来源、案例、经历。
-- 不做无审计的“一键美化”。
+## Install (v0.1, from source)
+
+```bash
+git clone https://github.com/Agentic-Harness-Stack/doc-harness.git
+cd doc-harness
+uv sync --all-packages
+uv run doc-harness --version
+```
+
+PyPI packages are planned after the v0.2 fact-ledger update.
+
+## 30-second quickstart
+
+```bash
+uv run doc-harness audit examples/quickstart/sample.md --genre proposal
+```
+
+Output:
+
+```text
+FAIL  examples/quickstart/sample.md
+2 issues · 1 L3 proposal · signoff required
+  P0  不可执行的计划/路线图
+  P1  体裁必需件可能缺失：风险/应对
+```
+
+Write machine-readable and human-readable reports:
+
+```bash
+uv run doc-harness audit examples/quickstart/sample.md \
+  --genre proposal --audience 技术负责人 --purpose decide \
+  --json /tmp/report.json --markdown /tmp/report.md
+```
+
+## CLI
+
+```text
+doc-harness audit <file> [--genre] [--audience] [--purpose] [--mode]
+                          [--json PATH] [--markdown PATH] [--validate]
+doc-harness --version
+```
+
+Exit codes:
+
+| Code | Meaning |
+|---:|---|
+| 0 | pass / warn |
+| 1 | fail (P0 issue or failed dimension) |
+| 2 | input error |
+| 4 | internal error |
+| 5 | blocking human sign-off required |
+
+MCP server, `diff`, `ledger`, and `benchmark` subcommands are planned for v0.2.
+
+## Architecture
+
+```text
+.md / .docx / .txt
+        │ ingest
+        ▼
+deterministic rules  ──┐
+                       ├──► AuditReport (Pydantic / JSON Schema)
+optional LLM judges ───┘          │
+                                  ├── L1 / L2 / L3 decision
+                                  ├── report + proposal only
+                                  └── human sign-off for L3
+
+CLI · MCP · CI/SARIF · editor integrations
+```
+
+- **Engine** is deterministic first. LLM judges are opt-in and never the source of truth.
+- **Audit and rewrite are separate.** The auditor does not edit source files.
+- **L3 is a proposal.** It carries a steelman, a counterargument, and a sign-off requirement.
+- **Reports are typed.** Every issue has a span, evidence, severity, confidence, and rule ID.
+
+Design details: [`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md), [`docs/architecture/related-work.md`](docs/architecture/related-work.md).
+
+## Why not another humanizer
+
+| | Humanizer | Doc-Harness |
+|---|---|---|
+| Goal | make text sound human / pass detectors | make claims verifiable and decisions executable |
+| Unit | sentence | claim / section / document |
+| Output | rewritten prose | report + proposal, source untouched |
+| Evidence | none | span + rule + source |
+| Success metric | detector score | missed facts, false positives, over-editing |
+| Main risk | fabricated specifics | L3 sign-off, audit/rewrite separation |
+
+Doc-Harness does **not** provide detector evasion, fake citations, fake experience, or "undetectable" output.
+
+## Design principles
+
+1. **Facts are invariant.** Numbers, dates, units, sources, negations, and risks are protected.
+2. **Bad arguments must be fixed, not polished.** Unsupported claims and unexecutable plans are L3 candidates.
+3. **Genre is a contract.** A standard, white paper, or architecture doc cannot lose required sections just to sound human.
+4. **Report, don't overwrite.** The default output is a report and a proposal.
+5. **No detector theater.** We audit documents; we do not optimize for authorship detectors.
+
+## Status
+
+- `v0.1.0-alpha`: deterministic audit, typed report, roadmap/L3 detection, synthetic smoke suite.
+- Not yet: claim ledger, LLM argument audit, MCP server, SARIF, editor integrations, public benchmark.
+- See [`ROADMAP.md`](ROADMAP.md).
+
+## Benchmark
+
+`benchmark/public/manifest.json` is a synthetic smoke suite. It is **not** a quality benchmark.
+
+```bash
+uv run python benchmark/run.py
+```
+
+A public 30-case benchmark with human ratings, precision/recall, false-positive rate, and over-editing rate is planned for v0.2. Until then, we do not claim "state of the art".
+
+## Related work
+
+Doc-Harness reuses and learns from Vale, textlint, Docling, MarkItDown, MiniCheck, and the MCP ecosystem. It is not a fork of any humanizer. See [`docs/architecture/related-work.md`](docs/architecture/related-work.md).
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Rule contributions must include a minimal fixture, expected span, false-positive note, and a regression test.
+
+## Security
+
+See [`SECURITY.md`](SECURITY.md). Documents are untrusted input; do not paste confidential material into public issues.
 
 ## License
 
-私有开发阶段暂不设开源许可证；公开开源前单独决策并补充 `LICENSE`。
+Apache-2.0 for code. Documentation and synthetic examples are CC-BY-4.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

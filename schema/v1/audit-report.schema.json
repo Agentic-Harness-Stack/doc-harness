@@ -1,0 +1,654 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "markdown_report",
+            "json_report",
+            "change_log",
+            "fidelity_diff",
+            "rescan",
+            "fact_ledger",
+            "style_profile"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "Dimension": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "fact_fidelity",
+            "argument",
+            "genre",
+            "ai_tells",
+            "readability",
+            "information_architecture"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "warn",
+            "fail",
+            "not_applicable",
+            "needs_human"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "issue_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Issue Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "status"
+      ],
+      "title": "Dimension",
+      "type": "object"
+    },
+    "DocumentInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "genre": {
+          "default": "unknown",
+          "title": "Genre",
+          "type": "string"
+        },
+        "audience": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Audience",
+          "type": "array"
+        },
+        "purpose": {
+          "default": "unknown",
+          "enum": [
+            "decide",
+            "inform",
+            "comply",
+            "persuade",
+            "record",
+            "expand",
+            "review",
+            "unknown"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "default": "",
+          "title": "Version",
+          "type": "string"
+        },
+        "sha256": {
+          "default": "",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "chars": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Chars",
+          "type": "integer"
+        },
+        "language": {
+          "default": "zh-CN",
+          "title": "Language",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "DocumentInfo",
+      "type": "object"
+    },
+    "EngineInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "default": "doc-harness",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "default": "0.1.0",
+          "title": "Version",
+          "type": "string"
+        },
+        "ruleset_version": {
+          "default": "tech-deai-v2.1",
+          "title": "Ruleset Version",
+          "type": "string"
+        },
+        "model": {
+          "default": "",
+          "title": "Model",
+          "type": "string"
+        },
+        "mode": {
+          "default": "standard",
+          "title": "Mode",
+          "type": "string"
+        },
+        "deterministic_only": {
+          "default": true,
+          "title": "Deterministic Only",
+          "type": "boolean"
+        }
+      },
+      "title": "EngineInfo",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "rule",
+            "source",
+            "fact",
+            "claim",
+            "counterexample",
+            "metric",
+            "human"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "ref": {
+          "default": "",
+          "title": "Ref",
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "dimension": {
+          "enum": [
+            "fact_fidelity",
+            "argument",
+            "genre",
+            "ai_tells",
+            "readability",
+            "information_architecture"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "D",
+            "L4",
+            "L3",
+            "L2",
+            "L1",
+            "L0"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "fix": {
+          "title": "Fix",
+          "type": "string"
+        },
+        "needs_human": {
+          "default": false,
+          "title": "Needs Human",
+          "type": "boolean"
+        },
+        "confidence": {
+          "default": 0.7,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "rule_id": {
+          "default": "",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "dimension",
+        "severity",
+        "layer",
+        "title",
+        "why",
+        "fix"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "L3Proposal": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "issue_id": {
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "delete",
+            "replace",
+            "restructure",
+            "mark_needs_author"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "steelman": {
+          "title": "Steelman",
+          "type": "string"
+        },
+        "proposal": {
+          "title": "Proposal",
+          "type": "string"
+        },
+        "counterargument": {
+          "default": "",
+          "title": "Counterargument",
+          "type": "string"
+        },
+        "facts_to_preserve": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Facts To Preserve",
+          "type": "array"
+        },
+        "needs_signoff": {
+          "default": true,
+          "title": "Needs Signoff",
+          "type": "boolean"
+        },
+        "signoff_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signoff By"
+        }
+      },
+      "required": [
+        "id",
+        "issue_id",
+        "section",
+        "action",
+        "reason",
+        "steelman",
+        "proposal"
+      ],
+      "title": "L3Proposal",
+      "type": "object"
+    },
+    "NeedsHuman": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "blocking": {
+          "default": true,
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "why"
+      ],
+      "title": "NeedsHuman",
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "description": "A source anchor.\n\nv1 uses Unicode code point offsets into the extracted text. Block-aware\nanchors (block_id + intra-block offsets, table cells) are planned for v0.2.",
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "section": {
+          "default": "",
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Span",
+      "type": "object"
+    },
+    "Verdict": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "warn",
+            "fail",
+            "needs_human"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "quadrant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quadrant"
+        },
+        "l3_required": {
+          "default": false,
+          "title": "L3 Required",
+          "type": "boolean"
+        },
+        "human_signoff_required": {
+          "default": false,
+          "title": "Human Signoff Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "summary"
+      ],
+      "title": "Verdict",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "report_id": {
+      "title": "Report Id",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "document": {
+      "$ref": "#/$defs/DocumentInfo"
+    },
+    "engine": {
+      "$ref": "#/$defs/EngineInfo"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "dimensions": {
+      "items": {
+        "$ref": "#/$defs/Dimension"
+      },
+      "title": "Dimensions",
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "l3_proposals": {
+      "items": {
+        "$ref": "#/$defs/L3Proposal"
+      },
+      "title": "L3 Proposals",
+      "type": "array"
+    },
+    "needs_human": {
+      "items": {
+        "$ref": "#/$defs/NeedsHuman"
+      },
+      "title": "Needs Human",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "report_id",
+    "created_at",
+    "document",
+    "engine",
+    "verdict",
+    "dimensions",
+    "issues",
+    "l3_proposals",
+    "needs_human",
+    "limitations"
+  ],
+  "title": "AuditReport",
+  "type": "object",
+  "$id": "https://doc-harness.dev/schema/v1/audit-report.schema.json"
+}

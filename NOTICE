@@ -1,0 +1,12 @@
+Doc-Harness
+Copyright 2026 Doc-Harness contributors
+
+This product includes software derived from the local `tech-deai` prototype
+(`scan_ai_tells.py`, `extract_text.py`). The original prototype has no explicit
+license yet. The vendored copy is for private development only and MUST be
+relicensed or clean-room rewritten before any public release.
+
+Third-party projects referenced or planned as dependencies include Docling,
+MarkItDown, Unstructured, Vale, textlint, MiniCheck, FActScore, RAGAS,
+LangGraph, Pydantic AI, and the Model Context Protocol SDK. Their licenses are
+governed by their respective projects. Do not copy GPL/AGPL code into the core.

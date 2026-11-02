@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "doc-harness-contracts"
+version = "0.1.0"
+description = "Shared contracts for Doc-Harness: audit reports, spans, issues, L3 proposals."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Doc-Harness contributors" }]
+dependencies = ["pydantic>=2.7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc_harness"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/doc_harness/contracts", "README.md"]

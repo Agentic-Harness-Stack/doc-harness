@@ -1,0 +1,33 @@
+# Feature matrix
+
+Status by release. "Current" means implemented and tested; "next" means designed
+and scheduled; "later" means not committed.
+
+| Dimension | v0.1 current | v0.2 next | v0.3 later |
+|---|---|---|---|
+| Fact & evidence | `fact_fidelity=not_applicable`; no claim audit | claim ledger, numbers/dates/units/negation, MiniCheck/ProvenanceGuard adapter, cross-section consistency | source quality/freshness, citation-claim alignment, full claim graph |
+| Argument & decision | roadmap executability, outline/plan smell, L3 proposal | claim-evidence graph, plan-diagnosis contradiction, empty-advice detection, steelman | multi-role red team, domain argument packs |
+| Genre & reader task | required elements, outline detection | versioned genre profiles, section scope, waivers, reader-task tests | cross-chapter contracts, domain packs |
+| AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
+| Readability & IA | sentence/paragraph rhythm, scanability heuristics | section function, heading paths, decision path | cognitive load, layout-aware |
+| Report contract | typed report, L3, needs_human, limitations | schema v0.2: coverage/policy/run, span block IDs, issue lifecycle, SARIF | change log, CI baseline, multi-tenant audit trail |
+
+## Severity rules
+
+- **P0**: blocks delivery or decision; must be fixed or signed off. P0 cannot be
+  triggered by AI-tell signals alone.
+- **P1**: should be fixed before external use.
+- **P2**: diagnostic or optional.
+
+## Document families
+
+- **D1**: technical proposal / architecture.
+- **D2**: white paper / analysis.
+- **D3**: decision material / review / standard / PRD.
+- **D4**: weekly / minutes / email / discussion.
+
+## v0.1 honesty
+
+v0.1 is a deterministic scanner adapter with a typed report, not a five-dimension
+semantic audit engine. It does not audit facts, call an LLM, or rewrite source
+files.
