@@ -82,7 +82,7 @@ Primary use cases:
 ### 4.1 Functional requirements
 
 - Ingest `.docx`, `.md`, `.txt`; PDF/PPTX planned.
-- Detect genre, audience, purpose, outline mode, and required elements.
+- Accept audience/purpose input; detect genre, outline mode, and required elements.
 - Run deterministic rules for roadmap executability, outline/plan smell, genre
   required elements, and AI-era writing signals.
 - Emit a schema-valid `AuditReport` in JSON and Markdown.
@@ -234,7 +234,8 @@ hand-written.
 - Package SemVer and schema version are independent.
 - Additive fields within a schema major are allowed; breaking changes require an RFC
   and a major schema version.
-- A report with an unaudited fact dimension (`not_applicable` in v0.1; `not_audited` in v0.2) can never be `pass`.
+- v0.2 hard constraint: `not_audited` cannot produce `pass`. v0.1 uses
+  `not_applicable` and does **not** yet block `pass`; tracked in #4.
 
 ## 9. Core flows
 
@@ -253,7 +254,9 @@ sequenceDiagram
     C->>R: deterministic analysis
     R-->>C: findings, scores, limitations
     C->>B: build AuditReport
-    B-->>U: JSON/Markdown + exit code
+    B-->>C: JSON/Markdown
+    Note over C: compute exit code
+    C-->>U: report + exit code
 ```
 
 No LLM, no network, no source writes.
@@ -348,7 +351,8 @@ Soft words and AI-tell patterns are suppressed when:
 - inside headings, tables, quotes, or formal definitions;
 - allowed by a genre profile.
 
-The report distinguishes `raw`, `suppressed`, and `effective` hits.
+The v0.1 scanner distinguishes raw/suppressed/effective internally; `AuditReport`
+v1 exposes only effective findings. v0.2 adds the counts to the report (#4/#9).
 
 ### 10.4 Lifecycle
 
@@ -433,8 +437,10 @@ L3 proposal requirements:
 - counterargument/alternatives;
 - facts-to-preserve;
 - action (`delete/replace/restructure/mark_needs_author`);
-- human sign-off record;
-- change log linking issue → proposal → sign-off → diff.
+- human sign-off record using `docs/process/signoffs/TEMPLATE.md`, including signer
+  role, decision, time, scope, dissent, expiry, and rollback;
+- change log linking issue → proposal → sign-off → diff. A new commit after the
+  signed head invalidates the sign-off until re-signed.
 
 Over-editing is measured and gated; L3 cannot be applied by the engine.
 
@@ -475,7 +481,10 @@ standard, PRD, report, discussion, brainstorm. Unknown genre → `needs_human`.
   until relicensed or clean-room rewritten.
 - Avoid GPL/AGPL code in the core (e.g., Marker, PyMuPDF).
 
-## 16. Observability, cost, and performance
+## 16. Observability, cost, and performance (v0.2 target)
+
+v0.1 only writes `--json`/`--markdown`; it does not persist run traces, budgets, or
+cost. The following is the v0.2 target:
 
 - Every run records: run ID, engine/rules/profile/model/prompt versions, input hash,
   budget, token/cost, latency, degraded state.
@@ -484,7 +493,10 @@ standard, PRD, report, discussion, brainstorm. Unknown genre → `needs_human`.
 - Performance targets: deterministic 10k chars p95 < 2s; standard LLM audit p95 < 90s;
   cost ≤ ¥1/document (v0.2 target).
 
-## 17. Run artifacts and storage
+## 17. Run artifacts and storage (v0.2 target)
+
+v0.1 writes only `--json`/`--markdown`; it has no run directory or trace. The
+following is the v0.2 target layout:
 
 ```text
 .dae/runs/<run_id>/
@@ -509,8 +521,8 @@ Artifacts are versioned by run; the source document is never mutated.
 - **CI**: GitHub Action / `--fail-on` / SARIF (planned).
 - **MCP**: stdio first; streamable HTTP later; read-only default.
 - **Private deployment**: local/on-prem; no SaaS requirement.
-- **Release**: release-please, TestPyPI dry run, PyPI Trusted Publishing, sigstore,
-  SBOM, checksums, rollback plan.
+- **Release (v0.2+)**: release-please, TestPyPI dry run, PyPI Trusted Publishing,
+  sigstore, SBOM, checksums, rollback plan. v0.1 has no release automation.
 
 ## 19. Testing and benchmark
 
@@ -519,9 +531,11 @@ Artifacts are versioned by run; the source document is never mutated.
 - E2E: clean wheel install, sample audit, exit codes.
 - Golden: normalized reports for a fixed corpus.
 - Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
-- Benchmark: 30 dev / 300 frozen test; human ratings; baselines; Wilson CIs.
-- Gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false positives
-  ≤0.15/doc, over-editing ≤5%, reader task +20%.
+- Benchmark: Sprint 3 target is 30 dev cases; final target is 300 frozen test
+  cases (v0.2 or later). Human ratings, baselines, Wilson CIs.
+- Sprint 3 intermediate gate: P0 recall ≥0.85, precision ≥0.80.
+- Final gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false
+  positives ≤0.15/doc, over-editing ≤5%, reader task +20%.
 
 ## 20. Roadmap
 

@@ -10,7 +10,7 @@ and scheduled; "later" means not committed.
 | Genre & reader task | required elements, outline detection | versioned genre profiles, section scope, waivers, reader-task tests | cross-chapter contracts, domain packs |
 | AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
 | Readability & IA | sentence/paragraph rhythm, scanability heuristics | section function, heading paths, decision path | cognitive load, layout-aware |
-| Report contract | typed report, L3, needs_human, limitations | schema v0.2: coverage/policy/run, span block IDs, issue lifecycle, SARIF | change log, CI baseline, multi-tenant audit trail |
+| Report contract | typed report, L3, needs_human, limitations | schema v2 (engine v0.2): coverage/policy/run, span block IDs, issue lifecycle, SARIF | change log, CI baseline, multi-tenant audit trail |
 
 ## Severity rules
 
