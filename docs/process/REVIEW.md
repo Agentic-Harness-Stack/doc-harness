@@ -77,7 +77,9 @@ reviewed.
 ## 9. Verdict
 
 - [ ] No unresolved blocking comments.
-- [ ] Two human approvals / required sign-off.
+- [ ] High-risk PR: two human approvals per `WORKING-AGREEMENTS.md` §4.
+- [ ] Regular PR: one independent review record + green CI; agent review is not human sign-off.
+- [ ] Human sign-off recorded where required (`docs/process/signoffs/`).
 - [ ] "Not reviewed" scope: ____________________.
 - [ ] Verdict: APPROVE / REQUEST_CHANGES / COMMENT.
 

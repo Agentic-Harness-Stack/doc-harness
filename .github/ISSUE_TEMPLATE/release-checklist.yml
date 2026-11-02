@@ -41,6 +41,6 @@ body:
     id: signoff
     attributes:
       label: Sign-off
-      description: Release, Security, Reviewer; author cannot self-approve.
+      description: Release, Security, Reviewer, company/legal where required; author cannot self-approve.
     validations:
       required: true

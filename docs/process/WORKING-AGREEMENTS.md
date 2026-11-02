@@ -11,13 +11,16 @@
 - Every PR needs an independent review record. Authors do not approve their own work.
 - CI must be green before merge. Required checks cannot be skipped or bypassed.
 - Private documents, customer data, internal paths, and secrets never enter the repository.
-- A rule without a fixture, a false-positive note, and a benchmark delta is not mergeable.
+- A rule without a fixture, a false-positive note, and either a benchmark delta or an explicit no-public-case-change baseline is not mergeable.
 - L3 proposals are never applied automatically. High-risk changes need human sign-off.
 
 ## 2. Branch and commit
 
 - Branch from the latest `main`: `<type>/<issue>-<slug>` (e.g. `contract/4-span-block-id`).
 - Branch lifetime <= 5 working days; rebase on `main` at least every other day.
+- Rebase-only changes with an unchanged diff do not require full re-review: record
+  the new head SHA and a diff hash. Substantive changes after review require a new
+  review.
 - Use Conventional Commits with DCO sign-off (`git commit -s`):
   `^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert)(\([a-z0-9-]+\))?!?: .{1,72}$`
 - Separate generated files (`schema/`) from handwritten logic.
@@ -35,32 +38,38 @@
 
 ## 4. Review and sign-off
 
-- Review SLA: P0 security/data leak 4 working hours; rule/schema/engine 1 working
-  day; docs/CI/misc 2 working days.
+- Review SLA: P0 security/data leak 4 working hours (solo mode: next review window,
+  documented); rule/schema/engine 1 working day; docs/CI/misc 2 working days.
 - Review verdicts: `APPROVE`, `REQUEST_CHANGES`, `COMMENT`. `APPROVE` must include
   the checklist and a "not reviewed" scope.
 - Blocking comments must be resolved before merge; authors cannot resolve their own
   blocking comments.
-- Two human approvals required for: breaking schema, L3/verdict semantics, P0 rule
-  changes, parser/MCP/network/LLM/credentials, release/license/governance,
-  benchmark methodology, vendored code.
+- Two human approvals required for high-risk product changes: breaking schema,
+  L3/verdict semantics, P0 rule changes, parser/MCP/network/LLM/credentials,
+  release/license, benchmark methodology, vendored code. Governance changes use
+  §4.1 while the project has one maintainer.
 - Human sign-off required (cannot be delegated to an agent) for: applying L3 to a
   real document, schema major changes, public release, license/provenance
   conclusions, external benchmark/SOTA claims, security disclosure, governance changes.
 - Sign-off records live in `docs/process/signoffs/YYYY-MM-DD-<slug>.md`.
 
-### Solo-maintainer bootstrap
+### 4.1 Solo-maintainer bootstrap
 
-GitHub does not allow self-approval. Until a second human maintainer exists:
+GitHub does not allow self-approval. Until a second human maintainer has write access:
 
-- Regular PRs use an independent reviewer agent + CI as the review record. This is
-  **not** a substitute for the two-human rule above.
-- High-risk PRs (schema breaking, L3, security, release, license) require two human
-  approvers outside the author, including at least one external expert. If they are
-  unavailable, the PR stays open.
-- The reviewer agent must use a different session/identity, receive only the issue,
-  diff, CI artifacts, and acceptance commands; it must not receive the author's
-  chain-of-thought or draft.
+- **Regular PRs:** one independent review record + green CI. The reviewer must use a
+  different session/identity and receives only the issue, diff, CI artifacts, and
+  acceptance commands. This is **not** human sign-off.
+- **High-risk product PRs** (schema breaking, L3, security, release, license):
+  two human approvers outside the author, including at least one external expert.
+  If unavailable, the PR stays open.
+- **Governance changes** (this file, `GOVERNANCE.md`, `CODEOWNERS`, required checks):
+  one human maintainer + one independent review record + a 7-day public comment
+  period, recorded in `docs/process/signoffs/`. The record must state that the
+  two-human rule is deferred under this clause.
+- This bootstrap expires automatically when a second human maintainer is added; add
+  the date and the new approval rule to `GOVERNANCE.md` in the same PR.
+- An agent review is never a human approval and never satisfies a sign-off.
 
 ## 5. Agent collaboration
 
@@ -163,4 +172,6 @@ public:
 
 ## 10. Change log
 
-Changes to this file require a PR and two human reviews; record date, change, and approvers.
+Changes to this file require a PR and two human reviews; while the project has one
+maintainer, §4.1 applies (one maintainer + independent review record + 7-day comment
+period). Record date, change, and approvers.

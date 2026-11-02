@@ -9,7 +9,7 @@ Reviewer: follow [docs/process/REVIEW.md](docs/process/REVIEW.md).
 - [ ] unit
 - [ ] integration / CLI
 - [ ] regression / golden
-- [ ] benchmark delta (if rule behavior changed)
+- [ ] benchmark delta or explicit no-public-case-change baseline (if rule behavior changed)
 
 ## Contract / schema
 
@@ -21,7 +21,7 @@ Reviewer: follow [docs/process/REVIEW.md](docs/process/REVIEW.md).
 - [ ] One issue / one concern; <=400 changed lines (or `size:justified`)
 - [ ] Commits have `Signed-off-by` (DCO)
 - [ ] `make check` passes locally
-- [ ] Rule PR: fixture + expected span/severity + FP negative + benchmark delta
+- [ ] Rule PR: fixture + expected span/severity + FP negative + benchmark delta or no-public-case-change baseline
 - [ ] Review checklist completed by a reviewer other than the author
 
 ## Privacy

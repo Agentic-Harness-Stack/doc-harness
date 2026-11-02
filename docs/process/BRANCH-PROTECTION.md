@@ -28,58 +28,64 @@ Required:
 - Block force pushes.
 - Block deletions.
 - Do not allow bypassing the above settings (including admins).
-- Require at least 1 approval (raise to 2 when a second human maintainer exists).
+- Require 0 approvals while solo; 1 after a second human maintainer has write access; 2 for high-risk changes.
 - Require code owner review once CODEOWNERS has more than one human owner.
 
-Required checks (once CI is split into jobs):
+Required check: **`CI gate`** (stable aggregation check). Granular jobs feed it;
+do not require every matrix job name directly, because renaming a job would
+silently break protection.
+
+Current granular jobs:
 
 ```text
-lint
-type
-test (3.11)
-test (3.12)
-test (3.13)
-schema-drift
-benchmark-smoke
-build
-wheel-smoke
 pr-title
 dco
 privacy
-license
-pr-size
-rule-meta
-review-gate
+test (3.11)
+test (3.12)
+test (3.13)
+CI gate
 ```
+
+Planned granular jobs: `quality`, `dependency-audit`, `secret-scan`,
+`benchmark-smoke`, `build`, `wheel-smoke`, `docs`, `coverage`.
+
+## Approvals while solo
+
+GitHub does not allow self-approval. While the project has one human maintainer,
+set `required_approving_review_count=0`; require PR, status checks, conversation
+resolution, linear history, no force-push, no deletion. Use the independent review
+record + `CI gate` as the review evidence. Raise to 1 approval after a second human
+maintainer has write access; raise to 2 for high-risk changes.
 
 ## `gh api` commands
 
-Replace placeholders before running. These require GitHub Pro/Team or a public repo.
+Do not apply until #9 (CI hardening) is complete and the checks have been observed
+on a real PR. These commands require GitHub Pro/Team or a public repo.
 
 ```bash
-gh api -X PUT repos/Agentic-Harness-Stack/doc-harness/branches/main/protection \
+OWNER=Agentic-Harness-Stack
+REPO=doc-harness
+
+gh api --method PUT "repos/$OWNER/$REPO/branches/main/protection" \
   -H "Accept: application/vnd.github+json" \
-  -F required_status_checks.strict=true \
-  -F required_status_checks.contexts[]='CI gate' \
-  -F enforce_admins=true \
-  -F required_pull_request_reviews.dismiss_stale_reviews=true \
-  -F required_pull_request_reviews.required_approving_review_count=1 \
-  -F restrictions=null \
-  -F allow_force_pushes=false \
-  -F allow_deletions=false \
-  -F required_conversation_resolution=true \
-  -F required_linear_history=true
+  -F 'required_status_checks[strict]=true' \
+  -F 'required_status_checks[contexts][]=CI gate' \
+  -F 'enforce_admins=true' \
+  -F 'required_pull_request_reviews[dismiss_stale_reviews]=true' \
+  -F 'required_pull_request_reviews[require_code_owner_reviews]=false' \
+  -F 'required_pull_request_reviews[required_approving_review_count]=0' \
+  -F 'allow_force_pushes=false' \
+  -F 'allow_deletions=false' \
+  -F 'required_conversation_resolution=true' \
+  -F 'required_linear_history=true'
 ```
 
-Rulesets alternative:
+If the API rejects `0`, use a ruleset with `required_approving_review_count: 0`
+(GitHub Pro/Team/public) or add a second human reviewer. Never set 1 and self-approve.
 
-```bash
-gh api -X POST repos/Agentic-Harness-Stack/doc-harness/rulesets \
-  -H "Accept: application/vnd.github+json" \
-  --input docs/process/branch-ruleset.json
-```
-
-Keep the JSON ruleset in this directory when it is ready.
+Break-glass: temporarily disable protection only for a failed CI/infra incident;
+record the incident, approver, expiry, and re-enable in the same day.
 
 ## Manual UI
 

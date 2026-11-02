@@ -20,8 +20,12 @@ Maintainers review PRs, cut releases, and own the security process.
 - Rule changes require: fixture, regression test, false-positive note, and
   benchmark delta when applicable.
 - Schema-breaking changes require an RFC in `docs/rfcs/`.
-- L3 behavior changes require two maintainer approvals.
+- L3 behavior changes require two human approvals (at least one maintainer; an external expert may be the second approver).
 - Public release and license changes require company/legal approval.
+- Governance changes while the project has one maintainer use the bootstrap in
+  `WORKING-AGREEMENTS.md` §4.1: one maintainer + independent review record + 7-day
+  comment period, recorded in `docs/process/signoffs/`. This expires when a second
+  human maintainer is added.
 
 ## Solo-maintainer bootstrap
 
@@ -43,5 +47,5 @@ settings in `BRANCH-PROTECTION.md`.
 
 ## License
 
-Code: Apache-2.0. Documentation and synthetic examples: CC-BY-4.0.
+Code: Apache-2.0. Documentation and synthetic examples: CC-BY-4.0; see `LICENSE-docs`.
 Public release is blocked until the `tech-deai` rule provenance is resolved.

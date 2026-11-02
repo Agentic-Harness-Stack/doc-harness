@@ -41,7 +41,7 @@ dimension, default severity, docs URL, version.
 - Use Draft until `make check` passes and the PR template is complete.
 - CI must be green; author cannot self-approve.
 - No private documents, customer names, internal paths, or secrets.
-- Rule PRs need fixture + expected span/severity + FP negative + benchmark delta.
+- Rule PRs need fixture + expected span/severity + FP negative + benchmark delta or a no-public-case-change baseline.
 
 ## DCO
 

@@ -12,6 +12,11 @@ Status: active. One big bet per sprint; no new scope until the exit gate passes.
 
 ## Sprint 1: contracts v0.2 + ledger-lite + CI
 
+**Primary bet:** a report that states what was audited and can be reproduced.
+Contracts (#4/#5) + ledger (#6/#7) are one bet; CI (#9), benchmark design (#10),
+public/private (#11), and docs (#12) are enabling work. One "big bet" does not mean
+one issue; it means one thesis: trust infrastructure before new rules.
+
 Milestone: [Sprint 1](https://github.com/Agentic-Harness-Stack/doc-harness/milestone/1)
 
 | Issue | Deliverable | Acceptance |

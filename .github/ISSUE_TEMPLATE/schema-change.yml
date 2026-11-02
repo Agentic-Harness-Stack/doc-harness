@@ -3,13 +3,19 @@ description: Propose a contract/schema change.
 title: "[schema] "
 labels: [contracts, prio:P0, risk:contract]
 body:
+  - type: checkboxes
+    id: breaking
+    attributes:
+      label: Breaking change?
+      options:
+        - label: This change is breaking and needs an RFC.
   - type: input
     id: rfc
     attributes:
       label: RFC link
-      description: Required for breaking changes (docs/rfcs/).
+      description: Required only for breaking changes (docs/rfcs/).
     validations:
-      required: true
+      required: false
   - type: textarea
     id: change
     attributes:
