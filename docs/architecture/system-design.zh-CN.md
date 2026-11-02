@@ -79,7 +79,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 
 硬约束：
 
-- P0 必须有 evidence + span；
+- v0.2 起 P0 必须有 evidence + span；v0.1 的 outline P0 尚未强制（#4）；
 - `not_audited` 不能判 pass；
 - L3 必须人工签核；
 - 审计与改写分离；
