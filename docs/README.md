@@ -30,6 +30,7 @@
 - [Agent team](process/AGENT-TEAM.md)
 - [Branch protection](process/BRANCH-PROTECTION.md)
 - [CI and release gates](process/CI.md)
+- [PR and issue triage SOP](process/PR-ISSUE-SOP.md)
 - [Sign-off records](process/signoffs/README.md)
 
 ## Evaluation
