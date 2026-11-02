@@ -19,10 +19,9 @@ Expected shape:
 
 ```text
 FAIL  examples/quickstart/sample.md
-9 issues · 1 L3 proposal · signoff required
-  P2  建设 ×3
+2 issues · 1 L3 proposal · signoff required
   P0  不可执行的计划/路线图
-  ...
+  P1  体裁必需件可能缺失：风险/应对
 ```
 
 ## Write reports

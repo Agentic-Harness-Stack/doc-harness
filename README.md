@@ -2,9 +2,16 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+[![CI](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](ROADMAP.md)
+
 **Audit first. Rewrite last.**
 
 Audit-first toolchain for **Chinese technical documents**: technical proposals, architecture docs, white papers, review materials, standards, and technical decision documents.
+
+For architects, tech leads, documentation teams, reviewers, and standards/compliance teams. Not for detector evasion, one-click rewriting, or marketing copy.
 
 AI makes documents fluent. It does not make them trustworthy. Doc-Harness audits what actually matters:
 
@@ -18,11 +25,10 @@ It does **not** rewrite by default. It produces a typed audit report and, when n
 
 ```text
 FAIL  examples/quickstart/sample.md
-9 issues · 1 L3 proposal · signoff required
+2 issues · 1 L3 proposal · signoff required
 
-P0  argument   不可执行的计划/路线图   missing owner / dependency / stop condition
-P2  ai_tells   建设 ×3
-P2  ai_tells   赋能 / 闭环 / 显著
+P0  argument  不可执行的计划/路线图   missing owner / dependency / stop condition
+P1  genre     体裁必需件可能缺失：风险/应对
 ```
 
 ## Why this exists
@@ -73,14 +79,9 @@ Output:
 
 ```text
 FAIL  examples/quickstart/sample.md
-9 issues · 1 L3 proposal · signoff required
-  P2  建设 ×3
+2 issues · 1 L3 proposal · signoff required
   P0  不可执行的计划/路线图
-  P2  赋能
-  P2  闭环
-  P2  显著
-  P2  万能增益句
-  P2  提升
+  P1  体裁必需件可能缺失：风险/应对
 ```
 
 Write machine-readable and human-readable reports:

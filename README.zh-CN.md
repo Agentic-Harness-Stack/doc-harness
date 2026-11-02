@@ -2,9 +2,16 @@
 
 [English](README.md) | **简体中文**
 
+[![CI](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](ROADMAP.md)
+
 **先审计，后改写。**
 
 面向**中文技术文档**的审计优先工具链：技术方案、架构设计、技术白皮书、技术评审、标准规范、技术决策与交付材料。
+
+面向架构师、技术负责人、文档团队、评审专家、标准与合规团队；不面向检测规避、一键改写或营销文案。
 
 AI 让文档更流畅，但不让文档更可信。Doc-Harness 审计真正重要的东西：
 
@@ -18,11 +25,10 @@ AI 让文档更流畅，但不让文档更可信。Doc-Harness 审计真正重�
 
 ```text
 FAIL  examples/quickstart/sample.md
-9 issues · 1 L3 proposal · signoff required
+2 issues · 1 L3 proposal · signoff required
 
 P0  argument   不可执行的计划/路线图   缺负责人/依赖/停止条件
-P2  ai_tells   建设 ×3
-P2  ai_tells   赋能 / 闭环 / 显著
+P1  genre      体裁必需件可能缺失：风险/应对
 ```
 
 ## 为什么做这个

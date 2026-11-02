@@ -7,9 +7,16 @@
       "path": "examples/quickstart/sample.md",
       "split": "public",
       "genre": "proposal",
-      "audience": ["技术负责人", "架构评审"],
+      "audience": [
+        "技术负责人",
+        "架构评审"
+      ],
       "purpose": "decide",
-      "focus": ["argument", "genre", "ai_tells"],
+      "focus": [
+        "argument",
+        "genre",
+        "ai_tells"
+      ],
       "known_findings": [
         {
           "id": "KF-PUB-001",
@@ -18,6 +25,13 @@
           "layer": "L3",
           "title": "投入路线缺 owner/依赖/停止条件",
           "expected_action": "L3 proposal: gate/owner/dependency/criteria/stop"
+        },
+        {
+          "id": "KF-PUB-002",
+          "dimension": "genre",
+          "severity": "P1",
+          "layer": "D",
+          "title": "缺少风险/应对"
         }
       ]
     }
