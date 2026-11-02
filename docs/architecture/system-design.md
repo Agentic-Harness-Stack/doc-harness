@@ -16,16 +16,21 @@ that they are often **fluent but untrustworthy**: claims without evidence, numbe
 without baselines, roadmaps without owners, recommendations that contradict the
 document's own analysis, and sections that satisfy a template while saying nothing.
 
-Doc-Harness audits:
+Doc-Harness is designed to audit:
 
-1. **Facts and evidence**: numbers, dates, units, sources, negations, risks.
-2. **Arguments and decisions**: claim-evidence links, roadmap executability,
-   cross-section contradictions, empty advice.
-3. **Genre and reader task**: required elements, structure freedom, decision request,
-   actionability.
-4. **AI-era writing quality**: lexical, syntactic, structural, cognitive, and
-   translationese signals, with context suppression.
-5. **Readability and information architecture**: rhythm, scanability, section paths.
+1. **Facts and evidence** (v0.2): numbers, dates, units, sources, negations, risks.
+2. **Arguments and decisions** (v0.1 partial; v0.2 full): claim-evidence links,
+   roadmap executability, cross-section contradictions, empty advice.
+3. **Genre and reader task** (v0.1 partial): required elements, structure freedom,
+   decision request, actionability.
+4. **AI-era writing quality** (v0.1 diagnostic): lexical, syntactic, structural,
+   cognitive, and translationese signals, with context suppression.
+5. **Readability and information architecture** (v0.1 scores; v0.2 findings):
+   rhythm, scanability, section paths.
+
+v0.1 implements the deterministic subset: roadmap/plan executability, outline and
+genre required elements, AI-tell signals, and readability/IA scores. Fact ledger,
+claim graph, LLM argument audit, and rewrite/fidelity diff are v0.2.
 
 It outputs a typed `AuditReport` and, when needed, an **L3 proposal** for substantive
 rewriting. It does not rewrite source files by default; L3 requires human sign-off.
@@ -43,7 +48,9 @@ rewriting. It does not rewrite source files by default; L3 requires human sign-o
 ### Goals
 
 1. Make technical documents **verifiable and decision-ready**, not merely fluent.
-2. Give every finding a **span, evidence, severity, confidence, and rule ID**.
+2. Give every P0 finding a **span and evidence**, and every finding a **severity,
+   confidence, and rule ID**. v0.1 does not yet enforce P0 span/evidence for
+   outline findings; #4 owns that contract gate.
 3. Separate **audit** from **rewrite**; L3 is a proposal, not an automatic action.
 4. Make the engine **deterministic-first**, model-agnostic, and local-first.
 5. Reuse community components for parsing, NLP, linting, fact-checking, MCP, and
@@ -98,7 +105,7 @@ Primary use cases:
 |---|---|
 | Determinism | Same input + rules → same normalized report (except IDs/timestamps) |
 | Report contract | Pydantic v2 single source; generated JSON Schema |
-| Performance | Deterministic 10k-char audit p95 < 2s |
+| Performance | Deterministic 10k-char audit p95 < 2s (target; not yet measured) |
 | CI feedback | PR hot cache 3–5 min; hard ceiling 8 min |
 | Privacy | Local-first; no private docs in repo/CI/logs |
 | Extensibility | Rules, parsers, judges, and genre profiles are plugins |
@@ -360,7 +367,7 @@ Soft words and AI-tell patterns are suppressed when:
 
 The v0.1 scanner keeps total/effective/suppressed counts internally (including
 suppressed hits); `AuditReport` v1 exposes only effective findings. v0.2 adds the
-counts to the report (#4/#9).
+counts to the report (#4).
 
 ### 10.4 Lifecycle
 
@@ -507,7 +514,7 @@ v0.1 writes only `--json`/`--markdown`; it has no run directory or trace. The
 following is the v0.2 target layout:
 
 ```text
-.dae/runs/<run_id>/
+.doc-harness/runs/<run_id>/
   source.txt
   doc-profile.json
   fact-ledger.json        # v0.2
@@ -539,7 +546,7 @@ Artifacts are versioned by run; the source document is never mutated.
 - E2E: clean wheel install, sample audit, exit codes.
 - Golden: normalized reports for a fixed corpus.
 - Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
-- Benchmark: Sprint 3 target is 30 dev cases; final target is 300 frozen test
+- Benchmark: Sprint 2 target is 30 dev cases; final target is 300 frozen test
   cases (v0.2 or later). Human ratings, baselines, Wilson CIs.
 - Sprint 3 intermediate gate: P0 recall ≥0.85, precision ≥0.80.
 - Final gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false
@@ -550,7 +557,7 @@ Artifacts are versioned by run; the source document is never mutated.
 | Release | Scope | Status |
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
-| v0.2 | Fact ledger, claim graph, argument audit, L3 sign-off, MCP, 30-case benchmark | Planned (Sprint 1–3) |
+| v0.2 | Fact ledger, claim graph, argument audit, L3 sign-off, MCP, 30-case benchmark | Planned (Sprint 1–4; release in Sprint 4) |
 | v0.3 | Word/Feishu/CI integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
