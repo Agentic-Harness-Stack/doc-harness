@@ -59,9 +59,9 @@ def tracked_files() -> list[Path]:
     return [ROOT / p for p in out.decode("utf-8", "ignore").split("\0") if p]
 
 
-def public_release_findings() -> list[str]:
+def public_release_findings(root: Path = ROOT) -> list[str]:
     findings: list[str] = []
-    vendor_notice = ROOT / "packages/doc-harness-audit/src/doc_harness/audit/_vendor/tech_deai/NOTICE.md"
+    vendor_notice = root / "packages/doc-harness-audit/src/doc_harness/audit/_vendor/tech_deai/NOTICE.md"
     if vendor_notice.exists():
         notice = " ".join(vendor_notice.read_text(encoding="utf-8", errors="ignore").lower().split())
         if "no explicit license" in notice or "license-pending" in notice:

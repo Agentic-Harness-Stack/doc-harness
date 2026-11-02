@@ -25,24 +25,55 @@ def previous_schema(base: str) -> dict | None:
     return json.loads(proc.stdout)
 
 
+def _enum_key(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
 def walk(old: dict, new: dict, path: str, errors: list[str]) -> None:
+    if old.get("type") != new.get("type"):
+        errors.append(f"{path}: type {old.get('type')!r} -> {new.get('type')!r}")
+    if old.get("$ref") != new.get("$ref"):
+        errors.append(f"{path}: $ref {old.get('$ref')!r} -> {new.get('$ref')!r}")
+    if "const" in old and old.get("const") != new.get("const"):
+        errors.append(f"{path}: const {old.get('const')!r} -> {new.get('const')!r}")
+
     old_props = old.get("properties") or {}
     new_props = new.get("properties") or {}
     for key in sorted(set(old_props) - set(new_props)):
         errors.append(f"{path}/properties/{key}: removed")
     for key in sorted(set(old_props) & set(new_props)):
-        old_child = old_props[key]
-        new_child = new_props[key]
-        if old_child.get("type") != new_child.get("type"):
-            errors.append(f"{path}/properties/{key}: type {old_child.get('type')!r} -> {new_child.get('type')!r}")
-        if old_child.get("$ref") != new_child.get("$ref"):
-            errors.append(f"{path}/properties/{key}: $ref {old_child.get('$ref')!r} -> {new_child.get('$ref')!r}")
-        walk(old_child, new_child, f"{path}/properties/{key}", errors)
+        walk(old_props[key], new_props[key], f"{path}/properties/{key}", errors)
 
     old_required = set(old.get("required") or [])
     new_required = set(new.get("required") or [])
     for key in sorted(old_required - new_required):
         errors.append(f"{path}/required/{key}: no longer required")
+    for key in sorted(new_required - old_required):
+        errors.append(f"{path}/required/{key}: newly required")
+
+    old_enum = old.get("enum")
+    new_enum = new.get("enum")
+    if old_enum is not None and new_enum is not None:
+        new_values = {_enum_key(value) for value in new_enum}
+        for value in old_enum:
+            if _enum_key(value) not in new_values:
+                errors.append(f"{path}/enum/{value!r}: removed")
+
+    old_items = old.get("items")
+    new_items = new.get("items")
+    if old_items is not None:
+        if new_items is None:
+            errors.append(f"{path}/items: removed")
+        elif isinstance(old_items, dict) and isinstance(new_items, dict):
+            walk(old_items, new_items, f"{path}/items", errors)
+
+    for keyword in ("anyOf", "oneOf", "allOf"):
+        old_variants = old.get(keyword) or []
+        new_variants = new.get(keyword) or []
+        if len(old_variants) != len(new_variants):
+            errors.append(f"{path}/{keyword}: variant count {len(old_variants)} -> {len(new_variants)}")
+        for index, (old_variant, new_variant) in enumerate(zip(old_variants, new_variants, strict=False)):
+            walk(old_variant, new_variant, f"{path}/{keyword}/{index}", errors)
 
     old_defs = old.get("$defs") or {}
     new_defs = new.get("$defs") or {}

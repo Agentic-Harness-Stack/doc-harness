@@ -10,7 +10,7 @@ from pathlib import Path
 
 from doc_harness.audit import audit
 
-BUDGET_SECONDS = float(os.environ.get("PERF_BUDGET_SECONDS", "10"))
+BUDGET_SECONDS = float(os.environ.get("PERF_BUDGET_SECONDS", "5"))
 TARGET_CHARS = 50_000
 
 SECTION = """

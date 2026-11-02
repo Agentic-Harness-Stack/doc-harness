@@ -13,3 +13,7 @@ UPDATE_GOLDEN=1 uv run pytest packages/doc-harness-audit/tests/test_golden.py
 
 Review the diff before committing. A changed golden is a behavior change, not a
 formatting update.
+
+Some goldens intentionally record current v0.1 behavior, including a dimension
+with `status=fail` but `issue_count=0`. That inconsistency is tracked by #4/#16
+and should be updated deliberately when verdict semantics change.
