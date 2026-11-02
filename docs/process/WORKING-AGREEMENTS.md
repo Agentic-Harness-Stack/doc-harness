@@ -71,11 +71,13 @@ GitHub does not allow self-approval. Until a second human maintainer has write a
   one human maintainer + one independent review record + a 7-day public comment
   period, recorded in `docs/process/signoffs/`. The record must state that the
   two-human rule is deferred under this clause.
-- **Initial adoption:** PR #13 is the bootstrap decision itself; the merge commit
-  SHA is the head SHA for the adoption. Record it in
-  `docs/process/signoffs/2026-11-02-bootstrap-governance.md` in a follow-up PR.
+- **Initial adoption:** PR #13 is the bootstrap decision itself. Record the signed
+  head SHA in `docs/process/signoffs/2026-11-02-bootstrap-governance.md`.
   The 7-day comment period applies to subsequent governance changes, not to this
   initial adoption.
+- **Administrative signoff commit:** a commit that only adds or updates a signoff
+  record does not invalidate the signoff for its parent head. The record must state
+  `signed_head_sha` and that the admin commit contains no substantive changes.
 - This bootstrap expires automatically when a second human maintainer is added; add
   the date and the new approval rule to `GOVERNANCE.md` in the same PR.
 - An agent review is never a human approval and never satisfies a sign-off.

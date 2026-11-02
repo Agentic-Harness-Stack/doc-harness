@@ -177,4 +177,4 @@ uv run python benchmark/run.py
 
 ## License
 
-代码 Apache-2.0；文档与合成示例 CC-BY-4.0，见 `LICENSE-docs`。见 [`LICENSE`](LICENSE)、[`NOTICE`](NOTICE)。
+代码 Apache-2.0；文档与合成示例 CC-BY-4.0。见 [`LICENSE`](LICENSE)、[`LICENSE-docs`](LICENSE-docs)、[`NOTICE`](NOTICE)。

@@ -41,6 +41,7 @@ Current granular jobs:
 pr-title
 dco
 privacy
+pr-size
 test (3.11)
 test (3.12)
 test (3.13)

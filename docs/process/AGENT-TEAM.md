@@ -64,8 +64,8 @@ Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issue
 | #7 ledger rules | Rules | Reviewer | No | 5 positive + 5 negative per family |
 | #8 rule registry | Rules + Contracts | Reviewer | No | stable IDs, migration map |
 | #9 CI hardening | CI | Reviewer | Maintainer approval | required checks; branch protection fallback |
-| #10 benchmark design | Architect | Reviewer (different session) | Yes: public methodology | 30 cases + 6 pilots |
-| #11 public/private + license | Security | Reviewer | Yes: legal + maintainer | release blocker |
+| #10 benchmark design | Architect | Reviewer (different session) | Yes: 2 humans outside author, incl. external expert | 30 cases + 6 pilots |
+| #11 public/private + license | Security | Reviewer | Yes: legal + maintainer + external expert | release blocker |
 | #12 docs | Docs | Reviewer | No | contract/ledger/rule/data policy |
 
 ## Parallel and serial work

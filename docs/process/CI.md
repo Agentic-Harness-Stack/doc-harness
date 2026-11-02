@@ -9,6 +9,7 @@ Status: v0.1 baseline. PR feedback target: 3–5 minutes; hard ceiling 8 minutes
 | `pr-title` | Conventional Commits title | yes |
 | `dco` | `Signed-off-by` on every non-merge commit | yes |
 | `privacy` | tracked private paths, absolute local paths, secret patterns | yes |
+| `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
 | `test (3.11/3.12/3.13)` | ruff, format check, mypy, import-linter, pytest + coverage, schema diff, benchmark, build, wheel smoke | yes |
 | `CI gate` | stable aggregation check | yes |
 

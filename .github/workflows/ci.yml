@@ -50,6 +50,23 @@ jobs:
       - name: Check private paths and secrets
         run: python3 scripts/check_privacy.py
 
+
+  pr-size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch base ref
+        run: git fetch origin "${{ github.base_ref }}" --depth=1
+      - name: Check PR size
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 scripts/check_pr_size.py
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -84,7 +101,7 @@ jobs:
   gate:
     name: CI gate
     if: always()
-    needs: [pr-title, dco, privacy, test]
+    needs: [pr-title, dco, privacy, pr-size, test]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
