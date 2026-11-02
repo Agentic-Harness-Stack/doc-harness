@@ -9,6 +9,7 @@
 ## Concepts
 
 - [System design](architecture/system-design.md)
+- [系统方案设计（中文摘要）](architecture/system-design.zh-CN.md)
 - [Architecture overview](architecture/overview.md)
 - [Agent runtime design](architecture/runtime.md)
 - [Feature matrix](architecture/feature-matrix.md)

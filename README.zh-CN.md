@@ -124,7 +124,7 @@ CLI · MCP · CI/SARIF · 编辑器集成
 - **L3 是提案**：带 steelman、反方意见和签核要求。
 - **报告类型化**：每个问题带 span、evidence、severity、confidence、rule ID。
 
-设计细节见 [`docs/architecture/system-design.md`](docs/architecture/system-design.md)、[`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md)、[`docs/architecture/related-work.md`](docs/architecture/related-work.md)。
+设计细节见 [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)（中文摘要）和 [`docs/architecture/system-design.md`](docs/architecture/system-design.md)（完整版）、[`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md)、[`docs/architecture/related-work.md`](docs/architecture/related-work.md)。
 
 ## 为什么不是 humanizer
 

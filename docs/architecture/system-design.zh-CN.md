@@ -1,0 +1,110 @@
+# Doc-Harness 系统方案设计（中文摘要）
+
+> 完整设计见 [System Design](system-design.md)。本文是中文摘要，不替代完整文档。
+
+## 1. 定位
+
+Doc-Harness 是面向**中文技术文档**的审计优先工具链：技术方案、架构设计、白皮书、技术评审、标准规范、技术决策与交付材料。
+
+它审计五类问题：
+
+1. 事实与证据：数字、日期、单位、来源、否定、风险。
+2. 论证与决策：claim-evidence、路线图可执行性、跨节矛盾、空泛建议。
+3. 体裁与读者任务：必需件、结构自由度、决策请求、可执行性。
+4. AI 时代写作质量：词法、句式、结构、认知、翻译腔，带上下文抑制。
+5. 可读性与信息架构：节奏、扫读、章节路标。
+
+输出类型化 `AuditReport`；需要动大手术时输出 **L3 提案**，由作者/评审签核。默认不改写源文件。
+
+**不是** humanizer，不做检测规避，不做一键全文代写，不编造事实。
+
+## 2. 四层架构
+
+```text
+1. Engine        确定性契约 + 规则 + 报告
+2. Agent Runtime 状态机 + 角色 + 类型化交接 + 人工签核（v0.2）
+3. MCP Server    只读工具 + 提案工具（v0.2）
+4. CLI / Skill   薄接口，不承载业务逻辑
+```
+
+## 3. 包结构
+
+| 包 | 职责 | 状态 |
+|---|---|---|
+| `doc-harness-contracts` | Pydantic 契约、schema、错误 | v0.1 |
+| `doc-harness-audit` | 引擎、CLI、ingest、确定性规则、渲染 | v0.1 |
+| `doc-harness-runtime` | 编排器、角色、状态、预算 | v0.2 |
+| `doc-harness-mcp` | MCP tools/resources/prompts | v0.2 |
+| `doc-harness-benchmark` | 30/300 篇评测、人类评分 | v0.2 |
+| `doc-harness-integrations` | GitHub Action、VS Code、Word/飞书 | v0.3 |
+
+## 4. 核心流程
+
+### v0.1（已实现）
+
+```text
+文档 → ingest → 确定性规则 → AuditReport（JSON/Markdown）→ 退出码
+```
+
+无 LLM、无网络、不改写源文件。`fact_fidelity=not_applicable`。
+
+### v0.2（计划）
+
+```text
+ingest → profile → ledger → diagnose → argue → genre → propose → verify → report
+```
+
+- 事实台账/claim graph；
+- MiniCheck/ProvenanceGuard 适配；
+- 论证审计、L3 提案、人工签核；
+- MCP 只读工具 + `propose_rewrite`；
+- 30 篇 dev benchmark + 人类评分。
+
+## 5. 关键契约
+
+- `AuditReport`：verdict、dimensions、issues、L3 proposals、needs_human、limitations。
+- v0.2 增加：coverage、policy、run、block-aware span、issue lifecycle。
+- `FactLedger`：事实、来源、span、状态；`ClaimGraph`：claim-evidence 关系。
+- `L3Proposal`：steelman、反方意见、facts-to-preserve、sign-off。
+- `ChangeLog`：issue → proposal → sign-off → diff。
+
+## 6. Agent Runtime
+
+9 阶段状态机；每个阶段有类型化输入输出、预算、超时、失败模式、降级路径。
+
+角色：Profile、Ingest、Ledger、Diagnostician、Argument Auditor、Genre Auditor、Style Auditor、Adversarial Critic、Fidelity Auditor、Reader Advocate、Report Writer。
+
+硬约束：
+
+- P0 必须有 evidence + span；
+- `not_audited` 不能判 pass；
+- L3 必须人工签核；
+- 审计与改写分离；
+- agent review 不是人类签核；
+- 高风险变更需要作者之外两名人类，其中至少一名外部专家。
+
+## 7. 安全与隐私
+
+- 文档是不可信输入：zip bomb、XXE、宏、路径穿越、提示注入。
+- 本地优先；默认不上传、不联网。
+- 私有语料不入库、不进 CI、不上传 artifact。
+- 代码 Apache-2.0；文档 CC-BY-4.0；`tech-deai` 规则 license 待解决，公开前必须重授权或 clean-room 重写。
+- MCP 默认只读；路径白名单、大小限制、超时、不写源文件。
+
+## 8. 评测与路线图
+
+- v0.1：确定性审计、类型化报告、路线图/L3、合成 smoke。
+- v0.2：事实台账、claim graph、论证审计、MCP、30 篇 benchmark。
+- v0.3：Word/飞书/CI 集成、领域包、企业私有化。
+
+公开 benchmark 门槛：P0 recall ≥0.90、precision ≥0.85、必需件 ≥0.90、误报 ≤0.15/篇、过度改写 ≤5%、读者任务 +20%。
+
+在这些门槛达到前，不宣称“业界最强”或 SOTA。
+
+## 9. 当前状态
+
+- v0.1 已可运行：CLI、6 个测试、10 篇私有 seed、合成 public smoke、CI gate。
+- 未实现：事实审计、LLM 论证审计、MCP、30/300 篇公开 benchmark。
+- `tech-deai` license 是公开发布 blocker。
+
+完整设计、组件图、时序图、数据契约、风险与开放问题见 [system-design.md](system-design.md)。
