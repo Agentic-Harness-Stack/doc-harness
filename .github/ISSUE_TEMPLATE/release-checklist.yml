@@ -1,0 +1,46 @@
+name: Release checklist
+description: Prepare and approve a release.
+title: "[release] v"
+labels: [prio:P0, security]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "v0.2.0 / v0.2.0-beta.1"
+    validations:
+      required: true
+  - type: textarea
+    id: gates
+    attributes:
+      label: Gate results
+      description: P0 recall/precision, false positives, over-editing, cost/latency.
+    validations:
+      required: true
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Artifacts
+      description: wheels, sdist, SBOM, signature, schema version.
+    validations:
+      required: true
+  - type: textarea
+    id: license
+    attributes:
+      label: License / provenance
+      description: tech-deai status, third-party notices, public wheel contents.
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Rollback plan
+    validations:
+      required: true
+  - type: textarea
+    id: signoff
+    attributes:
+      label: Sign-off
+      description: Release, Security, Reviewer; author cannot self-approve.
+    validations:
+      required: true

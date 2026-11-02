@@ -6,6 +6,14 @@
 
 Maintainers review PRs, cut releases, and own the security process.
 
+## Process
+
+- [Working agreements](docs/process/WORKING-AGREEMENTS.md)
+- [Review checklist](docs/process/REVIEW.md)
+- [Agent team](docs/process/AGENT-TEAM.md)
+- [Execution plan](docs/process/PLAN.md)
+- [Branch protection status](docs/process/BRANCH-PROTECTION.md)
+
 ## Decision making
 
 - Lazy consensus for routine changes.
@@ -14,6 +22,17 @@ Maintainers review PRs, cut releases, and own the security process.
 - Schema-breaking changes require an RFC in `docs/rfcs/`.
 - L3 behavior changes require two maintainer approvals.
 - Public release and license changes require company/legal approval.
+
+## Solo-maintainer bootstrap
+
+GitHub does not allow self-approval. Until a second human maintainer exists, regular
+PRs use an independent reviewer agent + CI as the review record. High-risk changes
+(schema breaking, L3, security, release, license) still require two human approvers
+outside the author. The reviewer agent is never a substitute for human sign-off.
+
+Branch protection is unavailable on the current private free-plan repository; merge
+discipline is enforced by `WORKING-AGREEMENTS.md` until Pro/public enables the
+settings in `BRANCH-PROTECTION.md`.
 
 ## Release
 

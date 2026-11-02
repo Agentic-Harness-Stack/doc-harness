@@ -1,0 +1,33 @@
+name: Schema change
+description: Propose a contract/schema change.
+title: "[schema] "
+labels: [contracts, prio:P0, risk:contract]
+body:
+  - type: input
+    id: rfc
+    attributes:
+      label: RFC link
+      description: Required for breaking changes (docs/rfcs/).
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: Fields added/removed/renamed, types, defaults, semantics.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and migration
+      description: v1 readers, migration, schema version, rollout.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Contract tests
+      description: Positive/negative validation, schema drift, old report fixture.
+    validations:
+      required: true

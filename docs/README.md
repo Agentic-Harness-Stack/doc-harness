@@ -20,6 +20,15 @@
 - [ADR-0002: reuse-first stack](adr/0002-reuse-first.md)
 - [RFCs](rfcs/README.md)
 
+## Process
+
+- [Execution plan](process/PLAN.md)
+- [Working agreements](process/WORKING-AGREEMENTS.md)
+- [Review checklist](process/REVIEW.md)
+- [Agent team](process/AGENT-TEAM.md)
+- [Branch protection](process/BRANCH-PROTECTION.md)
+- [Sign-off records](process/signoffs/README.md)
+
 ## Evaluation
 
 - [Benchmark methodology](benchmarks/methodology.md)
