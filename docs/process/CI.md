@@ -1,6 +1,7 @@
 # CI and release gates
 
-Status: v0.1 baseline. PR feedback target: 3–5 minutes; hard ceiling 8 minutes.
+Status: v0.1 baseline, measured 2026-11-02. PR feedback target: 3–5 minutes;
+hard ceiling 8 minutes (targets, not yet measured).
 
 ## Current PR jobs
 
@@ -10,7 +11,7 @@ Status: v0.1 baseline. PR feedback target: 3–5 minutes; hard ceiling 8 minutes
 | `dco` | `Signed-off-by` on every non-merge commit | yes |
 | `privacy` | tracked private paths, absolute local paths, secret patterns | yes |
 | `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
-| `test (3.11/3.12/3.13)` | ruff, format check, mypy, import-linter, pytest + coverage, schema diff, benchmark, build, wheel smoke | yes |
+| `test (ubuntu 3.11/3.12/3.13; windows 3.11/3.13)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |
 | `CI gate` | stable aggregation check | yes |
 
 `CI gate` is the check name branch protection should require. Do not require every
@@ -39,12 +40,13 @@ after a second maintainer exists.
 
 ## Coverage
 
-Current baseline: contracts high, audit ~69%, total ~69%. Ratchet plan:
+Current gates (2026-11-02): contracts ≥90%, audit ≥85%; `_vendor` and test-only
+glue are excluded. Measured locally at the same date: contracts 98.6%, audit
+93.6%. The earlier ~69% baseline is historical.
 
-1. Baseline: report only (`fail_under=0`).
-2. Add in-process CLI tests; raise total to 70.
-3. Raise contracts and audit core to 85; exclude `_vendor`, CLI glue.
-4. Never lower a threshold to merge; fix or split the change.
+1. Keep per-package gates green.
+2. Add a combined matrix coverage report when the job split is stable.
+3. Ratchet upward only; never lower a threshold to merge. Fix or split instead.
 
 ## Architecture gates
 
@@ -78,8 +80,8 @@ Current baseline: contracts high, audit ~69%, total ~69%. Ratchet plan:
 
 ## If only five things
 
-1. Add `CI gate` and make it the required check when protection is available.
-2. Fix coverage measurement (in-process CLI tests) and ratchet.
+1. Require `CI gate` when branch protection is available.
+2. Keep coverage gates green; add combined matrix coverage.
 3. Enforce import-linter and Ruff TID.
 4. Add release workflow with TestPyPI/PyPI/sigstore/SBOM.
 5. Add supply-chain baseline: Dependabot groups, pip-audit, gitleaks, SHA pinning.

@@ -39,7 +39,8 @@ Milestone: [Sprint 1](https://github.com/Agentic-Harness-Stack/doc-harness/miles
 - MiniCheck/ProvenanceGuard adapters (offline CI; calibrated).
 - Cross-section consistency.
 - 10 versioned genre profiles; engine contains no genre literals.
-- 30-case dev set, 3 annotator roles, blind protocol, kappa >=0.6.
+- 30-case dev set, 3 annotator roles, blind protocol, Krippendorff's alpha >=0.6
+  (pre-registered; kappa only if the protocol is reduced to 2 annotators).
 
 **Exit gate:** claim recall >=0.80 / precision >=0.75; evidence link precision >=0.80; MiniCheck kappa >=0.6; dev set frozen with provenance/license.
 

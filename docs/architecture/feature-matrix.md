@@ -9,8 +9,8 @@ and scheduled; "later" means not committed.
 | Argument & decision | roadmap executability, outline/plan smell, L3 proposal | claim-evidence graph, plan-diagnosis contradiction, empty-advice detection, steelman | multi-role red team, domain argument packs |
 | Genre & reader task | required elements, outline detection | versioned genre profiles, section scope, waivers, reader-task tests | cross-chapter contracts, domain packs |
 | AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
-| Readability & IA | sentence/paragraph rhythm, scanability heuristics | section function, heading paths, decision path | cognitive load, layout-aware |
-| Report contract | typed report, L3, needs_human, limitations | schema v2 (engine v0.2): coverage/policy/run, span block IDs, issue lifecycle, SARIF | change log, CI baseline, multi-tenant audit trail |
+| Readability & IA | sentence/paragraph rhythm, scanability heuristics (scores only; no issues) | section function, heading paths, decision path | cognitive load, layout-aware |
+| Report contract | typed report, L3, needs_human, limitations | schema v2 (engine v0.2): coverage/policy/run, span block IDs, issue lifecycle, change log, CI baseline, SARIF | multi-tenant audit trail, enterprise retention |
 
 ## Severity rules
 
@@ -21,10 +21,13 @@ and scheduled; "later" means not committed.
 
 ## Document families
 
-- **D1**: technical proposal / architecture.
-- **D2**: white paper / analysis.
-- **D3**: decision material / review / standard / PRD.
-- **D4**: weekly / minutes / email / discussion.
+Families use `F1–F4` to avoid collision with the `D/L0–L4` diagnostic layers and
+the `D1–D11` design decisions.
+
+- **F1**: technical proposal / architecture.
+- **F2**: white paper / analysis.
+- **F3**: decision material / review / standard / PRD.
+- **F4**: weekly / minutes / email / discussion.
 
 ## v0.1 honesty
 
