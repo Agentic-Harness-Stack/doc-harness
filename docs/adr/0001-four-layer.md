@@ -1,5 +1,8 @@
 # ADR-001：文档审计引擎的架构选择
 
+> Partially superseded by [`docs/architecture/system-design.md`](../architecture/system-design.md).
+> v0.1 implements only the engine layer; the runtime/MCP/integration layers are planned.
+
 - 状态：Accepted for v0.1
 - 日期：2026-11-02
 
