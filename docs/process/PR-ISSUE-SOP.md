@@ -1,7 +1,8 @@
 # PR and Issue Triage SOP (v1)
 
-Status: active operational runbook for the 8-hour review gate. It implements the
-existing rules; it does not create approval authority.
+Status: v1 operational runbook, active after merge. Owner: @ralf003; date:
+2026-11-02. It implements the existing rules; it does not create approval
+authority.
 
 **Precedence:** `GOVERNANCE.md` > `docs/process/WORKING-AGREEMENTS.md` >
 `docs/process/REVIEW.md` > `docs/process/CI.md` > this runbook. If this document
@@ -50,29 +51,29 @@ if no row matches, do not merge and report the ambiguity.
 | # | Condition | Label | Action | Merge |
 |---:|---|---|---|---|
 | 1 | Draft | `status:in-progress` | Comment only if the marker is absent; wait. If idle >21 days, comment and escalate to a human; do not auto-close. | No |
-| 2 | Head SHA or `pushed_at` changed after the review record | `status:needs-review` | Treat the record as stale; re-review the new head | No |
+| 2 | Head SHA or `pushed_at` changed after the review record, unless the §3.4 rebase-only or administrative-signoff exception applies | `status:needs-review` | Apply the §3.4 exception (record new head + diff hash / `signed_head_sha`) or re-review the new head | No |
 | 3 | Latest CI run for the exact head is missing, pending, or its conclusion is not `success` (failure, cancelled, timed_out, neutral, skipped, action_required) | `status:blocked` | Comment the run/job status; wait | No |
 | 4 | `mergeable` is not true or `mergeable_state` is not `clean` | `status:blocked` | Comment the conflict/rebase request | No |
 | 5 | No linked issue (`Closes #`/`Refs #`), except Dependabot PRs | `status:blocked` | Comment the missing link | No |
 | 6 | Size >400 without `size:justified`; or >800 without a recorded bootstrap/signoff exception | `status:blocked` | Comment the size policy and the exact `check_pr_size.py` result | No |
 | 7 | DCO missing on a non-merge commit | `status:blocked` | Comment `git commit -s --amend` or rebase with sign-off | No |
-| 8 | No valid review record for the exact head | `status:needs-review` | Run a read-only `qa-verifier` review and post its record | No |
-| 9 | Review record is `REQUEST_CHANGES`, or is `COMMENT` with blocking findings, or is internally contradictory | `status:changes-requested` | Comment the blocking findings | No |
+| 8 | No valid review record for the exact head, including malformed/contradictory records and a valid `COMMENT` with `blocking: 0` | `status:needs-review` | Run a read-only `qa-verifier` review and post its record | No |
+| 9 | Review record is `REQUEST_CHANGES`, or is `COMMENT` with `blocking: > 0` | `status:changes-requested` | Comment the blocking findings | No |
 | 10 | High-risk and the required human approvals are missing | `status:blocked` | Comment the missing approvals; leave open | No |
 | 11 | All gates pass, valid `APPROVE` record with `blocking: 0` | `status:ready-to-merge` | Merge per section 4 | Yes |
 | 12 | None of the above | `status:blocked` | Report the ambiguity; do not act | No |
 
-A **valid review record** must contain the exact head SHA, a reviewer different
-from the author (GitHub login and session identity), a verdict of `APPROVE`,
-`REQUEST_CHANGES`, or `COMMENT`, a blocking count with links, and the scope. It
-is valid only when:
+A **valid review record** must contain the exact head SHA, a reviewer that is a
+different session from the author, a verdict of `APPROVE`, `REQUEST_CHANGES`, or
+`COMMENT`, a blocking count with links, and the scope. It is valid only when:
 
-- `APPROVE` implies `blocking: 0`;
+- `APPROVE` implies `blocking: 0` and is the only verdict that authorizes merge;
 - `REQUEST_CHANGES` implies `blocking: > 0`;
-- `COMMENT` never authorizes a merge unless it explicitly says `approve` and
-  `blocking: 0`; otherwise treat it as `needs-review`.
+- `COMMENT` is a review but never an approval: `blocking: 0` maps to
+  `status:needs-review`, and `blocking: > 0` maps to `status:changes-requested`.
 
-If the record is malformed or contradictory, treat it as absent.
+Malformed or contradictory records, and records whose reviewer session is the
+author session, are treated as absent.
 
 ## 3. Gate suite
 
@@ -111,17 +112,32 @@ uv run python scripts/check_privacy.py
 uv run python scripts/perf_gate.py
 uv run python benchmark/run.py
 uv build --all-packages
+python -m venv "$RUNNER_TEMP/dh-venv"
+if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
+  PY="$RUNNER_TEMP/dh-venv/bin/python"
+  DH="$RUNNER_TEMP/dh-venv/bin/doc-harness"
+else
+  PY="$RUNNER_TEMP/dh-venv/Scripts/python.exe"
+  DH="$RUNNER_TEMP/dh-venv/Scripts/doc-harness.exe"
+fi
+"$PY" -m pip install dist/*.whl
+"$PY" -m doc_harness.audit.cli --version
+"$DH" --version
+"$DH" audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]
 ```
 
 Always run the clean-wheel smoke and `benchmark/run.py`; CI runs them on every
 PR. The wheel smoke must exercise both `python -m doc_harness.audit.cli` and the
-`doc-harness` console entry point.
+`doc-harness` console entry point. The exact cross-platform steps are in
+`.github/workflows/ci.yml` ("Wheel smoke test"); do not substitute a skipped
+build when packages, contracts, schema, or dependencies change.
 
 ### 3.3 Size measurement
 
 Use `scripts/check_pr_size.py` as the source of truth: changed lines, exclusions
 (`schema/`, `tests/fixtures/`, `uv.lock`, `LICENSE-docs`), the 400/800 thresholds,
-and the `size:justified`/`size:bootstrap` labels. `size:S/M/L` is a separate
+and the `size:justified`/`size:bootstrap` labels. `size:bootstrap` is a one-time
+exception; record the rationale in the PR body. `size:S/M/L` is a separate
 person-day estimate and is not a line-count gate.
 
 ### 3.4 Review record and head drift
@@ -131,8 +147,11 @@ Record schema:
 ```text
 review-record: v1
 reviewer: <name/session, not the author>
-reviewer_login: <github login>
+reviewer_login: <github login of the reviewer>
+reviewer_session: <reviewer session id>
 author: <github login>
+author_session: <author session id>
+solo_maintainer_exception: same-login-independent-session | none
 head_sha: <exact head SHA>
 verdict: APPROVE | REQUEST_CHANGES | COMMENT
 scope: ...
@@ -140,6 +159,18 @@ not_reviewed: ...
 evidence: ...
 blocking: <number and links>
 ```
+
+Independence rule:
+
+- Default: `reviewer_login` must differ from `author`; the gate verifies the
+  comment author login via the GitHub API.
+- Solo-maintainer exception: the same GitHub login is allowed only when
+  `reviewer_session != author_session`, the record states
+  `solo_maintainer_exception: same-login-independent-session`, and the comment
+  was posted by that login. This is trust-based; it is an agent review, never a
+  human approval.
+- A record with the same session as the author, or with a missing session, is
+  malformed and therefore absent.
 
 Exceptions to "new head invalidates the record", matching
 `WORKING-AGREEMENTS.md`:
@@ -173,7 +204,8 @@ Merge only when the table says `status:ready-to-merge` and all of these are true
 - non-draft, mergeable clean;
 - all GitHub and local gates pass;
 - a valid `APPROVE` record for the exact head, with `blocking: 0`;
-- the size label is correct;
+- `scripts/check_pr_size.py` reports a pass (`size:justified`/`size:bootstrap`
+  are applied where required);
 - no unresolved blocking review comment.
 
 Hard prohibitions: no admin bypass, no force-push, no direct push to `main`, no
@@ -198,21 +230,23 @@ Evaluate top to bottom; first match wins. Do not close unless the row says close
 
 | # | Condition | Label | Action | Close |
 |---:|---|---|---|---|
-| 1 | Missing type, priority, or size on a Sprint 1 issue | `status:needs-triage` | Add the missing labels | No |
-| 2 | Security issue or `security` label | `security` | Do not discuss details publicly; point to `SECURITY.md` private reporting and escalate to the maintainer | No |
+| 1 | Missing a type label; or a Sprint 1 issue missing `prio:*`/`size:*`/`sprint-1` | `status:needs-triage` | Add the missing labels; report a gap no label can express | No |
+| 2 | Security issue or `security` label | `status:blocked` + `security` | Do not discuss details publicly; point to `SECURITY.md` private reporting and escalate to the maintainer | No |
 | 3 | Missing acceptance criteria | `status:needs-acceptance` | Comment the acceptance template | No |
 | 4 | Linked PR is open | `status:in-progress` | Comment the link | No |
 | 5 | Linked PR merged and every acceptance item has evidence | `status:resolved` | Comment the `acceptance-evidence` block | Yes |
-| 6 | Duplicate or explicitly superseded, with a concrete superseding issue/PR | `duplicate` | Comment the evidence and reference | Yes |
-| 7 | Blocked by another open issue | `status:blocked` | Comment `Blocked by #N` | No |
-| 8 | No activity for 30+ days | `status:stale` | Comment the stale notice; remove the label on new activity | No |
-| 9 | None of the above | (none) | Leave unchanged | No |
+| 6 | Linked PR merged but acceptance evidence is incomplete or ambiguous | `status:needs-acceptance` | Comment the remaining/unchecked items; keep open | No |
+| 7 | Duplicate or explicitly superseded, with a concrete superseding issue/PR | `status:resolved` + `duplicate` | Comment the evidence and reference | Yes |
+| 8 | Blocked by another open issue | `status:blocked` | Comment `Blocked by #N` | No |
+| 9 | No activity for 30+ days | `status:stale` | Comment the stale notice | No |
+| 10 | Has `status:stale` and activity within 30 days | (remove `status:stale`) | Remove the stale label; no comment | No |
+| 11 | None of the above | (none) | Leave unchanged | No |
 
-Sprint 1 issues must have one `prio:*`, one `size:*`, and `sprint-1`. A type label
-is one of: `bug`, `docs`, `documentation`, `ci`, `contracts`, `rules`,
-`benchmark`, `ledger`, `security`, `enhancement`, `dependencies`,
-`github_actions`, `accessibility`. Do not require a type that does not fit;
-report the gap instead.
+Every issue must have one type label: `bug`, `docs`, `documentation`, `ci`,
+`contracts`, `rules`, `benchmark`, `ledger`, `security`, `enhancement`,
+`dependencies`, `github_actions`, or `accessibility`. Sprint 1 issues also need
+one `prio:*`, one `size:*`, and `sprint-1`. If no type fits, report the gap
+instead of inventing one.
 
 Acceptance evidence must be deterministic enough to check:
 
@@ -300,6 +334,35 @@ Issue stale:
 <!-- triage:v1 state=stale item=issue-<n> head=none -->
 No activity for 30+ days. Is this still relevant? Comment to keep it open. This
 label does not auto-close the issue.
+```
+
+Issue security routing:
+
+```text
+<!-- triage:v1 state=blocked item=issue-<n> head=none -->
+Please do not post vulnerability details publicly. Use the private reporting
+process in SECURITY.md. This public issue will be handled by the maintainer.
+```
+
+Issue duplicate/superseded:
+
+```text
+<!-- triage:v1 state=resolved item=issue-<n> head=none -->
+Closed as duplicate/superseded by #<issue-or-pr>: <specific evidence>. The
+superseding item is the source of truth.
+```
+
+Issue in progress / blocked:
+
+```text
+<!-- triage:v1 state=in-progress item=issue-<n> head=none -->
+Linked to open PR #<n>. Keep open until it merges and acceptance evidence is
+recorded.
+```
+
+```text
+<!-- triage:v1 state=blocked item=issue-<n> head=none -->
+Blocked by #<n>: <reason>. Keep open until the dependency is resolved.
 ```
 
 ## 8. Report format
