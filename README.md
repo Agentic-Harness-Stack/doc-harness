@@ -178,7 +178,7 @@ Doc-Harness reuses and learns from Vale, textlint, Docling, MarkItDown, MiniChec
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Rule contributions must include a minimal fixture, expected span, false-positive note, and a regression test.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Process: [working agreements](docs/process/WORKING-AGREEMENTS.md), [review checklist](docs/process/REVIEW.md), [agent team](docs/process/AGENT-TEAM.md). Rule contributions must include a minimal fixture, expected span, false-positive note, and a regression test.
 
 ## Security
 
