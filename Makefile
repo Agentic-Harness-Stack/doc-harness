@@ -1,4 +1,4 @@
-.PHONY: setup lint format type test check demo bench build clean
+.PHONY: setup lint format type test privacy check demo bench build clean
 
 setup:
 	uv sync --all-packages
@@ -15,7 +15,10 @@ type:
 test:
 	uv run pytest
 
-check: lint type test
+privacy:
+	python3 scripts/check_privacy.py
+
+check: lint type test privacy
 
 demo:
 	uv run doc-harness audit examples/quickstart/sample.md --genre proposal
