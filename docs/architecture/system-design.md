@@ -593,3 +593,7 @@ Open questions:
 - **Genre contract**: required elements and structure freedom for a document type.
 - **Effective hit**: a finding counted after context suppression.
 - **Over-editing**: unjustified change to facts, claims, or author intent.
+
+---
+
+Revision history: v1.0, 2026-11-02, initial system design.
