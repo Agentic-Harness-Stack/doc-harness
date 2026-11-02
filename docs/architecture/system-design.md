@@ -234,6 +234,13 @@ hand-written.
 - Package SemVer and schema version are independent.
 - Additive fields within a schema major are allowed; breaking changes require an RFC
   and a major schema version.
+- **v0.2 target schema is `2.0.0`.** `coverage`, `policy`, `run`, and `SpanV2`
+  change required/optional semantics, so they are not treated as additive. RFC-0001
+  (#4) owns the final decision.
+- **v1 compatibility:** the v2 reader accepts v1 reports and upcasts them:
+  missing `coverage` → `not_audited`/`partial`; missing block IDs → quote-hash fallback;
+  missing issue lifecycle → `legacy`. Migration fixtures live in
+  `tests/fixtures/schema/v1-to-v2/` (planned).
 - v0.2 hard constraint: `not_audited` cannot produce `pass`. v0.1 uses
   `not_applicable` and does **not** yet block `pass`; tracked in #4.
 
