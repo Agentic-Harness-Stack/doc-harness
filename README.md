@@ -1,5 +1,7 @@
 # Doc-Harness
 
+**English** | [简体中文](README.zh-CN.md)
+
 **Audit first. Rewrite last.**
 
 Audit-first toolchain for **Chinese technical documents**: technical proposals, architecture docs, white papers, review materials, standards, and technical decision documents.
