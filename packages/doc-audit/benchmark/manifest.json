@@ -1,0 +1,260 @@
+{
+  "benchmark_version": "0.1.0",
+  "description": "Document Audit Engine v0.1 seed benchmark. 10 real workspace documents covering technical analysis, whitepaper sections, outline, discussion, brainstorm, architecture, CTO report, and competitive analysis. Expectations are seed hypotheses, not final ground truth.",
+  "splits": {
+    "seed": "initial development and rule calibration",
+    "dev": "reserved for threshold tuning",
+    "test": "frozen holdout; do not inspect while tuning"
+  },
+  "cases": [
+    {
+      "doc_id": "DAE-001",
+      "path": "AI在操作系统领域研发提效的能力分析.md",
+      "split": "seed",
+      "genre": "analysis",
+      "audience": [
+        "CTO",
+        "技术负责人"
+      ],
+      "purpose": "decide",
+      "focus": [
+        "fact_fidelity",
+        "argument",
+        "genre",
+        "ai_tells"
+      ],
+      "known_findings": [
+        {
+          "id": "KF-001",
+          "dimension": "argument",
+          "severity": "P0",
+          "layer": "L3",
+          "title": "投入路线是不可执行的日历+清单+比例",
+          "evidence": "0–6/6–18/18+ 时间桶；三条/两个/一个/一套；70/20/10；无负责人/依赖/停止条件；与“验证是瓶颈”矛盾",
+          "expected_action": "L3 proposal: gate/owner/dependency/criteria/stop"
+        }
+      ],
+      "baseline_notes": "整体 88.8 / 14.3；高具体度锚点；唯一强否定句应保留。"
+    },
+    {
+      "doc_id": "DAE-002",
+      "path": "智能体操作系统白皮书_第二章2.4核心价值_协作版.docx",
+      "split": "seed",
+      "genre": "whitepaper",
+      "audience": [
+        "架构师",
+        "技术战略",
+        "评审专家"
+      ],
+      "purpose": "persuade",
+      "focus": [
+        "fact_fidelity",
+        "argument",
+        "ai_tells"
+      ],
+      "known_findings": [
+        {
+          "id": "KF-002",
+          "dimension": "argument",
+          "severity": "P1",
+          "layer": "D",
+          "title": "缺少一句话主线；用“抽象层同源”类比替代论证",
+          "evidence": "开篇以通用操作系统抽象层类比；四节结构同构；未给出可复述主线",
+          "expected_action": "L2/D: 明确主线，按问题—机制—价值—指标组织",
+          "requires_llm": true,
+          "expected_in": "sprint1"
+        }
+      ],
+      "baseline_notes": "模板化风险 28.4，整体质量 76.5；1 处否定对比。"
+    },
+    {
+      "doc_id": "DAE-003",
+      "path": "智能体操作系统白皮书_第二章2.4核心价值_修订稿.docx",
+      "split": "seed",
+      "genre": "whitepaper",
+      "audience": [
+        "架构师",
+        "技术战略",
+        "评审专家"
+      ],
+      "purpose": "persuade",
+      "focus": [
+        "fact_fidelity",
+        "argument",
+        "ai_tells"
+      ],
+      "known_findings": [
+        {
+          "id": "KF-003",
+          "dimension": "ai_tells",
+          "severity": "P1",
+          "layer": "L2",
+          "title": "论证改善但句式回退：否定对比从 1 处增至 5 处",
+          "evidence": "“不是……而是……”5 处；句长更均匀；结尾趋势拔高",
+          "expected_action": "保留 D/L4 改善，定向清理 L2；不要当纯去 AI 味金标准",
+          "requires_llm": true,
+          "expected_in": "sprint1"
+        }
+      ],
+      "baseline_notes": "模板化风险 35.6，整体质量 76.3；与 DAE-002 配对。"
+    },
+    {
+      "doc_id": "DAE-004",
+      "path": "智能体操作系统白皮书（系统架构篇）1026.docx",
+      "split": "seed",
+      "genre": "whitepaper",
+      "audience": [
+        "架构师",
+        "编写组"
+      ],
+      "purpose": "expand",
+      "focus": [
+        "genre",
+        "ai_tells",
+        "argument"
+      ],
+      "known_findings": [
+        {
+          "id": "KF-004",
+          "dimension": "genre",
+          "severity": "P0",
+          "layer": "D",
+          "title": "这是提纲/工作稿，不是成稿",
+          "evidence": "67 条编写思路/本章定位/可参考内容要点；66 个待补标记；大量项目符号",
+          "expected_action": "outline mode: 成稿度诊断 + 待补事实清单 + 分节扩写；不得按成稿去味"
+        }
+      ],
+      "baseline_notes": "outline_mode=true，交付准备度 55；有效命中 36，抑制 208。"
+    },
+    {
+      "doc_id": "DAE-005",
+      "path": "规整后信息/2026-04-12-关于Harness工程本质的讨论记录.md",
+      "split": "seed",
+      "genre": "discussion",
+      "audience": [
+        "研究团队",
+        "架构师"
+      ],
+      "purpose": "record",
+      "focus": [
+        "ai_tells",
+        "fact_fidelity",
+        "argument"
+      ],
+      "known_findings": [
+        {
+          "id": "KF-005",
+          "dimension": "ai_tells",
+          "severity": "P2",
+          "layer": "L2",
+          "title": "经验痕迹应保留，浮夸修辞应清理",
+          "evidence": "11 处否定对比、4 处“极致”、2 处“降维打击”；同时有 8 条源码路径和第一人称",
+          "expected_action": "保留源码路径/第一人称/具体机制；清理浮夸词；不要把长句全部拆短"
+        }
+      ],
+      "baseline_notes": "模板化风险 41.3，整体质量 58.3；探索型文档。"
+    },
+    {
+      "doc_id": "DAE-006",
+      "path": "docs/AIOS-前瞻技术方向-头脑风暴.md",
+      "split": "seed",
+      "genre": "brainstorm",
+      "audience": [
+        "战略规划",
+        "技术负责人"
+      ],
+      "purpose": "decide",
+      "focus": [
+        "argument",
+        "genre",
+        "ai_tells"
+      ],
+      "known_findings": [
+        {
+          "id": "KF-006",
+          "dimension": "genre",
+          "severity": "P2",
+          "layer": "D",
+          "title": "探索型文档不应按正式白皮书标准要求证据齐全",
+          "evidence": "方向多、判断鲜明、证据少；有“主战场/不能打的仗”等战略判断",
+          "expected_action": "保留判断/优先级/风险边界；转正式方案前补证据、代价和边界",
+          "requires_llm": true,
+          "expected_in": "sprint1"
+        }
+      ],
+      "baseline_notes": "模板化风险 29.6，整体质量 68.2；体裁适配 60。"
+    },
+    {
+      "doc_id": "DAE-007",
+      "path": "docs/AIOS-软件架构设计说明书.md",
+      "split": "seed",
+      "genre": "architecture",
+      "audience": [
+        "架构评审",
+        "开发团队"
+      ],
+      "purpose": "review",
+      "focus": [
+        "fact_fidelity",
+        "genre",
+        "argument"
+      ],
+      "known_findings": [],
+      "baseline_notes": "待初次审计；重点检查目标/约束、组件职责、接口/数据流、容量/容灾。"
+    },
+    {
+      "doc_id": "DAE-008",
+      "path": "docs/AIOS-未来趋势洞察-CTO汇报.md",
+      "split": "seed",
+      "genre": "report",
+      "audience": [
+        "CTO",
+        "技术管理层"
+      ],
+      "purpose": "decide",
+      "focus": [
+        "argument",
+        "genre",
+        "readability"
+      ],
+      "known_findings": [],
+      "baseline_notes": "待初次审计；重点检查结论先行、关键数据、决策请求、下一步。"
+    },
+    {
+      "doc_id": "DAE-009",
+      "path": "docs/AIOS-vs-Google-Intelligence-完整技术分析报告.md",
+      "split": "seed",
+      "genre": "analysis",
+      "audience": [
+        "技术战略",
+        "架构师"
+      ],
+      "purpose": "decide",
+      "focus": [
+        "fact_fidelity",
+        "argument",
+        "ai_tells"
+      ],
+      "known_findings": [],
+      "baseline_notes": "待初次审计；重点检查对比公平性、来源、结论强度。"
+    },
+    {
+      "doc_id": "DAE-010",
+      "path": "docs/CSDI-Summit-AIOS-Keynote-2026-07.md",
+      "split": "seed",
+      "genre": "report",
+      "audience": [
+        "大会听众",
+        "外部合作方"
+      ],
+      "purpose": "persuade",
+      "focus": [
+        "genre",
+        "ai_tells",
+        "readability"
+      ],
+      "known_findings": [],
+      "baseline_notes": "待初次审计；重点检查演讲体 vs 书面体、断言强度、可核证据。"
+    }
+  ]
+}
