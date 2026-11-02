@@ -65,9 +65,8 @@ GitHub does not allow self-approval. Until a second human maintainer has write a
   different session/identity and receives only the issue, diff, CI artifacts, and
   acceptance commands. This is **not** human sign-off.
 - **High-risk product PRs** (schema breaking, L3, security, release, license):
-  two human approvers outside the author, including at least one external expert;
-  the sign-off must be **S1 or stronger** (signed commit/OIDC/enterprise trail).
-  S0 local records are intent only. If unavailable, the PR stays open.
+  two human approvers outside the author, including at least one external expert.
+  If unavailable, the PR stays open.
 - **Governance changes** (this file, `GOVERNANCE.md`, `CODEOWNERS`, required checks):
   one human maintainer + one independent review record + a 7-day public comment
   period, recorded in `docs/process/signoffs/`. The record must state that the

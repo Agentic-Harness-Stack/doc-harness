@@ -44,7 +44,7 @@ rewriting. It does not rewrite source files by default; L3 requires human sign-o
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
 | v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI, 10 cases | Planned |
 | v0.2.0 | Claim graph, MiniCheck, genre profiles, LLM argument/L3, MCP, 30 cases | Planned |
-| v0.3 | Editor integrations, domain packs, enterprise deployment | Planned |
+| v0.3 | 300-case frozen test, editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
 
@@ -566,8 +566,8 @@ Artifacts are versioned by run; the source document is never mutated.
 - E2E: clean wheel install, sample audit, exit codes.
 - Golden: normalized reports for a fixed corpus.
 - Mutation/gaming: changed number/unit/negation/source/risk; fake gate words.
-- Benchmark: Sprint 2 target is 30 dev cases; final target is 300 frozen test
-  cases (v0.2 or later). Human ratings, baselines, Wilson CIs. Measurement model
+- Benchmark: Sprint 2 beta = 10 cases; Sprint 3 = 30 dev cases; 300 frozen cases
+  are the v0.3.0 exit. Human ratings, baselines, Wilson CIs. Measurement model
   (unit, matching, annotation, power): decision D5.
 - Sprint 3 intermediate gate: P0 recall ≥0.85, precision ≥0.80.
 - Final gates: P0 recall ≥0.90, precision ≥0.85, required elements ≥0.90, false
@@ -580,7 +580,7 @@ Artifacts are versioned by run; the source document is never mutated.
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
 | v0.2.0-beta | `diff` + ledger-lite + roadmap + one argument rule + CLI + 10 cases | Planned (Sprint 2) |
 | v0.2.0 | Claim graph + MiniCheck + genre + argument/L3 + MCP + 30 cases | Planned (Sprint 3–4) |
-| v0.3 | Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
+| v0.3 | 300-case frozen test, Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
 [#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12); plan in

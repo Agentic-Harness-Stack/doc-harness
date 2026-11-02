@@ -77,11 +77,13 @@ security tests pass; dev set frozen with provenance/license.
 
 ## Sprint 4: evaluation and release
 
-- 30 dev + 300 frozen test; baselines; Wilson CIs; per-genre metrics.
+- 30 dev test; baselines; Wilson CIs; per-genre metrics. Prepare the 300-case
+  frozen test for v0.3.0; do not claim its gates in v0.2.0.
 - False-positive and over-editing report.
 - v0.2.0 release or honest beta; SBOM, signing, rollback.
 - Word/Feishu editor integration decision materials; GitHub Action/SARIF is v0.2.
-- v0.3 scope decision: 300-case test, integrations, domain packs.
+- v0.3 scope decision: editor integrations, domain packs, enterprise; the
+  300-case frozen test is the v0.3.0 exit gate.
 
 **Exit gate:** methodology gates met, or release is labeled beta with a gap table.
 No license, no public release.

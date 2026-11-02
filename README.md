@@ -110,7 +110,7 @@ Exit codes:
 | 4 | internal error |
 | 5 | blocking human sign-off required |
 
-MCP server, `diff`, `ledger`, and `benchmark` subcommands are planned for v0.2.
+`diff` and `ledger` are planned for **v0.2.0-beta**; MCP and the full audit layer for **v0.2.0**.
 
 ## Architecture
 
@@ -159,7 +159,9 @@ Doc-Harness does **not** provide detector evasion, fake citations, fake experien
 ## Status
 
 - `v0.1.0-alpha`: deterministic audit, typed report, roadmap/L3 detection, synthetic smoke suite.
-- Not yet: claim ledger, LLM argument audit, MCP server, SARIF, editor integrations, public benchmark.
+- **v0.2.0-beta** (planned): `diff`, ledger-lite, roadmap + one argument rule, CLI JSON/HTML, 10 cases; no runtime/MCP/claim graph.
+- **v0.2.0** (planned): claim graph, MiniCheck, genre profiles, LLM argument/L3, MCP, 30 cases.
+- **v0.3.0**: 300 frozen cases, editor integrations, domain packs.
 - See [`ROADMAP.md`](ROADMAP.md).
 
 ## Benchmark
@@ -170,7 +172,7 @@ Doc-Harness does **not** provide detector evasion, fake citations, fake experien
 uv run python benchmark/run.py
 ```
 
-A public 30-case benchmark with human ratings, precision/recall, false-positive rate, and over-editing rate is planned for v0.2. Until then, we do not claim "state of the art".
+A 10-case beta benchmark is planned for v0.2.0-beta; 30 dev cases for v0.2.0; 300 frozen cases for v0.3.0. Human ratings, precision/recall, false-positive and over-editing rates are required before any quality claim. Until then, we do not claim "state of the art".
 
 ## Related work
 

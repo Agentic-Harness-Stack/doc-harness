@@ -101,7 +101,7 @@ doc-harness --version
 | 4 | 内部错误 |
 | 5 | 需要阻塞性人工签核 |
 
-MCP server、`diff`、`ledger`、`benchmark` 子命令在 v0.2。
+`diff`、`ledger` 在 **v0.2.0-beta**；MCP 和完整审计层在 **v0.2.0**。
 
 ## 架构
 
@@ -150,7 +150,9 @@ CLI · MCP · CI/SARIF · 编辑器集成
 ## 状态
 
 - `v0.1.0-alpha`：确定性审计、类型化报告、路线图/L3 检测、合成 smoke suite。
-- 尚未完成：claim 台账、LLM 论证审计、MCP server、SARIF、编辑器集成、公开 benchmark。
+- **v0.2.0-beta**（计划）：`diff`、ledger-lite、路线图+一个 argument rule、CLI JSON/HTML、10 例；无 runtime/MCP/claim graph。
+- **v0.2.0**（计划）：claim graph、MiniCheck、体裁 profiles、LLM 论证/L3、MCP、30 例。
+- **v0.3.0**：300 例 frozen test、编辑器集成、领域包。
 - 路线图见 [`ROADMAP.md`](ROADMAP.md)。
 
 ## Benchmark
@@ -161,7 +163,7 @@ CLI · MCP · CI/SARIF · 编辑器集成
 uv run python benchmark/run.py
 ```
 
-公开 30 篇 benchmark（人类评分、precision/recall、误报率、过度改写率）在 v0.2。在此之前不宣称“业界最强”。
+10 例 beta benchmark 在 v0.2.0-beta；30 例 dev 在 v0.2.0；300 例 frozen 在 v0.3.0。人类评分、precision/recall、误报率、过度改写率齐备后才做质量声明；在此之前不宣称“业界最强”。
 
 ## 相关工作
 

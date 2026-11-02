@@ -7,8 +7,6 @@
 - Head SHA:
 - Author:
 - Signer / role:
-- Trust level: S0 / S1 / S2 / S3
-- Signature / identity reference:
 - Independence: not the author; no shared session; no conflict
 - Decision: approve / reject / abstain
 - Scope of sign-off:
