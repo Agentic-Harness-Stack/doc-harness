@@ -1,6 +1,7 @@
 # Architecture overview
 
-Doc-Harness is a four-layer system. v0.1 implements the first layer only.
+Doc-Harness is a four-layer system. v0.1 implements the deterministic engine and
+a thin CLI; the runtime, MCP, and editor integrations are planned.
 
 ```text
 1. Engine        deterministic contracts + rules + report
@@ -41,5 +42,6 @@ AuditReport (Pydantic)
 - It does not audit factual accuracy. `fact_fidelity` is `not_applicable` in
   single-document mode.
 - It does not use an LLM.
-- It does not provide an MCP server or editor integrations.
-- It does not claim a public benchmark or "state of the art".
+- It does not provide an MCP server, runtime, or editor integrations.
+- It does not claim a public quality benchmark or "state of the art"; the public
+  suite is a synthetic smoke case.

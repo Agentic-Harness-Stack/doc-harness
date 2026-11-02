@@ -1,5 +1,9 @@
 # Agent runtime design (v0.2)
 
+> Status: planned for v0.2; not implemented. CLI and MCP must share one
+> application path (decision D1, tracked in #23); the recommended walking
+> skeleton is D10 in #23.
+
 The v0.1 engine is a single function. v0.2 introduces a typed, resumable
 runtime for long documents and multi-role audits — without turning the project
 into a multi-agent demo.
@@ -40,14 +44,21 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 
 ## Contracts
 
-All handoffs are typed Pydantic objects from `doc-harness-contracts`:
-`DocumentProfile`, `FactLedger`, `ClaimGraph`, `Finding`, `L3Proposal`,
-`ChangeLog`, `AuditReport`. No free-text handoff between roles.
+All handoffs will use typed Pydantic objects from `doc-harness-contracts`.
+Implemented today: `AuditReport`, `Issue`, `Span`, `L3Proposal`, `DocumentInfo`,
+`EngineInfo`, `Verdict`, `Dimension`, `NeedsHuman`, `Evidence`, `Artifact`.
+
+Planned: `DocumentProfile`, `FactLedger`, `ClaimGraph`, `ChangeLog`. `Issue` is
+the current finding type; a separate `Finding` model is not implemented. Do not
+treat planned contracts as available until they are in the package and schema.
 
 ## Hard constraints
 
-- `fact_fidelity = not_audited` cannot produce `pass`.
-- A P0 issue must have evidence and a span.
-- L3 must have a steelman, counterargument, facts-to-preserve, and sign-off.
+- `fact_fidelity = not_audited` cannot produce `pass` (v0.2 contract; v0.1 uses
+  `not_applicable` and does not block `pass` yet).
+- A P0 issue must have evidence and a span (v0.2 contract; v0.1 outline P0 is a
+  known exception tracked in #4).
+- L3 must have a steelman, counterargument, facts-to-preserve, and sign-off; the
+  sign-off trust model is decision D4.
 - Audit and rewrite are separate; the auditor cannot apply its own proposal.
 - Budget, retries, timeouts, and degradation are explicit and reported.
