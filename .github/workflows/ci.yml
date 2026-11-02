@@ -49,6 +49,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check private paths and secrets
         run: python3 scripts/check_privacy.py
+      - name: Public release license gate
+        if: github.event.repository.private == false
+        run: python3 scripts/check_privacy.py --public
 
 
   pr-size:
@@ -68,14 +71,29 @@ jobs:
         run: python3 scripts/check_pr_size.py
 
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -85,18 +103,36 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
       - run: uv run lint-imports
-      - run: uv run pytest --cov=doc_harness.contracts --cov=doc_harness.audit --cov-report=term-missing
+      - name: Contracts coverage
+        run: >-
+          uv run pytest packages/doc-harness-contracts/tests -q
+          --cov=doc_harness.contracts --cov-report=term-missing --cov-fail-under=90
+      - name: Audit coverage
+        run: >-
+          uv run pytest packages/doc-harness-audit/tests -q
+          --cov=doc_harness.audit --cov-report=term-missing --cov-fail-under=75
       - run: uv run doc-harness --version
-      - run: uv run python scripts/export_schema.py
-      - run: git diff --exit-code schema/v1/audit-report.schema.json
+      - name: Schema drift
+        run: |
+          uv run python scripts/export_schema.py
+          git diff --exit-code schema/v1/audit-report.schema.json
+      - name: Schema compatibility
+        run: uv run python scripts/check_schema_compat.py --base origin/main --require-base
       - run: uv run python benchmark/run.py
+      - name: Performance gate
+        run: uv run python scripts/perf_gate.py
       - run: uv build --all-packages
       - name: Wheel smoke test
         run: |
-          python -m venv /tmp/dh-venv
-          /tmp/dh-venv/bin/pip install dist/*.whl
-          /tmp/dh-venv/bin/doc-harness --version
-          /tmp/dh-venv/bin/doc-harness audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]
+          python -m venv "$RUNNER_TEMP/dh-venv"
+          if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
+            PY="$RUNNER_TEMP/dh-venv/bin/python"
+          else
+            PY="$RUNNER_TEMP/dh-venv/Scripts/python.exe"
+          fi
+          "$PY" -m pip install dist/*.whl
+          "$PY" -m doc_harness.audit.cli --version
+          "$PY" -m doc_harness.audit.cli audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]
 
   gate:
     name: CI gate

@@ -16,7 +16,8 @@ def main() -> None:
     schema["$id"] = "https://doc-harness.dev/schema/v1/audit-report.schema.json"
     out = ROOT / "schema" / "v1" / "audit-report.schema.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with out.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(schema, ensure_ascii=False, indent=2) + "\n")
     print(f"wrote {out}")
 
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import re
 import subprocess
 import sys
@@ -58,7 +59,24 @@ def tracked_files() -> list[Path]:
     return [ROOT / p for p in out.decode("utf-8", "ignore").split("\0") if p]
 
 
-def main() -> int:
+def public_release_findings() -> list[str]:
+    findings: list[str] = []
+    vendor_notice = ROOT / "packages/doc-harness-audit/src/doc_harness/audit/_vendor/tech_deai/NOTICE.md"
+    if vendor_notice.exists():
+        notice = " ".join(vendor_notice.read_text(encoding="utf-8", errors="ignore").lower().split())
+        if "no explicit license" in notice or "license-pending" in notice:
+            findings.append(
+                "public release blocked: _vendor/tech_deai is license-pending; "
+                "rewrite, license, or isolate it before publishing"
+            )
+    return findings
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--public", action="store_true", help="apply public-release license gates")
+    args = ap.parse_args(argv)
+
     findings: list[str] = []
     for path in tracked_files():
         rel = path.relative_to(ROOT).as_posix()
@@ -77,6 +95,8 @@ def main() -> int:
         for rx in ABSOLUTE_PATH_PATTERNS:
             if rx.search(text):
                 findings.append(f"{rel}: absolute local path ({rx.pattern})")
+    if args.public:
+        findings.extend(public_release_findings())
     if findings:
         print("privacy check failed:")
         for f in findings:
