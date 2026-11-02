@@ -41,8 +41,9 @@ after a second maintainer exists.
 ## Coverage
 
 Current gates (2026-11-02): contracts ≥90%, audit ≥85%; `_vendor` and test-only
-glue are excluded. Measured locally at the same date: contracts 98.6%, audit
-93.6%. The earlier ~69% baseline is historical.
+glue are excluded. Measured by PR CI on 2026-11-02: contracts 98.60%, audit
+90.85% (per-package gates; combined totals differ). The earlier ~69% baseline is
+historical.
 
 1. Keep per-package gates green.
 2. Add a combined matrix coverage report when the job split is stable.
