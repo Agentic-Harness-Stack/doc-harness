@@ -427,29 +427,3 @@ def write_ledger(
         Path(out_json).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     if out_md:
         Path(out_md).write_text(render_ledger_markdown(data), encoding="utf-8")
-
-
-def evaluate_ledger_rules(ledger: FactLedger) -> list[dict[str, Any]]:
-    """Minimal ledger-only rule set: unsourced numeric claims are P1.
-
-    This is intentionally small. The six-rule family in issue #7 is not part of
-    this slice; ledger-only findings can never be P0.
-    """
-    findings: list[dict[str, Any]] = []
-    for fact in ledger.facts:
-        if fact.type not in {"number", "percentage", "range"}:
-            continue
-        if fact.source.kind != "none" and fact.source.locator:
-            continue
-        findings.append(
-            {
-                "rule_id": "DH-FACT-NUM-001",
-                "severity": "P1",
-                "fact_id": fact.fact_id,
-                "span": fact.span,
-                "why": "数值事实未给出可定位来源；无法区分实测值、估计值或引用值。",
-                "fix": "补充数据来源、采集时间、口径和基线；若只是示例，明确标注为示例。",
-                "needs_human": False,
-            }
-        )
-    return findings

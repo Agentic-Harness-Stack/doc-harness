@@ -237,20 +237,21 @@ def audit(
     ledger_limitations: list[str] = []
     fact_ledger = build_ledger(path, text=text, blocks=blocks) if ledger else None
     if fact_ledger is not None:
-        for hit in evaluate_ledger_rules(fact_ledger):
+        for hit in evaluate_ledger_rules(fact_ledger, text=text):
+            refs = [str(item) for item in hit.get("evidence") or [hit.get("fact_id", "")]]
             issues.append(
                 Issue(
                     id=f"ISS-{len(issues) + 1:03d}",
                     dimension="fact_fidelity",
                     severity=cast(Severity, hit["severity"]),
                     layer="L2",
-                    title="数值事实缺少可定位来源",
+                    title=str(hit.get("title") or "事实层规则命中"),
                     why=str(hit["why"]),
                     fix=str(hit["fix"]),
                     needs_human=bool(hit.get("needs_human", False)),
                     confidence=0.8,
                     span=hit["span"],
-                    evidence=[Evidence(type="rule", ref=str(hit["rule_id"]), text=str(hit.get("fact_id", "")))],
+                    evidence=[Evidence(type="rule", ref=str(hit["rule_id"]), text=ref) for ref in refs],
                     rule_id=str(hit["rule_id"]),
                     tags=["ledger", "fact_fidelity"],
                     fingerprint=hashlib.sha256(f"{hit['rule_id']}|{hit.get('fact_id', '')}".encode()).hexdigest()[:16],
@@ -261,8 +262,8 @@ def audit(
             "Ledger-lite extracts explicit mentions and marks fact_fidelity as partial; "
             "it does not verify truth, source quality, or rewrite drift.",
             f"Ledger scope: {len(fact_ledger.facts)} facts, counts {fact_ledger.counts}; "
-            "only unsourced numeric claims are checked in this slice.",
-            "Issue #7 rule families (DATE/UNIT/NEG/SRC/SPAN) are not included in this change.",
+            "deterministic NUM/DATE/UNIT/NEG/SRC/SPAN candidates only, never P0.",
+            "Ledger findings are heuristic candidates for human review; they do not prove a fact is false.",
         ]
 
     dims = [
@@ -272,7 +273,7 @@ def audit(
             status=cast(DimensionStatus, "partial" if ledger else "not_applicable"),
             score=None,
             summary=(
-                f"ledger-lite 已抽取 {len(fact_ledger.facts)} 条明确事实，仅检查无来源数值；不判断真伪。"
+                f"ledger-lite 已抽取 {len(fact_ledger.facts)} 条明确事实，运行六类确定性规则；不判断真伪。"
                 if fact_ledger is not None
                 else "单文档审计未提供原文对照；改写前后请运行 check_fidelity/verify_fidelity。"
             ),
@@ -371,7 +372,7 @@ def audit(
                     if fact_ledger is not None
                     else "single-document"
                 ),
-                reason="issue #7 rule families are not included" if ledger else "",
+                reason="deterministic rules only; truth/source quality not verified" if ledger else "",
             ),
             CoverageItem(dimension="argument", status="partial", scope="roadmap/outline only"),
             CoverageItem(dimension="genre", status="partial", scope="required elements"),
