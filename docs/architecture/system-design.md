@@ -345,7 +345,8 @@ signed action; the engine never auto-applies it.
 client → tool call → allowlist/size check → runtime → artifact store → typed result
 ```
 
-Tools are read-only except `propose_rewrite`; no tool writes source files.
+Tools are read-only except `propose_rewrite`; no tool writes source files unless
+`allow_write=true` and a signed apply are present (D12).
 
 ### 9.6 Rewrite assist and apply policy (v0.2.0)
 
@@ -362,6 +363,9 @@ document → audit → rewrite proposal/redline → author accepts/rejects
 - L1 safe edits require explicit `--apply-safe --yes`; the apply creates a backup,
   runs `diff` and `audit`, and rolls back on any P0 drift.
 - L2/L3 require a proposal plus a signed `apply`; L3 is never auto-applied.
+- Write target: an explicit L1 apply may write Markdown/TXT/HTML in place only
+  after a backup; `--output` writes a new file. DOCX always writes a copy with
+  Track Changes. L2/L3 write a new file/patch, never in place.
 - PDF is read-only; it has no apply path.
 
 ## 10. Rule engine

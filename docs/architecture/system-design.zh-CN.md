@@ -96,7 +96,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - 本地优先；默认不上传、不联网。
 - 私有语料不入库、不进 CI、不上传 artifact。
 - 代码 Apache-2.0；文档 CC-BY-4.0；`tech-deai` 规则 license 待解决，公开前必须重授权或 clean-room 重写。
-- MCP 默认只读；路径白名单、大小限制、超时、不写源文件。
+- MCP 默认只读；路径白名单、大小限制、超时；只有显式 `allow_write=true` 且签核 apply 才写源文件。
 
 ## 8. 评测与路线图
 

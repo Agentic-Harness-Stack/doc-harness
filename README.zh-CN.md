@@ -50,9 +50,9 @@ v0.1 默认**不改原文，也不提供自动改写**。它先给审计报告�
 - 终端摘要；
 - `report.json` / `report.md`：问题、位置、原因、建议、严重级别；
 - 可选的改写提案：只说明改哪一节、为什么、保留哪些事实；v0.1 不会自动应用；
-- **源文件不变**。
+- **默认源文件不变**；v0.1 不会应用改写。
 
-只有你显式加 `--json` / `--markdown` 才会写报告文件；工具不会覆盖你的源文档。
+只有你显式加 `--json` / `--markdown` 才会写报告文件。默认不会覆盖源文档；v0.2 增加显式的 L1 `--apply-safe` 路径，会先备份、重跑 `diff`，P0 漂移则回滚。
 
 ## 30 秒看懂
 
@@ -189,7 +189,7 @@ uv run doc-harness audit examples/quickstart/sample.md \
 文档
   │
   ▼
-读取（docx / md / txt）
+读取（docx / md / txt / html；PDF 只读）
   │
   ▼
 规则检查（计划、文档类型、写作质量、可读性）
@@ -208,8 +208,8 @@ uv run doc-harness audit examples/quickstart/sample.md \
 
 - **v0.1.0（alpha）**：可用，但只覆盖确定性检查；事实审计还没做。
 - **v0.2.0-beta**（计划）：`diff`、事实台账（可核对的事实清单）、路线图 + 一个论证规则、HTML 报告（JSON 已有）、10 份文档的公开评测（含人工评分）。
-- **v0.2.0**（计划）：完整论点—证据、文档类型包、LLM 论证审计、MCP（Model Context Protocol，供 AI 编辑器接入）、30 份文档的公开评测。
-- **v0.3.0**（计划）：300 份文档的公开评测、编辑器集成、领域包、企业私有化部署。
+- **v0.2.0**（计划）：完整论点—证据、文档类型包、LLM 论证审计、提案优先的 rewrite assist、MCP（Model Context Protocol，供 AI 编辑器接入）、30 份文档的公开评测。
+- **v0.3.0**（计划）：300 份文档的公开评测、Track Changes/编辑器集成、领域包、企业私有化部署。
 
 我们不会在公开评测之前宣称“业界最强（state of the art）”。路线图见 [`ROADMAP.md`](ROADMAP.md)。
 

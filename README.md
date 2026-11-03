@@ -61,10 +61,11 @@ The default output is an **audit report**, not a rewritten document:
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
 - an optional rewrite proposal: which section to change, why, and what to preserve;
   v0.1 does not apply it;
-- **the source file is unchanged**.
+- **the source file is unchanged by default**; v0.1 never applies a rewrite.
 
-Report files are written only when you pass `--json` / `--markdown`; the tool never
-overwrites your source document.
+Report files are written only when you pass `--json` / `--markdown`. By default
+the tool does not overwrite your source; v0.2 adds an explicit L1 `--apply-safe`
+path that backs up the file, re-runs `diff`, and rolls back on P0 drift.
 
 ## 30-second demo
 
@@ -220,7 +221,7 @@ for exit codes.
 document
   │
   ▼
-ingest (docx / md / txt)
+ingest (docx / md / txt / html; PDF read-only)
   │
   ▼
 rules (plan, required content, writing quality, readability)
@@ -241,7 +242,8 @@ audit report (problem + location + reason + suggestion)
 2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
-4. **Report first, don't overwrite.** The source stays untouched.
+4. **Report first, don't silently overwrite.** The default source stays untouched;
+   writes require an explicit, authorized apply.
 5. **No detector theater.** Audit documents; do not optimize authorship detectors.
 
 ## Status
@@ -251,9 +253,10 @@ audit report (problem + location + reason + suggestion)
   roadmap + one argument rule, HTML report (JSON already ships), 10-document
   public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, MCP (Model Context Protocol) integrations, 30-document public benchmark.
-- **v0.3.0** (planned): 300-document public benchmark, editor integrations,
-  domain packs, enterprise deployment.
+  audit, proposal-first rewrite assist, MCP (Model Context Protocol)
+  integrations, 30-document public benchmark.
+- **v0.3.0** (planned): 300-document public benchmark, Track Changes/editor
+  integrations, domain packs, enterprise deployment.
 
 We will not claim “state of the art” before a public benchmark. See
 [`ROADMAP.md`](ROADMAP.md).

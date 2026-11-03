@@ -32,7 +32,8 @@ AuditReport (Pydantic)
 ## Design constraints
 
 - **Deterministic first.** LLM judges are optional and never the source of truth.
-- **Audit/rewrite separation.** The engine never edits source files.
+- **Audit/rewrite separation.** The engine never edits source files by default;
+  an explicit authorized apply is the only write path (D12).
 - **L3 is a proposal.** Deletion/replacement requires human sign-off.
 - **Typed contracts.** Pydantic models are the single source; JSON Schema is generated.
 - **Facts are invariant.** Numbers, dates, units, sources, negations, and risks are protected.

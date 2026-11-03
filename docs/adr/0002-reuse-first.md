@@ -43,11 +43,14 @@
 路由策略：
 
 ```text
-docx/pptx/xlsx -> Docling（高保真）或 MarkItDown（快速）
-pdf 文本层     -> Docling；扫描件 -> Docling + OCR
-批量 RAG       -> Unstructured
-精细修订/批注  -> python-docx + lxml
+docx/md/html/txt -> Docling（高保真）或 MarkItDown（快速）；产品范围 D13
+pdf 文本层       -> Docling（只读审计）；扫描件 -> Docling + OCR
+批量 RAG         -> Unstructured
+精细修订/批注    -> python-docx + lxml
 ```
+
+Docling 本身能解析 PPTX/XLSX；这是工具能力，不是产品承诺。Doc-Harness 的
+v0.2/v0.3 输入范围按 D13 排除 PPTX/XLSX。
 
 许可证注意：Marker 是 GPL-3.0，PyMuPDF 是 AGPL-3.0；商业闭源部署需避开或法务确认。
 

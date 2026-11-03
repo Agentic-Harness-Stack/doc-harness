@@ -17,7 +17,8 @@ These are the failure modes that make a document-audit project look like a toy.
 
 ## v0.1 guardrails already in place
 
-- Audit and rewrite are separate; the CLI never overwrites source.
+- Audit and rewrite are separate; the CLI does not overwrite by default. Only an
+  explicit L1 apply or a signed L2/L3 apply writes (D12).
 - L3 carries steelman + sign-off requirement.
 - AI-tell issues are P2; roadmap issues are P0.
 - Private documents are excluded from the public benchmark; synthetic example is

@@ -2,13 +2,15 @@
 
 Every task uses this loop. If a step does not apply, say why in the PR or
 handoff; do not skip it silently. This document is subordinate to
-`GOVERNANCE.md` and `WORKING-AGREEMENTS.md`.
+[GOVERNANCE.md](../../GOVERNANCE.md) and
+[WORKING-AGREEMENTS.md](WORKING-AGREEMENTS.md).
 
 ## 1. Read before work
 
 Read the current versions, not memory:
 
-- `GOVERNANCE.md`, `docs/process/WORKING-AGREEMENTS.md`
+- [GOVERNANCE.md](../../GOVERNANCE.md),
+  [WORKING-AGREEMENTS.md](WORKING-AGREEMENTS.md)
 - `docs/process/REVIEW.md`, `docs/process/CI.md`, `docs/process/PR-ISSUE-SOP.md`
 - `docs/process/PLAN.md` and the active issue/PR
 - `docs/architecture/system-design.md` and `system-design-decisions.md`
@@ -55,7 +57,8 @@ boundary, read the relevant ADR first and add/update one.
   `size:bootstrap` only with a rationale.
 - Commit with DCO sign-off; use a conventional title and a linked issue.
 - Request an independent review; never self-approve. Use `qa-verifier` for
-  code/contract/security changes and a different session/identity for docs.
+  code/contract/security changes and a different session/identity for docs. This
+  is an agent review, not the human high-risk sign-off in section 8.
 - State what was not reviewed, what could break, and how to roll back.
 
 ## 5. Merge and after
