@@ -298,9 +298,10 @@ and a linked test plan before the corresponding implementation issue starts.
 **Owner/Target:** Architect + Runtime; Sprint 3 (v0.2.0).
 
 **Problem.** Users want rewriting value, but a blind auto-rewriter can silently
-change facts, commitments, and risks. A blanket "proposal-only" rule is also
-wrong: an author needs a usable complete revision, not only a diff. The
-audit/apply separation is the trust base, and it must be explicit per command.
+change facts, commitments, and risks. A blanket rule that every command only
+proposes is also wrong: an author needs a usable complete revision, not only a
+diff. The audit/apply separation is the trust base, and it must be explicit per
+command.
 
 **Decision.** Rewrite behavior is defined per command, not by one global default.
 `rewrite` and `fix` are two commands for two intents; they do not conflict.
@@ -405,7 +406,7 @@ report is labeled read-only; tests cover the error path.
   alpha ≥0.6. Pre-register one statistic (alpha is preferable for >2 annotators)
   and update the plan, so the benchmark gate is not ambiguous.
 
-Revision history: v1.1, 2026-11-03, add D12 (proposal-first rewrite assist and
+Revision history: v1.1, 2026-11-03, add D12 (rewrite assist and
 apply/sign-off policy) and D13 (document-only scope: DOCX/MD/TXT/HTML, PDF
 read-only, no PPTX/XLSX). v1.2, 2026-11-03, rewrite D12 as command-level rewrite
 defaults: `review`/`check` audit only, `rewrite` proposal/redline, `fix` complete

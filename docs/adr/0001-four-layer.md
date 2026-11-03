@@ -56,11 +56,11 @@ Agent 不能单方面删除作者核心判断；L3 必须是提案，并有 stee
 MCP 暴露：
 
 - `audit_document`、`build_fact_ledger`、`check_fidelity`、`audit_argument`、`check_genre_compliance`、`diagnose_ai_tells`；
-- `propose_rewrite`（显式提案，默认不覆盖）；
+- `rewrite_document`（返回完整修订内容 + diff；默认不写，写需 `allow_write=true`，L2/L3 另需签核）；
 - resources：rubrics、genre profiles、domain lexicons、benchmark cases；
 - prompts：审计报告模板、L3 提案模板。
 
-MCP 默认只读；写操作必须显式调用提案工具，并带授权等级。
+MCP 默认只读；写操作必须显式调用 `rewrite_document` 并带 `allow_write=true`，L2/L3 另需签核 apply。
 
 ### 4. Skill 是操作手册
 
@@ -92,7 +92,7 @@ Skill 不再承载全部规则，避免 17 个 references 把上下文撑爆。
 
 1. **事实保真 ≠ 论证保真**：事实不能编；坏论证必须改/删；空建议必须重写。
 2. **审计与改写分离**：审计员不改写；改写者不自审；保真审计可否决。
-3. **L3 默认提案**：涉及核心结论/风险/合规/战略，必须人类签核。
+3. **L3 默认不落地**：涉及核心结论/风险/合规/战略的 `rewrite` 只输出提案/redline；`fix` 可输出完整修订副本但原文件不变；只有显式 `fix --in-place` 才写，且 L3 必须人类签核。
 4. **结构化输出**：每个问题带 span、evidence、severity、confidence、needs_human、rule_id。
 5. **可复现**：规则版本、模型版本、报告版本、人工覆盖全部留痕。
 6. **先窄后深**：v0.1 只做 3 类文档、5 个维度、10 篇 seed；不追求全覆盖。

@@ -9,10 +9,10 @@ extraction or audit.
 
 | Format | Extensions | Read / audit | Write / apply | Status |
 |---|---|---|---|---|
-| Word document | `.docx` | yes | yes; rewrite writes a copy with Track Changes (v0.2) | **Writable** |
-| Markdown | `.md`, `.markdown` | yes | yes (proposal-first; L1 opt-in) | **Writable** |
-| Plain text | `.txt`, `.text` | yes | yes (proposal-first; L1 opt-in) | **Writable** |
-| HTML | `.html`, `.htm` | yes | yes (proposal-first; L1 opt-in) | **Writable** |
+| Word document | `.docx` | yes | yes; explicit `fix --in-place` writes a copy with Track Changes (v0.2) | **Writable** |
+| Markdown | `.md`, `.markdown` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit (v0.2) | **Writable** |
+| Plain text | `.txt`, `.text` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit (v0.2) | **Writable** |
+| HTML | `.html`, `.htm` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit (v0.2) | **Writable** |
 | PDF | `.pdf` | read-only audit/ingest only | **no** | **Not implemented**; read-only adapter planned for v0.2 |
 | PowerPoint | `.pptx` | no | no | **Unsupported**; not planned for v0.2/v0.3 |
 | Excel | `.xlsx` | no | no | **Unsupported**; not planned for v0.2/v0.3 |
@@ -52,6 +52,9 @@ failure after validation keeps its existing error code (`E_AUDIT_FAILED`,
 - No PPTX/XLSX dependency or parser is added to the core.
 - PDF support, when implemented, must stay read-only: no apply, no source write,
   and the report must label it read-only.
+- Rewrite is command-level (D12): `review`/`check`, `rewrite`, `fix`, and `diff`
+  never write the source; only explicit `fix --in-place` writes, after
+  confirmation + backup and with L2/L3 sign-off.
 - The whitelist lives in one place, `doc_harness.audit.ingest.formats`, and is
   enforced again by the vendored extractor as a defensive check.
 

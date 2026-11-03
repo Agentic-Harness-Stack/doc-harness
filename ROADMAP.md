@@ -30,7 +30,11 @@ runtime/MCP are explicitly deferred, not half-built.
 - Claim graph + claim-evidence links.
 - MiniCheck/ProvenanceGuard adapters; cross-section consistency.
 - Versioned genre profiles; LLM argument audit with L3 proposals.
-- MCP server (official SDK / FastMCP): read-only tools + one proposal tool.
+- Command-level rewrite defaults (D12): `review`/`check` audit only; `rewrite`
+  proposal/redline; `fix` complete revised copy + diff; `diff` read-only; only
+  explicit `fix --in-place` writes, with L2/L3 sign-off.
+- MCP server (official SDK / FastMCP): read-only tools + `rewrite_document`
+  (returns complete revised content + diff; no write by default).
 - GitHub Action / SARIF for CI.
 - 30-case dev benchmark with human ratings.
 
