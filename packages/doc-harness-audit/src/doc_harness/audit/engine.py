@@ -34,7 +34,7 @@ from doc_harness.contracts import (
 )
 from doc_harness.contracts.common import DimensionId, DimensionStatus, Layer, Purpose, Severity, Status
 
-from .ingest import extract
+from .ingest import BlockMap, build_block_map, extract, quote_hash
 from .ledger import build_ledger, evaluate_ledger_rules
 from .rules import analyze
 from .rules.registry import load_registry
@@ -63,7 +63,7 @@ def _dimension_status(score: float | None, *, fail_below: float = 45, warn_below
     return "pass"
 
 
-def _hit_to_issue(hit: dict, index: int) -> Issue:
+def _hit_to_issue(hit: dict, index: int, block_map: BlockMap | None = None) -> Issue:
     name = hit.get("name", "未命名问题")
     is_roadmap = name == "不可执行的计划/路线图"
     dimension: DimensionId
@@ -84,6 +84,35 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
     tags = [hit.get("category", ""), layer]
     if not resolution.registered:
         tags.append("unregistered")
+    start = int(hit.get("start", 0))
+    end = int(hit.get("end", 0))
+    quote = block_map.scan_text[start:end] if block_map is not None else context[:300]
+    anchor = block_map.locate(start, end) if block_map is not None else None
+    if anchor is not None:
+        span = Span(
+            start=anchor.start,
+            end=anchor.end,
+            text=quote,
+            section=anchor.section_path[-1] if anchor.section_path else hit.get("section", ""),
+            paragraph=None,
+            block_id=anchor.block_id,
+            block_offset_start=anchor.block_offset_start,
+            block_offset_end=anchor.block_offset_end,
+            quote_hash=quote_hash(quote),
+            section_path=list(anchor.section_path),
+            table_cell=anchor.table_cell,
+            span_quality="exact",
+        )
+    else:
+        span = Span(
+            start=0,
+            end=0,
+            text=quote,
+            section=hit.get("section", ""),
+            quote_hash=quote_hash(quote),
+            section_path=[hit.get("section", "")] if hit.get("section") else [],
+            span_quality="degraded",
+        )
     return Issue(
         id=f"ISS-{index:03d}",
         dimension=dimension,
@@ -94,15 +123,7 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
         fix=fix,
         needs_human=is_roadmap,
         confidence=0.85 if hit.get("severity") == "strong" else 0.65,
-        span=Span(
-            start=int(hit.get("start", 0)),
-            end=int(hit.get("end", 0)),
-            text=context[:300],
-            section=hit.get("section", ""),
-            quote_hash=hashlib.sha256(context[:300].encode("utf-8")).hexdigest()[:16],
-            section_path=[hit.get("section", "")] if hit.get("section") else [],
-            span_quality="degraded",
-        ),
+        span=span,
         evidence=[Evidence(type="rule", ref=resolution.rule_id, text=context[:300])],
         rule_id=resolution.rule_id,
         tags=tags,
@@ -129,6 +150,7 @@ def audit(
         raise FileNotFoundError(path)
 
     text, blocks = extract(path)
+    block_map = build_block_map(text, blocks)
     scan = analyze(path, genre=genre)
     quality = scan["summary"]["quality_scores"]
     template_risk = scan["summary"]["template_risk"]
@@ -146,7 +168,7 @@ def audit(
         if key in seen:
             continue
         seen.add(key)
-        issue = _hit_to_issue(hit, len(issues) + 1)
+        issue = _hit_to_issue(hit, len(issues) + 1, block_map)
         issues.append(issue)
         if issue.title == "不可执行的计划/路线图":
             l3_proposals.append(
