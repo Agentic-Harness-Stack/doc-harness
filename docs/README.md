@@ -4,6 +4,7 @@
 
 - [Quickstart](guides/quickstart.md)
 - [CLI reference](reference/cli.md)
+- [Input format matrix](reference/formats.md)
 - [Report contract](reference/contracts.md)
 - [Fact ledger](reference/ledger.md)
 - [Rule registry](reference/rules.md)
