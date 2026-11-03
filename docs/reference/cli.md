@@ -3,6 +3,7 @@
 ```text
 doc-harness --version
 doc-harness audit <file> [options]
+doc-harness diff <source> <rewrite> [options]
 ```
 
 ## audit options
@@ -17,14 +18,31 @@ doc-harness audit <file> [options]
 | `--markdown PATH` | write a Markdown report |
 | `--validate` | validate the report against contracts |
 
+## diff options
+
+`diff` compares explicit protected facts between a source document and a rewrite.
+It is deterministic: no LLM calls, no network, and it never mutates either file.
+
+| Option | Meaning |
+|---|---|
+| `--json PATH` | write the full DiffReport |
+| `--markdown PATH` | write a Markdown drift report |
+| `--format json\|markdown` | stdout format when no output path is given (default `markdown`) |
+
+It compares numbers, percentages, dates, units, ranges, negations, modalities,
+conditions, and sources, and checks whether roadmap/plan sections kept their
+owner, dependency, acceptance, and stop/rollback markers.
+
 ## Exit codes
 
-- `0`: pass / warn
-- `1`: fail (P0 or failed dimension) without a required sign-off
-- `2`: input error
-- `4`: internal error
-- `5`: fail with a required sign-off, or `needs_human`
+| Code | Meaning |
+|---:|---|
+| 0 | audit: pass / warn; diff: no hard drift |
+| 1 | audit: fail without a required sign-off; diff: hard drift (P0/P1) |
+| 2 | input error |
+| 4 | internal error |
+| 5 | audit: fail with a required sign-off, or `needs_human` |
 
 ## Planned (v0.2)
 
-`diff`, `ledger`, `benchmark`, `mcp` subcommands; SARIF output; `--fail-on`.
+`benchmark`, `mcp` subcommands; HTML/SARIF output; `--fail-on`.

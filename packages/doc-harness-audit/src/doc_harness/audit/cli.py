@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
 import sys
 from pathlib import Path
 
 from . import __version__
-from .api import audit, build_ledger, write_ledger, write_report
+from .api import audit, build_ledger, diff_documents, write_diff, write_ledger, write_report
+from .diff import DiffReport, render_diff_markdown
 from .ledger import render_ledger_markdown
+
+_DIFF_SUFFIXES = {".md", ".markdown", ".txt", ".text", ".docx", ".html", ".htm"}
 
 
 def _ensure_utf8_stdio() -> None:
@@ -81,6 +85,13 @@ def main(argv: list[str] | None = None) -> int:
     ledger_parser.add_argument("--json", type=Path, default=None, help="写出 JSON 账本")
     ledger_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 账本")
     ledger_parser.add_argument("--format", choices=["json", "markdown"], default="json", help="stdout 格式")
+
+    diff_parser = sub.add_parser("diff", help="对比原文与改写稿的受保护事实漂移")
+    diff_parser.add_argument("source", type=Path, help="原文")
+    diff_parser.add_argument("rewrite", type=Path, help="改写稿")
+    diff_parser.add_argument("--json", type=Path, default=None, help="写出 JSON 漂移报告")
+    diff_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 漂移报告")
+    diff_parser.add_argument("--format", choices=["json", "markdown"], default="markdown", help="stdout 格式")
     args = ap.parse_args(argv)
 
     if args.cmd == "audit":
@@ -125,13 +136,36 @@ def main(argv: list[str] | None = None) -> int:
             write_ledger(ledger, out_md=args.markdown)
         if args.json or args.markdown:
             return 0
-        import json
 
         if args.format == "markdown":
             print(render_ledger_markdown(ledger), end="")
         else:
             print(json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2))
         return 0
+    if args.cmd == "diff":
+        inputs = (args.source, args.rewrite)
+        for path in inputs:
+            if not path.exists():
+                print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
+                return 2
+            if path.suffix.lower() not in _DIFF_SUFFIXES:
+                print(f"error[E_INPUT_FORMAT]: unsupported file type {path.suffix!r} ({path})", file=sys.stderr)
+                return 2
+        try:
+            diff_report: DiffReport = diff_documents(args.source, args.rewrite)
+        except Exception as exc:
+            print(f"error[E_DIFF_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        if args.json:
+            write_diff(diff_report, out_json=args.json)
+        if args.markdown:
+            write_diff(diff_report, out_md=args.markdown)
+        if not args.json and not args.markdown:
+            if args.format == "json":
+                print(json.dumps(diff_report.to_dict(), ensure_ascii=False, indent=2))
+            else:
+                print(render_diff_markdown(diff_report), end="")
+        return 1 if diff_report.has_hard_drift else 0
     return 2
 
 

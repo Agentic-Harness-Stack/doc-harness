@@ -32,6 +32,18 @@ uv run doc-harness audit examples/quickstart/sample.md \
   --json /tmp/report.json --markdown /tmp/report.md
 ```
 
+## Check drift in a rewrite
+
+```bash
+uv run doc-harness diff before.md after.md
+uv run doc-harness diff before.md after.md --format json --json /tmp/diff.json
+```
+
+`diff` compares explicit numbers, percentages, dates, units, ranges, negations,
+modalities, conditions, and sources, plus roadmap owner/dependency/acceptance/stop
+markers. It returns `0` when clean and `1` when hard drift (P0/P1) is found. It
+does not call an LLM or the network and never writes either input file.
+
 ## Exit codes
 
 | Code | Meaning |
