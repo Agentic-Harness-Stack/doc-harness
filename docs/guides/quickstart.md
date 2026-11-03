@@ -46,27 +46,3 @@ uv run doc-harness audit examples/quickstart/sample.md \
 
 v0.1 is deterministic and diagnostic. It does not audit factual accuracy, does
 not call an LLM, and does not rewrite source files.
-
-## Extract a fact ledger (ledger-lite)
-
-```bash
-uv run doc-harness ledger examples/quickstart/sample.md
-uv run doc-harness ledger examples/quickstart/sample.md --format markdown
-uv run doc-harness ledger examples/quickstart/sample.md \
-  --json /tmp/ledger.json --markdown /tmp/ledger.md
-```
-
-The ledger lists explicit numbers, dates, units, percentages, ranges, negation,
-modality, conditions, and sources with their spans. It records what the
-document says; it does not verify whether the facts are true.
-
-Audit with the ledger scope:
-
-```bash
-uv run doc-harness audit examples/quickstart/sample.md --genre proposal --ledger
-```
-
-With `--ledger`, `fact_fidelity` becomes `partial` and the coverage/limitations
-state the ledger-only scope. Ledger-only findings cannot be P0. Only unsourced
-numeric claims are checked in this slice; the remaining issue #7 rule families
-are planned separately.

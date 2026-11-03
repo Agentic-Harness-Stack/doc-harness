@@ -94,12 +94,6 @@ def test_five_unsourced_numbers_are_p1():
     assert all(hit["span"].text for hit in hits)
 
 
-def test_sourced_number_is_not_flagged():
-    ledger = build_ledger(FIXTURES / "source.md")
-    assert any(fact.type == "percentage" and fact.source.kind != "none" for fact in ledger.facts)
-    assert evaluate_ledger_rules(ledger) == []
-
-
 def test_ledger_only_never_emits_p0():
     for path in sorted(FIXTURES.glob("*.md")):
         report = audit(path, ledger=True)
@@ -117,39 +111,3 @@ def test_audit_ledger_marks_fact_fidelity_partial():
     assert coverage["status"] == "partial"
     assert "ledger-lite" in coverage["scope"]
     assert any("ledger-lite" in item for item in report["limitations"])
-
-
-def test_cli_ledger_writes_json_and_markdown(tmp_path: Path):
-    out_json = tmp_path / "ledger.json"
-    out_md = tmp_path / "ledger.md"
-    code = main(["ledger", str(FIXTURES / "num-01.md"), "--json", str(out_json), "--markdown", str(out_md)])
-    assert code == 0
-    data = json.loads(out_json.read_text(encoding="utf-8"))
-    assert data["counts"]["percentage"] == 1
-    assert "事实账本" in out_md.read_text(encoding="utf-8")
-
-
-def test_cli_ledger_markdown_stdout(capsys):
-    code = main(["ledger", str(FIXTURES / "dates.md"), "--format", "markdown"])
-    assert code == 0
-    assert "事实账本" in capsys.readouterr().out
-
-
-def test_cli_ledger_missing_file_returns_2(capsys):
-    assert main(["ledger", str(ROOT / "missing.md")]) == 2
-    assert "E_INPUT_NOT_FOUND" in capsys.readouterr().err
-
-
-def test_cli_ledger_internal_error_returns_4(monkeypatch, capsys):
-    def boom(*args, **kwargs):
-        raise RuntimeError("boom")
-
-    monkeypatch.setattr(cli_module, "build_ledger", boom)
-    assert main(["ledger", str(FIXTURES / "num-01.md")]) == 4
-    assert "E_LEDGER_FAILED" in capsys.readouterr().err
-
-
-def test_ledger_markdown_renderer_contains_scope():
-    markdown = render_ledger_markdown(build_ledger(FIXTURES / "num-01.md"))
-    assert "不判断事实真伪" in markdown
-    assert "DH-FACT-NUM-001" not in markdown

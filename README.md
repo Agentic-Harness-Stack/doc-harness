@@ -95,7 +95,7 @@ In plain language, five things:
 
 | Check | Plain-language question | Status |
 |---|---|---|
-| Facts | Do numbers have a baseline, definition, and source? Were dates, units, or negations changed? | **v0.2 ledger-lite** |
+| Facts | Do numbers have a baseline, definition, and source? Were dates, units, or negations changed? | v0.2 |
 | Executable plans | Who owns it, what does it depend on, what counts as success, when should it stop, what does it cost? | **v0.1** |
 | Required content | Does a proposal include risks and trade-offs? Does a decision memo include a decision request? | **v0.1 basic** |
 | Argument quality | Is the conclusion supported? Does the recommendation contradict the evidence? Is “do both” hiding a missing priority? | v0.2 |
@@ -173,7 +173,7 @@ Works:
 
 Not yet:
 
-- Ledger-lite extracts facts and flags unsourced numbers; full date/unit/negation/source rules are not included yet;
+- Automatic fact, number, date, unit, and source checks (v0.2);
 - Source-vs-rewrite fact-drift checks (v0.2);
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
@@ -244,7 +244,7 @@ audit report (problem + location + reason + suggestion)
 ## Status
 
 - **v0.1.0 (alpha)**: usable, but deterministic checks only; fact audit is not done.
-- **v0.2.0-beta** (in progress): `diff`, fact ledger-lite (a checkable list of facts),
+- **v0.2.0-beta** (planned): `diff`, fact ledger (a checkable list of facts),
   roadmap + one argument rule, HTML report (JSON already ships), 10-document
   public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
