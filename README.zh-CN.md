@@ -9,56 +9,135 @@
 
 **先审计，后改写。**
 
-面向**中文技术文档**的审计优先工具链：技术方案、架构设计、技术白皮书、技术评审、标准规范、技术决策与交付材料。
+**你的技术文档，经得起追问吗？**
 
-面向架构师、技术负责人、文档团队、评审专家、标准与合规团队；不面向检测规避、一键改写或营销文案。
+Doc-Harness 是一个中文技术文档审计工具。它在汇报、评审、发布之前，帮你找出那些“看起来很专业、实际上没法用”的地方。
 
-AI 让文档更流畅，但不让文档更可信。Doc-Harness 审计真正重要的东西：
+## 你是不是也见过这样的文档？
 
-- 事实是否可追溯？
-- claim 是否有证据？
-- 计划是否可执行（负责人、依赖、gate、停止条件）？
-- 文档是否符合体裁契约？
-- 文字是具体，还是只是流畅？
+- 结论很漂亮，但没有数据、口径或来源；
+- 计划写得像模像样，但没人知道谁负责、依赖什么、什么算成功、什么时候该停；
+- 建议和文档自己的证据打架；
+- 决策材料读完，不知道要批什么；
+- 整段话换掉公司名，照样成立。
 
-默认**不改写原文**。它输出类型化审计报告；需要动大手术时，输出 **L3 提案**，由作者或评审签核。
+这些问题的共同点是：**文字很流畅，但信息不可用。**
+
+中文技术写作还有自己的毛病：翻译腔、公文腔、模板话，以及“正确但没用”的句子。通用英文工具很难覆盖。Doc-Harness 就是为这类文档做的。
+
+它不是为了把文字改得“更像人”，而是为了让文档**可核、可决策、可交付**。
+
+## 它怎么帮你
+
+```text
+读文档 → 找问题 → 给报告
+                  ├─ 问题在哪、为什么、该补什么
+                  └─ 需要大改时，给替换提案，人工确认后才执行
+```
+
+它默认**不改你的原文**。先给审计报告；只有你确认后，才进入改写。
+
+## 30 秒看懂
 
 ```text
 FAIL  examples/quickstart/sample.md
-2 issues · 1 L3 proposal · signoff required
+2 个问题 · 1 个大改提案 · 需要人工确认
 
-P0  argument   不可执行的计划/路线图   缺负责人/依赖/停止条件
-P1  genre      体裁必需件可能缺失：风险/应对
+必须修复  路线图不可执行：缺负责人、依赖、验收标准、停止条件
+建议修复  缺少必需内容：风险与应对
 ```
 
-## 为什么做这个
+> 为便于阅读，这里用“必须修复/建议修复”代替内部的 P0/P1；大改提案在 CLI 中显示为 L3 proposal。CLI 实际输出会带级别和规则 ID。
 
-大多数“AI 写作”工具优化风格：换词、去 AI 味、追检测器分数。这不是最难的问题。
+报告会给出每个问题的：
 
-最难的是：一份技术文档可以很流畅、格式很漂亮，但仍然不可用：
+1. **位置**：引用原文或章节，能直接定位；
+2. **原因**：为什么这是问题，不是“我觉得不好”；
+3. **建议**：补什么、删什么、改成什么结构。
 
-- 数字没有基线、口径和来源；
-- 路线图没有负责人、依赖、gate、停止条件；
-- 建议与文档自己的证据矛盾；
-- “决策材料”没有决策请求；
-- 一整节换掉公司名仍然成立。
+涉及大改时，还会列出必须保留的事实、数字、来源和风险。
 
-Doc-Harness 针对的是这一层。
+## 它检查什么
 
-## 审计维度
+用大白话说，它检查五件事：
 
-| 维度 | v0.1 | 计划中 |
+| 检查 | 一句话解释 | 现在 |
 |---|---|---|
-| 事实与证据 | **未实现**；`fact_fidelity` 为 `not_applicable` | claim 台账、来源路由、MiniCheck/ProvenanceGuard（v0.2） |
-| 论证与决策 | 路线图可执行性、提纲/计划味 | claim-evidence 图、跨节矛盾、steelman |
-| 体裁与读者任务 | 必需件、提纲识别 | 可配置体裁包、读者任务测试 |
-| AI 时代写作质量 | 词法/句式/结构/认知信号，带上下文抑制 | 校准与公开 benchmark |
-| 可读性 | 句长/段长节奏、扫读负担 | 版面感知 |
-| 报告契约 | 类型化 JSON Schema / Pydantic | SARIF、change log、MCP |
+| 事实站不站得住 | 数字有没有基线、口径、来源；日期、单位、否定有没有被改 | v0.2 |
+| 计划能不能执行 | 谁负责、依赖什么、什么算成功、什么情况下停、代价是什么 | **v0.1** |
+| 该有的内容有没有 | 技术方案要有风险和取舍；决策材料要有决策请求；白皮书要有问题、架构、能力、验证 | **v0.1 基础版** |
+| 论证是不是空的 | 结论有没有依据；建议和证据是否矛盾；是不是“既要也要”但没有优先级 | v0.2 |
+| 文字是不是在表演专业 | 空话、套话、机械排比、翻译腔、每段一样长、换个公司名也成立 | **v0.1** |
 
-v0.1 是**确定性**、**诊断式**的：不调用 LLM，不自动改写源文件。
+如果你是因为“AI 味太重”找到这里：AI 味只是表象。真正的问题是文档没有具体事实、没有判断、没有边界。Doc-Harness 先修这些，再处理语气。
 
-## 安装（v0.1，从源码）
+## 一个例子
+
+原文：
+
+> 第一阶段试点，第二阶段推广，第三阶段全覆盖；资源按 70/20/10 分配。
+
+看起来像计划，但经不起四个追问：
+
+- 谁负责？
+- 依赖什么？
+- 做到什么算成功？
+- 什么情况下应该停？
+
+Doc-Harness 会把这段标为“路线图不可执行”，并建议补上负责人、依赖、验收标准、停止条件和回退方案。
+
+**它不会替你编造这些信息。** 缺什么，报告会指出来。
+
+## 它和普通 linter / 改写工具有什么不同
+
+Vale、textlint 这类工具检查的是用词和格式；Doc-Harness 检查的是**这份文档能不能用**：计划有没有负责人，决策材料有没有决策请求，方案有没有风险和取舍，结论有没有依据。
+
+## 为什么不是“去 AI 味工具”或“一键改写”
+
+| | 普通改写工具 | Doc-Harness |
+|---|---|---|
+| 目标 | 让文字更像人、更顺 | 让结论有依据、计划能执行、文档能交付 |
+| 处理单位 | 句子 | 整篇文档、章节、计划、决策 |
+| 默认动作 | 直接改写 | 先审计，报告 + 提案 |
+| 事实 | 可能被改、被编 | 受保护；缺就标“需补充” |
+| 大改 | 直接覆盖 | 必须人工确认 |
+| 成功标准 | “看起来像人写的” | 少漏事实、少误报、少过度改写 |
+
+ChatGPT 可以帮你重写，但它可能编造事实，也不能给你可重复的审计。
+
+我们不做检测器规避，不承诺“过 AI 检测”，不编造数据、引用、案例或经历。
+
+## 谁适合用
+
+- 写技术方案、架构文档、技术白皮书、标准规范、决策材料的人；
+- 要评审这些文档的技术负责人、架构师、评审专家；
+- 需要审 AI 生成稿的文档团队；
+- 想把文档检查接进 CI 的工程团队。
+
+**不适合**：营销文案、创意写作、想“过检测”的人、想一键全文代写的人。
+
+## 现在能做什么，不能做什么
+
+**v0.1（当前 alpha，确定性、不调用 LLM）**
+
+能做：
+
+- 路线图/计划可执行性检查；
+- 区分提纲和成稿；
+- 检查文档类型必需内容；
+- 发现 AI 式写作痕迹（空话、套话、机械结构、翻译腔）；
+- 可读性和扫读负担检查。
+
+还不能做：
+
+- 自动核对数字、日期、单位、来源（v0.2）；
+- 原文 vs 改写稿的事实漂移检查（v0.2）；
+- 完整的论点—证据审计（v0.2）；
+- MCP / 编辑器集成（v0.2+）。
+
+## 快速开始
+
+v0.1 从源码安装：
 
 ```bash
 git clone https://github.com/Agentic-Harness-Stack/doc-harness.git
@@ -67,116 +146,74 @@ uv sync --all-packages
 uv run doc-harness --version
 ```
 
-PyPI 包在 v0.2 事实台账落地后发布。
-
-## 30 秒快速开始
+审计示例：
 
 ```bash
 uv run doc-harness audit examples/quickstart/sample.md --genre proposal
+# proposal = 技术方案类文档；其他类型见 --genre 选项或文档
 ```
 
-输出 JSON / Markdown 报告：
+输出 JSON / Markdown 报告，便于接入 CI：
 
 ```bash
 uv run doc-harness audit examples/quickstart/sample.md \
-  --genre proposal --audience 技术负责人 --purpose decide \
+  --genre proposal --audience "技术负责人" --purpose decide \
   --json /tmp/report.json --markdown /tmp/report.md
 ```
 
-## CLI
+## 它是怎么工作的
 
 ```text
-doc-harness audit <file> [--genre] [--audience] [--purpose] [--mode]
-                          [--json PATH] [--markdown PATH] [--validate]
-doc-harness --version
+文档
+  │
+  ▼
+读取（docx / md / txt）
+  │
+  ▼
+规则检查（计划、文档类型、写作质量、可读性）
+  │
+  ▼
+审计报告（问题 + 位置 + 原因 + 建议）
+  │
+  └─ 需要大改时：替换提案 → 人工确认
 ```
 
-退出码：
+- 默认不联网、不调用 LLM、不改源文件。
+- 报告带引擎/规则版本，便于追溯。
+- 报告是结构化 JSON，可接 CI；MCP 和编辑器集成在 v0.2+。
 
-| 码 | 含义 |
-|---:|---|
-| 0 | pass / warn |
-| 1 | fail（P0 或维度失败） |
-| 2 | 输入错误 |
-| 4 | 内部错误 |
-| 5 | 需要阻塞性人工签核 |
+## 项目状态
 
-`diff`、`ledger` 在 **v0.2.0-beta**；MCP 和完整审计层在 **v0.2.0**。
+- **v0.1.0-alpha**：可用，但只覆盖确定性检查；事实审计还没做。
+- **v0.2.0-beta**（计划）：`diff`、事实台账、路线图 + 一个论证规则、CLI JSON/HTML、10 例评测。
+- **v0.2.0**（计划）：完整论点—证据、文档类型包、LLM 论证审计、MCP、30 例评测。
+- **v0.3.0**（计划）：300 例公开评测、编辑器集成、领域包、企业私有化。
 
-## 架构
+我们不会在公开评测之前宣称“业界最强”。路线图见 [`ROADMAP.md`](ROADMAP.md)。
 
-```text
-.md / .docx / .txt
-        │ ingest
-        ▼
-确定性规则  ──┐
-              ├──► AuditReport（Pydantic / JSON Schema）
-可选 LLM judge ┘          │
-                          ├── L1 / L2 / L3 判级
-                          ├── 只出报告和提案
-                          └── L3 必须人工签核
+## 贡献、安全与 License
 
-CLI · MCP · CI/SARIF · 编辑器集成
-```
+- 贡献指南：[`CONTRIBUTING.md`](CONTRIBUTING.md)
+- 工作约定：[`docs/process/WORKING-AGREEMENTS.md`](docs/process/WORKING-AGREEMENTS.md)
+- 评审清单：[`docs/process/REVIEW.md`](docs/process/REVIEW.md)
+- 安全问题：[`SECURITY.md`](SECURITY.md)；不要在公开 issue 粘贴涉密文档。
+- 代码 Apache-2.0；文档与合成示例 CC-BY-4.0。见 [`LICENSE`](LICENSE)、[`LICENSE-docs`](LICENSE-docs)。
 
-- **Engine 确定性优先**：LLM judge 是可选项，不是真值来源。
-- **审计与改写分离**：审计员不改源文件。
-- **L3 是提案**：带 steelman、反方意见和签核要求。
-- **报告类型化**：每个问题带 span、evidence、severity、confidence、rule ID。
+## 给贡献者的术语表
 
-设计细节见 [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)（中文摘要）和 [`docs/architecture/system-design.md`](docs/architecture/system-design.md)（完整版）、[`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md)、[`docs/architecture/related-work.md`](docs/architecture/related-work.md)。
+- **大改提案（L3）**：不是直接改稿，而是提出“删/换/重排哪一节、为什么、保留哪些事实”，由作者或评审确认。
+- **必须修复（P0）/ 建议修复（P1）/ 提示（P2）**：问题严重度。
+- **事实台账**：把文档里的数字、日期、单位、来源、否定、风险列成可核对清单。
+- **文档类型必需内容**：不同文档必须回答的问题，例如技术方案要有风险和取舍，决策材料要有决策请求。
+- **审计 / 改写分离**：审计只找问题，不直接改原文；改写是另一个显式动作。
 
-## 为什么不是 humanizer
+## 如果这个项目对你有用
 
-| | Humanizer | Doc-Harness |
-|---|---|---|
-| 目标 | 像人写、过检测 | 让 claim 可核、决策可执行 |
-| 单位 | 句子 | claim / 节 / 全文 |
-| 输出 | 改写后的正文 | 报告 + 提案，源文件不动 |
-| 证据 | 无 | span + 规则 + 来源 |
-| 指标 | 检测器分数 | 事实漏检、误报、过度改写 |
-| 风险 | 编造具体 | L3 签核、审计/改写分离 |
+给个 star，或者把你遇到过的“看起来很专业、其实没法用”的文档模式提成 issue（请脱敏）。真实失败案例比空泛的功能建议更有价值。
 
-不提供检测规避、假引用、假经历、假数据。
+## 设计文档
 
-## 设计原则
-
-1. **事实不可变**：数字、日期、单位、来源、否定、风险受保护。
-2. **坏论证要改，不要润色**：无证据 claim、不可执行计划进入 L3。
-3. **体裁是契约**：标准、白皮书、架构文档不能为“像人”删必需件。
-4. **默认只报告，不覆盖**：输出报告和提案。
-5. **不做检测表演**：审计文档，不优化作者身份检测器。
-
-## 状态
-
-- `v0.1.0-alpha`：确定性审计、类型化报告、路线图/L3 检测、合成 smoke suite。
-- **v0.2.0-beta**（计划）：`diff`、ledger-lite、路线图+一个 argument rule、CLI JSON/HTML、10 例；无 runtime/MCP/claim graph。
-- **v0.2.0**（计划）：claim graph、MiniCheck、体裁 profiles、LLM 论证/L3、MCP、30 例。
-- **v0.3.0**（计划）：300 例 frozen test、编辑器集成、领域包、企业私有化。
-- 路线图见 [`ROADMAP.md`](ROADMAP.md)。
-
-## Benchmark
-
-`benchmark/public/manifest.json` 是合成 smoke suite，不是质量 benchmark。
-
-```bash
-uv run python benchmark/run.py
-```
-
-10 例 beta benchmark 在 v0.2.0-beta；30 例 dev 在 v0.2.0；300 例 frozen 在 v0.3.0。人类评分、precision/recall、误报率、过度改写率齐备后才做质量声明；在此之前不宣称“业界最强”。
-
-## 相关工作
-
-复用并学习 Vale、textlint、Docling、MarkItDown、MiniCheck 和 MCP 生态；不是任何 humanizer 的 fork。见 [`docs/architecture/related-work.md`](docs/architecture/related-work.md)。
-
-## 贡献
-
-见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。流程：[工作约定](docs/process/WORKING-AGREEMENTS.md)、[评审清单](docs/process/REVIEW.md)、[Agent 团队](docs/process/AGENT-TEAM.md)。规则 PR 必须带最小 fixture、期望 span、误报说明和回归测试。
-
-## 安全
-
-见 [`SECURITY.md`](SECURITY.md)。文档是不可信输入；不要在公开 issue 粘贴涉密材料。
-
-## License
-
-代码 Apache-2.0；文档与合成示例 CC-BY-4.0。见 [`LICENSE`](LICENSE)、[`LICENSE-docs`](LICENSE-docs)、[`NOTICE`](NOTICE)。
+- 中文摘要：[`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
+- 完整设计：[`docs/architecture/system-design.md`](docs/architecture/system-design.md)
+- 设计决策：[`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)
+- 相关工具与差异：[`docs/architecture/related-work.md`](docs/architecture/related-work.md)

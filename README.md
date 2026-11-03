@@ -9,59 +9,155 @@
 
 **Audit first. Rewrite last.**
 
-Audit-first toolchain for **Chinese technical documents**: technical proposals, architecture docs, white papers, review materials, standards, and technical decision documents.
+**Does your technical document survive a hard review?**
 
-For architects, tech leads, documentation teams, reviewers, and standards/compliance teams. Not for detector evasion, one-click rewriting, or marketing copy.
+Doc-Harness is an audit tool for Chinese technical documents. Before a review,
+decision meeting, or publication, it finds the parts that look professional but
+do not actually work.
 
-AI makes documents fluent. It does not make them trustworthy. Doc-Harness audits what actually matters:
+## Have you seen documents like this?
 
-- Are the facts traceable?
-- Do the claims have evidence?
-- Is the plan executable (owner, dependency, gate, stop condition)?
-- Does the document satisfy its genre contract?
-- Is the writing specific, or just fluent?
+- A confident conclusion with no data, baseline, or source.
+- A roadmap that looks reasonable, but nobody knows who owns it, what it depends
+  on, what success means, or when to stop.
+- A recommendation that contradicts the document's own evidence.
+- A decision memo that never asks for a decision.
+- A section that still reads the same after you replace the company name.
 
-It does **not** rewrite by default. It produces a typed audit report and, when needed, an **L3 proposal** that a human must sign off.
+The common pattern: **fluent text, unusable information.**
+
+Chinese technical writing has its own failure modes: translationese, officialese,
+template language, and “correct but useless” statements. Generic English tools
+miss them. Doc-Harness is built for this genre.
+
+It is not here to make text sound more human. It is here to make documents
+**verifiable, decision-ready, and deliverable**.
+
+## What it does
+
+```text
+Read the document → find problems → give a report
+                                  ├─ where, why, and what to add
+                                  └─ for major rework: a proposal, approved by a human
+```
+
+It does **not** edit your source by default. You get an audit report first; a
+rewrite only happens after you approve a proposal.
+
+## 30-second demo
 
 ```text
 FAIL  examples/quickstart/sample.md
-2 issues · 1 L3 proposal · signoff required
+2 problems · 1 rewrite proposal · human approval required
 
-P0  argument  Unexecutable roadmap   missing owner / dependency / stop condition
-P1  genre     Missing required element: risk/mitigation
-
-(Issue titles are translated here for readability; the CLI prints Chinese titles
-for Chinese documents.)
+MUST FIX    Roadmap is not executable: missing owner, dependencies, success criteria, stop condition
+SHOULD FIX  Missing required content: risks and mitigations
 ```
 
-## Why this exists
+> The demo uses "must fix / should fix" for readability; the CLI prints P0/P1
+> severity codes and shows a major rewrite as an L3 proposal.
 
-Most "AI writing" tools optimize style. They replace words, humanize tone, or chase detector scores. That is not the hard problem.
+Every finding gives you:
 
-The hard problem is that a technical document can be fluent, well-formatted, and still be unusable:
+1. **Where**: a quote or section you can locate.
+2. **Why**: the reason, not a matter of taste.
+3. **What to do**: add, delete, or restructure.
 
-- a number with no baseline or source;
-- a roadmap with no owner, dependency, gate, or stop condition;
-- a recommendation that contradicts the document's own evidence;
-- a "decision memo" with no decision request;
-- a section that would read the same if you replaced the company name.
+For a major rewrite, the proposal also lists the facts, numbers, sources, and
+risks that must stay.
 
-Doc-Harness targets that layer.
+## What it checks
 
-## What it audits
+In plain language, five things:
 
-| Dimension | v0.1 | Planned |
+| Check | Plain-language question | Status |
 |---|---|---|
-| Fact & evidence | **not implemented**; `fact_fidelity` is `not_applicable` | claim ledger, source routing, MiniCheck/ProvenanceGuard (v0.2) |
-| Argument & decision | roadmap executability, outline/plan smell | claim-evidence graph, cross-section contradiction, steelman |
-| Genre & reader task | required elements, outline detection | configurable genre packs, reader-task tests |
-| AI-era writing quality | lexical/syntax/structure/cognitive tells with context suppression | calibrated, benchmarked |
-| Readability | sentence/paragraph rhythm, scanability | layout-aware |
-| Report contract | typed JSON Schema / Pydantic | SARIF, change log, MCP |
+| Facts | Do numbers have a baseline, definition, and source? Were dates, units, or negations changed? | v0.2 |
+| Executable plans | Who owns it, what does it depend on, what counts as success, when should it stop, what does it cost? | **v0.1** |
+| Required content | Does a proposal include risks and trade-offs? Does a decision memo include a decision request? | **v0.1 basic** |
+| Argument quality | Is the conclusion supported? Does the recommendation contradict the evidence? Is “do both” hiding a missing priority? | v0.2 |
+| Writing quality | Empty phrases, repeated structures, translationese, uniform paragraphs, replaceable sections | **v0.1** |
 
-v0.1 is **deterministic** and **diagnostic**. It does not call an LLM and does not rewrite source files.
+If you came here because “the document sounds too AI-generated”: that is usually a
+symptom. The deeper problem is missing facts, missing judgment, and missing
+boundaries. Doc-Harness fixes those first, then the tone.
 
-## Install (v0.1, from source)
+## An example
+
+Original:
+
+> Phase 1 pilot, Phase 2 scale, Phase 3 full coverage; resources split 70/20/10.
+
+It looks like a plan, but it cannot answer four questions:
+
+- Who owns it?
+- What does it depend on?
+- What counts as success?
+- When should it stop?
+
+Doc-Harness marks this as “roadmap is not executable” and suggests adding an
+owner, dependencies, success criteria, stop conditions, and a rollback plan.
+
+**It will not invent those details.** If they are missing, the report says
+“needs input”.
+
+## How is this different from a linter?
+
+Vale and textlint check wording and style. Doc-Harness checks whether the
+document can be used: does the plan have an owner, does the decision memo ask for
+a decision, does the proposal include risks and trade-offs, is the conclusion
+supported.
+
+## Why not a humanizer or a one-click rewriter
+
+| | Generic rewriter | Doc-Harness |
+|---|---|---|
+| Goal | sound more human, smoother | conclusions supported, plans executable, documents deliverable |
+| Unit | sentence | document, section, plan, decision |
+| Default action | rewrite | audit first, report + proposal |
+| Facts | may be changed or invented | protected; missing facts are marked “needs input” |
+| Major rewrite | overwrite | human approval required |
+| Success metric | “sounds human” | fewer missed facts, fewer false positives, less over-editing |
+
+ChatGPT can rewrite, but it may invent facts and cannot give you a repeatable
+audit.
+
+No detector evasion. No promise to “pass AI detection”. No invented data, quotes,
+cases, or experience.
+
+## Who it is for
+
+- People writing technical proposals, architecture docs, white papers, standards,
+  and decision materials;
+- Tech leads, architects, and reviewers who review those documents;
+- Documentation teams auditing AI-generated drafts;
+- Engineering teams that want document checks in CI.
+
+**Not for**: marketing copy, creative writing, detector evasion, or one-click
+full-document generation.
+
+## What works today, and what does not
+
+**v0.1 (current alpha, deterministic, no LLM)**
+
+Works:
+
+- Roadmap / plan executability;
+- Outline vs finished document;
+- Required content for a document type;
+- AI-style writing signals (empty phrases, repeated structures, translationese);
+- Readability and scanability.
+
+Not yet:
+
+- Automatic fact, number, date, unit, and source checks (v0.2);
+- Source-vs-rewrite fact-drift checks (v0.2);
+- Full argument audit: does each conclusion have evidence? (v0.2);
+- MCP / editor integrations (v0.2+).
+
+## Quickstart
+
+Install from source (v0.1):
 
 ```bash
 git clone https://github.com/Agentic-Harness-Stack/doc-harness.git
@@ -70,24 +166,14 @@ uv sync --all-packages
 uv run doc-harness --version
 ```
 
-PyPI packages are planned after the v0.2 fact-ledger update.
-
-## 30-second quickstart
+Audit the example:
 
 ```bash
 uv run doc-harness audit examples/quickstart/sample.md --genre proposal
+# proposal = proposal-style document; see --genre for other types
 ```
 
-Output:
-
-```text
-FAIL  examples/quickstart/sample.md
-2 issues · 1 L3 proposal · signoff required
-  P0  Unexecutable roadmap
-  P1  Missing required element: risk/mitigation
-```
-
-Write machine-readable and human-readable reports:
+Write JSON / Markdown reports for CI:
 
 ```bash
 uv run doc-harness audit examples/quickstart/sample.md \
@@ -95,100 +181,70 @@ uv run doc-harness audit examples/quickstart/sample.md \
   --json /tmp/report.json --markdown /tmp/report.md
 ```
 
-## CLI
+## How it works
 
 ```text
-doc-harness audit <file> [--genre] [--audience] [--purpose] [--mode]
-                          [--json PATH] [--markdown PATH] [--validate]
-doc-harness --version
+document
+  │
+  ▼
+ingest (docx / md / txt)
+  │
+  ▼
+rules (plan, required content, writing quality, readability)
+  │
+  ▼
+audit report (problem + location + reason + suggestion)
+  │
+  └─ major rework: rewrite proposal → human approval
 ```
 
-Exit codes:
-
-| Code | Meaning |
-|---:|---|
-| 0 | pass / warn |
-| 1 | fail (P0 issue or failed dimension) |
-| 2 | input error |
-| 4 | internal error |
-| 5 | blocking human sign-off required |
-
-`diff` and `ledger` are planned for **v0.2.0-beta**; MCP and the full audit layer for **v0.2.0**.
-
-## Architecture
-
-```text
-.md / .docx / .txt
-        │ ingest
-        ▼
-deterministic rules  ──┐
-                       ├──► AuditReport (Pydantic / JSON Schema)
-optional LLM judges ───┘          │
-                                  ├── L1 / L2 / L3 decision
-                                  ├── report + proposal only
-                                  └── human sign-off for L3
-
-CLI · MCP · CI/SARIF · editor integrations
-```
-
-- **Engine** is deterministic first. LLM judges are opt-in and never the source of truth.
-- **Audit and rewrite are separate.** The auditor does not edit source files.
-- **L3 is a proposal.** It carries a steelman, a counterargument, and a sign-off requirement.
-- **Reports are typed.** Every issue has a span, evidence, severity, confidence, and rule ID.
-
-Design details: [`docs/architecture/system-design.md`](docs/architecture/system-design.md), [`docs/adr/0001-four-layer.md`](docs/adr/0001-four-layer.md), [`docs/architecture/related-work.md`](docs/architecture/related-work.md).
-
-## Why not another humanizer
-
-| | Humanizer | Doc-Harness |
-|---|---|---|
-| Goal | make text sound human / pass detectors | make claims verifiable and decisions executable |
-| Unit | sentence | claim / section / document |
-| Output | rewritten prose | report + proposal, source untouched |
-| Evidence | none | span + rule + source |
-| Success metric | detector score | missed facts, false positives, over-editing |
-| Main risk | fabricated specifics | L3 sign-off, audit/rewrite separation |
-
-Doc-Harness does **not** provide detector evasion, fake citations, fake experience, or "undetectable" output.
-
-## Design principles
-
-1. **Facts are invariant.** Numbers, dates, units, sources, negations, and risks are protected.
-2. **Bad arguments must be fixed, not polished.** Unsupported claims and unexecutable plans are L3 candidates.
-3. **Genre is a contract.** A standard, white paper, or architecture doc cannot lose required sections just to sound human.
-4. **Report, don't overwrite.** The default output is a report and a proposal.
-5. **No detector theater.** We audit documents; we do not optimize for authorship detectors.
+- Local-first: no network, no LLM by default, no source edits.
+- Reports record engine/rule versions for traceability.
+- Reports are structured JSON, ready for CI; MCP and editor integrations are v0.2+.
 
 ## Status
 
-- `v0.1.0-alpha`: deterministic audit, typed report, roadmap/L3 detection, synthetic smoke suite.
-- **v0.2.0-beta** (planned): `diff`, ledger-lite, roadmap + one argument rule, CLI JSON/HTML, 10 cases; no runtime/MCP/claim graph.
-- **v0.2.0** (planned): claim graph, MiniCheck, genre profiles, LLM argument/L3, MCP, 30 cases.
-- **v0.3.0** (planned): 300 frozen cases, editor integrations, domain packs, enterprise.
-- See [`ROADMAP.md`](ROADMAP.md).
+- **v0.1.0-alpha**: usable, but deterministic checks only; fact audit is not done.
+- **v0.2.0-beta** (planned): `diff`, fact ledger, roadmap + one argument rule,
+  CLI JSON/HTML, 10-case benchmark.
+- **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
+  audit, MCP, 30-case benchmark.
+- **v0.3.0** (planned): 300-case public benchmark, editor integrations, domain
+  packs, enterprise deployment.
 
-## Benchmark
+We will not claim “state of the art” before a public benchmark. See
+[`ROADMAP.md`](ROADMAP.md).
 
-`benchmark/public/manifest.json` is a synthetic smoke suite. It is **not** a quality benchmark.
+## Contributing, security, license
 
-```bash
-uv run python benchmark/run.py
-```
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Working agreements: [`docs/process/WORKING-AGREEMENTS.md`](docs/process/WORKING-AGREEMENTS.md)
+- Review checklist: [`docs/process/REVIEW.md`](docs/process/REVIEW.md)
+- Security: [`SECURITY.md`](SECURITY.md). Do not paste confidential documents into
+  public issues.
+- Code: Apache-2.0. Docs and synthetic examples: CC-BY-4.0. See
+  [`LICENSE`](LICENSE) and [`LICENSE-docs`](LICENSE-docs).
 
-A 10-case beta benchmark is planned for v0.2.0-beta; 30 dev cases for v0.2.0; 300 frozen cases for v0.3.0. Human ratings, precision/recall, false-positive and over-editing rates are required before any quality claim. Until then, we do not claim "state of the art".
+## Glossary for contributors
 
-## Related work
+- **Rewrite proposal (L3)**: a proposed delete/replace/restructure, with reasons
+  and facts to preserve; a human must approve it.
+- **Must fix / should fix / note (P0/P1/P2)**: severity.
+- **Fact ledger**: a checkable list of numbers, dates, units, sources, negations,
+  and risks.
+- **Required content**: the questions a document type must answer, e.g. a proposal
+  needs risks and trade-offs; a decision memo needs a decision request.
+- **Audit / rewrite separation**: audit finds problems; it does not edit the source.
 
-Doc-Harness reuses and learns from Vale, textlint, Docling, MarkItDown, MiniCheck, and the MCP ecosystem. It is not a fork of any humanizer. See [`docs/architecture/related-work.md`](docs/architecture/related-work.md).
+## If this project is useful
 
-## Contributing
+Star the repo, or file an issue with a real “looks professional but is useless”
+document pattern (anonymized). Real failure cases are more valuable than feature
+wishes.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Process: [working agreements](docs/process/WORKING-AGREEMENTS.md), [review checklist](docs/process/REVIEW.md), [agent team](docs/process/AGENT-TEAM.md). Rule contributions must include a minimal fixture, expected span, false-positive note, and a regression test.
+## Design docs
 
-## Security
-
-See [`SECURITY.md`](SECURITY.md). Documents are untrusted input; do not paste confidential material into public issues.
-
-## License
-
-Apache-2.0 for code. Documentation and synthetic examples are CC-BY-4.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+- Chinese summary: [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
+- Full design: [`docs/architecture/system-design.md`](docs/architecture/system-design.md)
+- Decisions: [`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)
+- Related work: [`docs/architecture/related-work.md`](docs/architecture/related-work.md)
