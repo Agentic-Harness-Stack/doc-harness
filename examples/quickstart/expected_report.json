@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.0.0",
-  "report_id": "834ea1f6-b4a7-4935-b2de-c7cfdb600e52",
-  "created_at": "2026-11-03T01:27:09.722953+00:00",
+  "schema_version": "2.0.0",
+  "report_id": "21e0b394-eded-4888-8a69-7f4852591302",
+  "created_at": "2026-11-03T02:22:06.918793+00:00",
   "document": {
     "path": "examples/quickstart/sample.md",
     "genre": "proposal",
@@ -95,7 +95,13 @@
         "start": 307,
         "end": 423,
         "text": "第一阶段（0–6 个月）完成试点；第二阶段（6–18 个月）推广到全部业务线；第三阶段（18 个月以上）实现全覆盖。资源按 70/20/10 分配，70% 用于平台开发，20% 用于试点，10% 用于前沿探索。…",
-        "section": "投入路线"
+        "section": "投入路线",
+        "block_id": "",
+        "quote_hash": "3fa0e409fbea3f21",
+        "section_path": [
+          "投入路线"
+        ],
+        "span_quality": "degraded"
       },
       "evidence": [
         {
@@ -108,7 +114,11 @@
       "tags": [
         "L4",
         "L4"
-      ]
+      ],
+      "fingerprint": "220630ac53c1653b",
+      "status": "open",
+      "first_seen": "",
+      "last_seen": ""
     },
     {
       "id": "ISS-002",
@@ -125,7 +135,11 @@
       "tags": [
         "genre",
         "required_element"
-      ]
+      ],
+      "fingerprint": "",
+      "status": "open",
+      "first_seen": "",
+      "last_seen": ""
     }
   ],
   "l3_proposals": [
@@ -159,5 +173,77 @@
     "Sprint 0 只做确定性扫描；claim-evidence、steelman、读者任务尚未接入 LLM judge。",
     "单文档模式不做事实保真；请在改写前后提供原文/改写稿对。"
   ],
-  "artifacts": []
+  "artifacts": [],
+  "coverage": {
+    "items": [
+      {
+        "dimension": "fact_fidelity",
+        "status": "not_applicable",
+        "scope": "single-document",
+        "truncated": false,
+        "reason": ""
+      },
+      {
+        "dimension": "argument",
+        "status": "partial",
+        "scope": "roadmap/outline only",
+        "truncated": false,
+        "reason": ""
+      },
+      {
+        "dimension": "genre",
+        "status": "partial",
+        "scope": "required elements",
+        "truncated": false,
+        "reason": ""
+      },
+      {
+        "dimension": "ai_tells",
+        "status": "audited",
+        "scope": "deterministic scan",
+        "truncated": false,
+        "reason": ""
+      },
+      {
+        "dimension": "readability",
+        "status": "partial",
+        "scope": "scores only",
+        "truncated": false,
+        "reason": ""
+      },
+      {
+        "dimension": "information_architecture",
+        "status": "partial",
+        "scope": "scores only",
+        "truncated": false,
+        "reason": ""
+      }
+    ],
+    "truncated": false,
+    "scope": "deterministic v0.1"
+  },
+  "policy": {
+    "version": "1.0",
+    "fail_on": [
+      "P0",
+      "P1"
+    ],
+    "require_evidence_for": [
+      "P0"
+    ],
+    "waiver_file": "",
+    "llm_enabled": false,
+    "privacy": "local_only"
+  },
+  "run": {
+    "run_id": "21e0b394-eded-4888-8a69-7f4852591302",
+    "engine_version": "0.1.0",
+    "ruleset_version": "tech-deai-v2.1",
+    "profile_version": "",
+    "model": "",
+    "prompt_hash": "",
+    "input_sha256": "4359642866f24c7277703001ff7cc631ab4209ba7dec83e917bd1f8f0721fada",
+    "degraded": false,
+    "deterministic_class": "D0"
+  }
 }

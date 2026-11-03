@@ -19,6 +19,8 @@ Layer = Literal["D", "L4", "L3", "L2", "L1", "L0"]
 Purpose = Literal["decide", "inform", "comply", "persuade", "record", "expand", "review", "unknown"]
 Status = Literal["pass", "warn", "fail", "needs_human"]
 DimensionStatus = Literal["pass", "warn", "fail", "not_applicable", "needs_human"]
+CoverageStatus = Literal["audited", "partial", "not_audited", "skipped", "not_applicable"]
+DeterminismClass = Literal["D0", "D1", "D2"]
 
 
 class _Strict(BaseModel):
@@ -28,8 +30,8 @@ class _Strict(BaseModel):
 class Span(_Strict):
     """A source anchor.
 
-    v1 uses Unicode code point offsets into the extracted text. Block-aware
-    anchors (block_id + intra-block offsets, table cells) are planned for v0.2.
+    `start`/`end` are code-point offsets into the extracted text. v2 adds block
+    anchors; when block_id is empty, span_quality is "degraded".
     """
 
     start: int = Field(ge=0)
@@ -37,6 +39,13 @@ class Span(_Strict):
     text: str = ""
     paragraph: int | None = Field(default=None, ge=0)
     section: str = ""
+    block_id: str = ""
+    block_offset_start: int | None = Field(default=None, ge=0)
+    block_offset_end: int | None = Field(default=None, ge=0)
+    quote_hash: str = ""
+    section_path: list[str] = Field(default_factory=list)
+    table_cell: str | None = None
+    span_quality: Literal["exact", "degraded"] = "exact"
 
 
 class Evidence(_Strict):
@@ -90,6 +99,47 @@ class NeedsHuman(_Strict):
     why: str
     blocking: bool = True
     owner: str | None = None
+
+
+class CoverageItem(_Strict):
+    dimension: DimensionId
+    status: CoverageStatus
+    scope: str = ""
+    truncated: bool = False
+    reason: str = ""
+
+
+class Coverage(_Strict):
+    items: list[CoverageItem] = Field(default_factory=list)
+    truncated: bool = False
+    scope: str = ""
+
+
+DEFAULT_FAIL_ON: list[Severity] = ["P0", "P1"]
+DEFAULT_REQUIRE_EVIDENCE: list[Severity] = ["P0"]
+
+
+class Policy(_Strict):
+    version: str = "1.0"
+    fail_on: list[Severity] = Field(default_factory=lambda: list(DEFAULT_FAIL_ON))
+    require_evidence_for: list[Severity] = Field(default_factory=lambda: list(DEFAULT_REQUIRE_EVIDENCE))
+    waiver_file: str = ""
+    llm_enabled: bool = False
+    privacy: Literal["local_only", "redacted", "upstream_allowed"] = "local_only"
+
+
+class RunInfo(_Strict):
+    run_id: str = ""
+    engine_version: str = ""
+    ruleset_version: str = ""
+    profile_version: str = ""
+    model: str = ""
+    prompt_hash: str = ""
+    seed: int | None = None
+    input_sha256: str = ""
+    budget_seconds: float | None = Field(default=None, ge=0)
+    degraded: bool = False
+    deterministic_class: DeterminismClass = "D0"
 
 
 class Artifact(_Strict):

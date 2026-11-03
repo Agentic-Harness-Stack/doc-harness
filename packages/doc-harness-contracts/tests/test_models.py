@@ -31,7 +31,7 @@ def minimal_report() -> AuditReport:
 def test_roundtrip():
     report = minimal_report()
     data = report.to_dict()
-    assert data["schema_version"] == "1.0.0"
+    assert data["schema_version"] == "2.0.0"
     assert AuditReport.from_dict(data).report_id == "r1"
 
 
