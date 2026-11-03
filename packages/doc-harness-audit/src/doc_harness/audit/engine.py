@@ -35,6 +35,7 @@ from doc_harness.contracts import (
 from doc_harness.contracts.common import DimensionId, DimensionStatus, Layer, Purpose, Severity, Status
 
 from .ingest import extract
+from .ledger import build_ledger, evaluate_ledger_rules
 from .rules import analyze
 
 SEVERITY_TO_STATUS = {"P0": "fail", "P1": "warn", "P2": "warn", "info": "pass"}
@@ -111,8 +112,13 @@ def audit(
     audience: list[str] | None = None,
     purpose: Purpose = "unknown",
     mode: str = "standard",
+    ledger: bool = False,
 ) -> dict[str, Any]:
-    """Audit one document and return a schema-valid report dict."""
+    """Audit one document and return a schema-valid report dict.
+
+    With `ledger=True`, run ledger-lite and mark fact fidelity as partial. This
+    is still a deterministic extraction pass, not a truth or source-quality audit.
+    """
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(path)
@@ -228,13 +234,48 @@ def audit(
             )
         )
 
+    ledger_limitations: list[str] = []
+    fact_ledger = build_ledger(path, text=text, blocks=blocks) if ledger else None
+    if fact_ledger is not None:
+        for hit in evaluate_ledger_rules(fact_ledger):
+            issues.append(
+                Issue(
+                    id=f"ISS-{len(issues) + 1:03d}",
+                    dimension="fact_fidelity",
+                    severity=cast(Severity, hit["severity"]),
+                    layer="L2",
+                    title="数值事实缺少可定位来源",
+                    why=str(hit["why"]),
+                    fix=str(hit["fix"]),
+                    needs_human=bool(hit.get("needs_human", False)),
+                    confidence=0.8,
+                    span=hit["span"],
+                    evidence=[Evidence(type="rule", ref=str(hit["rule_id"]), text=str(hit.get("fact_id", "")))],
+                    rule_id=str(hit["rule_id"]),
+                    tags=["ledger", "fact_fidelity"],
+                    fingerprint=hashlib.sha256(f"{hit['rule_id']}|{hit.get('fact_id', '')}".encode()).hexdigest()[:16],
+                    status="open",
+                )
+            )
+        ledger_limitations = [
+            "Ledger-lite extracts explicit mentions and marks fact_fidelity as partial; "
+            "it does not verify truth, source quality, or rewrite drift.",
+            f"Ledger scope: {len(fact_ledger.facts)} facts, counts {fact_ledger.counts}; "
+            "only unsourced numeric claims are checked in this slice.",
+            "Issue #7 rule families (DATE/UNIT/NEG/SRC/SPAN) are not included in this change.",
+        ]
+
     dims = [
         Dimension(
             id="fact_fidelity",
             name="事实与证据",
-            status=cast(DimensionStatus, "not_applicable"),
+            status=cast(DimensionStatus, "partial" if ledger else "not_applicable"),
             score=None,
-            summary="单文档审计未提供原文对照；改写前后请运行 check_fidelity/verify_fidelity。",
+            summary=(
+                f"ledger-lite 已抽取 {len(fact_ledger.facts)} 条明确事实，仅检查无来源数值；不判断真伪。"
+                if fact_ledger is not None
+                else "单文档审计未提供原文对照；改写前后请运行 check_fidelity/verify_fidelity。"
+            ),
             issue_count=sum(1 for i in issues if i.dimension == "fact_fidelity"),
         ),
         Dimension(
@@ -322,7 +363,16 @@ def audit(
     issue_truncated = len(effective_hits) > 60
     coverage = Coverage(
         items=[
-            CoverageItem(dimension="fact_fidelity", status="not_applicable", scope="single-document"),
+            CoverageItem(
+                dimension="fact_fidelity",
+                status="partial" if ledger else "not_applicable",
+                scope=(
+                    f"ledger-lite: explicit facts only ({len(fact_ledger.facts)} extracted); no truth/source verification"
+                    if fact_ledger is not None
+                    else "single-document"
+                ),
+                reason="issue #7 rule families are not included" if ledger else "",
+            ),
             CoverageItem(dimension="argument", status="partial", scope="roadmap/outline only"),
             CoverageItem(dimension="genre", status="partial", scope="required elements"),
             CoverageItem(dimension="ai_tells", status="audited", scope="deterministic scan"),
@@ -369,8 +419,13 @@ def audit(
         ),
         limitations=[
             *scan.get("caveats", []),
+            *ledger_limitations,
             "Sprint 0 只做确定性扫描；claim-evidence、steelman、读者任务尚未接入 LLM judge。",
-            "单文档模式不做事实保真；请在改写前后提供原文/改写稿对。",
+            (
+                "ledger-lite 只抽取文档明确写出的内容，不判断真伪、来源质量或改写漂移。"
+                if ledger
+                else "单文档模式不做事实保真；请在改写前后提供原文/改写稿对。"
+            ),
         ],
     ).to_dict()
     validate_report(report)

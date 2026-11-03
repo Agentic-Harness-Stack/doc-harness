@@ -130,6 +130,7 @@
             "pass",
             "warn",
             "fail",
+            "partial",
             "not_applicable",
             "needs_human"
           ],

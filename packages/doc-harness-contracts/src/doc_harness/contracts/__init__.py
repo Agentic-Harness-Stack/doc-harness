@@ -17,6 +17,7 @@ from .common import (
 from .errors import DocHarnessError
 from .issue import Issue
 from .l3 import L3Proposal
+from .ledger import Fact, FactLedger, FactType, Source, SourceKind
 from .report import AuditReport, load_report, upcast_v1, validate_report
 from .version import CONTRACTS_VERSION, SCHEMA_VERSION
 
@@ -32,11 +33,16 @@ __all__ = [
     "DocumentInfo",
     "EngineInfo",
     "Evidence",
+    "Fact",
+    "FactLedger",
+    "FactType",
     "Issue",
     "L3Proposal",
     "NeedsHuman",
     "Policy",
     "RunInfo",
+    "Source",
+    "SourceKind",
     "Span",
     "Verdict",
     "load_report",

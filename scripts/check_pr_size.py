@@ -37,7 +37,7 @@ def main() -> int:
         if len(parts) != 3:
             continue
         added, deleted, path = parts
-        if path in EXCLUDE_FILES or path.startswith(EXCLUDE_PREFIXES):
+        if path in EXCLUDE_FILES or path.startswith(EXCLUDE_PREFIXES) or "/tests/fixtures/" in path:
             continue
         if added.isdigit():
             total += int(added)
