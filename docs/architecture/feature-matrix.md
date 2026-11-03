@@ -1,6 +1,6 @@
 # Feature matrix
 
-Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argument rule + CLI + 10 cases; **v0.2.0** = claim graph + MiniCheck + genre + LLM argument/L3 + proposal-first rewrite assist + MCP + 30 cases; **v0.3.0** = 300 cases + Word/Feishu/editor integrations + domain packs + enterprise.
+Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argument rule + CLI + 10 cases; **v0.2.0** = claim graph + MiniCheck + genre + LLM argument/L3 + command-level rewrite defaults + MCP + 30 cases; **v0.3.0** = 300 cases + Word/Feishu/editor integrations + domain packs + enterprise.
 
 Status by release. "Current" means implemented and tested; "next" means designed
 and scheduled; "later" means not committed.
@@ -14,7 +14,7 @@ and scheduled; "later" means not committed.
 | AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
 | Readability & IA | sentence/paragraph rhythm, scanability heuristics (scores only; no issues) | section function, heading paths, decision path | cognitive load, layout-aware |
 | Report contract | typed report, L3, needs_human, limitations | schema v2 (engine v0.2): coverage/policy/run, span block IDs, issue lifecycle, change log, CI baseline, SARIF | multi-tenant audit trail, enterprise retention |
-| Rewrite & apply | no automatic rewrite; source unchanged | proposal/redline; L1 `--apply-safe --yes` opt-in with backup+rollback; L2/L3 signed apply; DOCX copy with Track Changes | Word/Feishu/editor apply |
+| Rewrite & apply | no automatic rewrite; source unchanged | `review`/`check` audit only; `rewrite` proposal/redline; `fix` complete revised copy + diff + change summary + fact-drift, original unchanged; `diff` read-only; only explicit `fix --in-place` writes after confirmation + backup, with L2/L3 signed apply; DOCX copy with Track Changes | Word/Feishu/editor apply |
 
 ## Severity rules
 
@@ -43,5 +43,20 @@ Input scope (D13): `.docx`, `.md`, `.txt`, `.html` are writable; PDF is read-onl
 audit but its adapter is **not implemented in v0.1**; PPTX/XLSX are not supported.
 Unsupported extensions return `E_UNSUPPORTED_FORMAT` (exit 2); PDF returns
 `E_FORMAT_READ_ONLY` (exit 2). Nothing is silently skipped, and no PPTX/XLSX
-parser or dependency is in the core. Rewrite assist is proposal-first: default
-`rewrite` writes nothing; L1 apply is explicit; L2/L3 require a signed apply.
+parser or dependency is in the core. Rewrite behavior is defined per command
+(D12): `review`/`check` audit only; `rewrite` returns a proposal/redline; `fix`
+returns a complete revised copy plus diff, change summary, and fact-drift report
+while leaving the original unchanged; `diff` is read-only; only explicit
+`fix --in-place` writes, after confirmation + backup and with L2/L3 sign-off.
+`rewrite` and `fix` are separate commands, not competing defaults.
+
+## Rewrite command defaults (D12)
+
+| Surface | Default output | Writes source? | Sign-off |
+|---|---|---|---|
+| `review`, CI `check` | audit findings | never | none |
+| `rewrite` | proposal/redline | never | none |
+| `fix` | complete revised copy + diff + change summary + fact-drift | never | L3 marked; publish blocked until sign-off |
+| `fix --in-place` | explicit apply | yes, after confirmation + backup | L2/L3 signed apply; DOCX Track Changes |
+| `diff` | fact-drift report | never | none |
+| MCP `rewrite_document` | complete revised content + diff | only `allow_write=true` | L2/L3 signed apply |

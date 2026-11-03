@@ -19,9 +19,20 @@ v0.1 实现确定性子集：路线图/计划、提纲与体裁必需件、AI �
 
 文档范围（D13）：DOCX / Markdown / TXT / HTML 可写；PDF 仅只读审计，且 v0.1 **尚未实现**（计划 v0.2），CLI 返回 `E_FORMAT_READ_ONLY`（退出码 2）；**不做 PPTX/XLSX**，其他扩展名返回 `E_UNSUPPORTED_FORMAT`（退出码 2），不静默跳过。完整矩阵见 [Input format matrix](../reference/formats.md)。
 
-输出类型化 `AuditReport`；需要改写时输出**提案/redline**。默认不写源文件；L1 安全编辑需显式 `--apply-safe --yes`，L2/L3 需要签核后的 apply（D12）。
+输出类型化 `AuditReport`；需要改写时按命令给出不同产物。默认值由命令决定（D12）：`review`/CI `check` 只审计；`rewrite` 只给提案/redline；`fix` 给完整修订副本 + diff + 变更摘要 + 事实漂移报告；`diff` 只读。只有显式 `fix --in-place` 才写源文件，且需确认、备份和 L2/L3 签核。
 
-**不是** humanizer，不做检测规避，不做盲目覆盖式全文改写，不编造事实。提案优先的改写 assist 在范围内。
+各命令默认值：
+
+| 命令 / 入口 | 默认产物 | 是否写源文件 | 签核 |
+|---|---|---|---|
+| `review`、CI `check` | 审计结果 | 否 | 无 |
+| `rewrite` | 提案/redline（变更集，不是完整文档） | 否 | 无 |
+| `fix`（作者面向） | 完整修订副本 + diff + 变更摘要 + 事实漂移报告 | 否，原文件不变 | L3 变更会标记，publish 前必须签核 |
+| `fix --in-place` | 显式应用 | 是；需确认 + 备份 | L2/L3 需签核；DOCX 用 Track Changes |
+| `diff` | 事实漂移报告 | 否 | 无 |
+| MCP `rewrite_document` | 完整修订内容 + diff | 仅 `allow_write=true` | L2/L3 另需签核 apply |
+
+**不是** humanizer，不做检测规避，不做盲目覆盖式全文改写，不编造事实。`rewrite` 与 `fix` 是两个命令、两种意图，不互相替代。
 
 ## 2. 四层架构
 
@@ -63,8 +74,8 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - 事实台账/claim graph；
 - MiniCheck/ProvenanceGuard 适配；
 - 论证审计、L3 提案、人工签核；
-- 提案优先的 rewrite assist：默认只出 redline/patch；L1 可显式安全应用；L2/L3 必须签核；DOCX 用 Track Changes；
-- MCP 只读工具 + `propose_rewrite`，默认不写源文件；
+- 命令级改写默认值（D12）：`review`/`check` 只审计；`rewrite` 只出提案/redline；`fix` 出完整修订副本 + diff + 变更摘要 + 事实漂移报告，原文件不变；`diff` 只读；只有显式 `fix --in-place` 才写源文件，L2/L3 需签核；DOCX 用 Track Changes 且原文件哈希不变；
+- MCP 只读工具 + `rewrite_document`（返回完整修订内容 + diff，默认不写源文件）；
 - 30 篇 dev benchmark + 人类评分。
 
 ## 5. 关键契约
@@ -86,7 +97,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - v0.2 起 P0 必须有 evidence + span；v0.1 的 outline P0 尚未强制（#4）；
 - `not_audited` 不能判 pass；
 - L3 必须人工签核；
-- 审计与 apply 分离；默认提案，L1 安全编辑显式 opt-in，L2/L3 必须签核；
+- 审计与 apply 分离：默认值按命令区分（D12）——`review`/`check` 只审计，`rewrite` 只提案，`fix` 出完整修订副本但不改原文件，`diff` 只读；只有显式 `fix --in-place` 写源文件，L2/L3 必须签核；
 - agent review 不是人类签核；
 - 高风险变更需要作者之外两名人类，其中至少一名外部专家。
 
@@ -101,7 +112,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 ## 8. 评测与路线图
 
 - v0.1：确定性审计、类型化报告、路线图/L3、合成 smoke。
-- v0.2：事实台账、claim graph、论证审计、提案优先 rewrite assist、MCP、GitHub Action/SARIF、30 篇 benchmark。
+- v0.2：事实台账、claim graph、论证审计、命令级改写默认值（`review`/`check`、`rewrite`、`fix`、`fix --in-place`、`diff`）、MCP、GitHub Action/SARIF、30 篇 benchmark。
 - v0.3：Word/飞书/编辑器集成、领域包、企业私有化；DOCX Track Changes 应用已在 v0.2。
 
 Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最终目标 P0 recall ≥0.90、precision ≥0.85、必需件 ≥0.90、误报 ≤0.15/篇、过度改写 ≤5%、读者任务 +20%。这些是目标，不是 v0.1 现状。
@@ -111,7 +122,7 @@ Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最�
 ## 9. 当前状态
 
 - v0.1 已可运行：CLI、package/gate tests、1 个合成 public smoke、CI gate；私有 seed 仅内部使用，不入库。
-- 未实现：事实审计、LLM 论证审计、MCP、rewrite assist、30/300 篇公开 benchmark。
+- 未实现：事实审计、LLM 论证审计、MCP、命令级改写默认值（`review`/`rewrite`/`fix`/`fix --in-place`）、30/300 篇公开 benchmark。
 - 公开前须通过 `scripts/check_licenses.py`；`benchmark/private` 始终不入库。
 
 完整设计、组件图、时序图、数据契约、风险与开放问题见 [system-design.md](system-design.md)。
