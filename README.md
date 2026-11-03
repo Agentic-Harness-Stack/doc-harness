@@ -15,6 +15,12 @@ Doc-Harness is an audit tool for Chinese technical documents. Before a review,
 decision meeting, or publication, it finds the parts that look professional but
 do not actually work.
 
+For tech leads, architects, documentation teams, and reviewers.
+
+`What` · `Demo` · `Quickstart` · `Status`
+
+After install: `uv run doc-harness audit examples/quickstart/sample.md --genre proposal`
+
 ## Have you seen documents like this?
 
 - A confident conclusion with no data, baseline, or source.
@@ -22,13 +28,13 @@ do not actually work.
   on, what success means, or when to stop.
 - A recommendation that contradicts the document's own evidence.
 - A decision memo that never asks for a decision.
-- A section that still reads the same after you replace the company name.
+- A section that is generic: no specific object, action, or result.
 
 The common pattern: **fluent text, unusable information.**
 
 Chinese technical writing has its own failure modes: translationese, officialese,
 template language, and “correct but useless” statements. Generic English tools
-miss them. Doc-Harness is built for this genre.
+miss them. Doc-Harness is built for this kind of document.
 
 It is not here to make text sound more human. It is here to make documents
 **verifiable, decision-ready, and deliverable**.
@@ -41,8 +47,9 @@ Read the document → find problems → give a report
                                   └─ for major rework: a proposal, approved by a human
 ```
 
-It does **not** edit your source by default. You get an audit report first; a
-rewrite only happens after you approve a proposal.
+v0.1 never edits your source and has no automated rewrite. You get an audit report
+first; for a roadmap problem it also produces a rewrite proposal for a human to
+apply. Automated rewriting and fact protection are v0.2.
 
 ## 30-second demo
 
@@ -54,17 +61,20 @@ MUST FIX    Roadmap is not executable: missing owner, dependencies, success crit
 SHOULD FIX  Missing required content: risks and mitigations
 ```
 
-> The demo uses "must fix / should fix" for readability; the CLI prints P0/P1
-> severity codes and shows a major rewrite as an L3 proposal.
+> Illustrative output: the actual CLI prints Chinese issue titles and P0/P1;
+> a major rewrite is shown as an L3 proposal.
 
-Every finding gives you:
+For text-level findings, the report gives a quote/offset. For missing-content
+findings, it names the requirement that failed. Both include:
 
-1. **Where**: a quote or section you can locate.
-2. **Why**: the reason, not a matter of taste.
-3. **What to do**: add, delete, or restructure.
+1. **Why**: the reason, not a matter of taste.
+2. **What to do**: add, delete, or restructure.
 
-For a major rewrite, the proposal also lists the facts, numbers, sources, and
-risks that must stay.
+Text-level findings include a quote/offset in JSON; missing-content findings name
+the requirement. Markdown summaries focus on problem, reason, and suggestion.
+
+For a major rewrite, it names the section to restructure and why; a checkable
+facts-to-preserve list is v0.2.
 
 ## What it checks
 
@@ -80,7 +90,7 @@ In plain language, five things:
 
 If you came here because “the document sounds too AI-generated”: that is usually a
 symptom. The deeper problem is missing facts, missing judgment, and missing
-boundaries. Doc-Harness fixes those first, then the tone.
+boundaries. Doc-Harness surfaces those first, then the tone.
 
 ## An example
 
@@ -101,7 +111,7 @@ owner, dependencies, success criteria, stop conditions, and a rollback plan.
 **It will not invent those details.** If they are missing, the report says
 “needs input”.
 
-## How is this different from a linter?
+## How is this different from a style checker (linter)?
 
 Vale and textlint check wording and style. Doc-Harness checks whether the
 document can be used: does the plan have an owner, does the decision memo ask for
@@ -115,7 +125,7 @@ supported.
 | Goal | sound more human, smoother | conclusions supported, plans executable, documents deliverable |
 | Unit | sentence | document, section, plan, decision |
 | Default action | rewrite | audit first, report + proposal |
-| Facts | may be changed or invented | protected; missing facts are marked “needs input” |
+| Facts | may be changed or invented | not modified in v0.1; fact checking is v0.2 |
 | Major rewrite | overwrite | human approval required |
 | Success metric | “sounds human” | fewer missed facts, fewer false positives, less over-editing |
 
@@ -170,8 +180,12 @@ Audit the example:
 
 ```bash
 uv run doc-harness audit examples/quickstart/sample.md --genre proposal
-# proposal = proposal-style document; see --genre for other types
+# proposal = proposal-style document
 ```
+
+Use `--genre` for the document type: proposal, architecture, report, standard,
+prd, weekly, minutes, summary, academic, discussion, brainstorm. Decision
+materials currently use `--genre report` to check the decision request.
 
 Write JSON / Markdown reports for CI:
 
@@ -180,6 +194,9 @@ uv run doc-harness audit examples/quickstart/sample.md \
   --genre proposal --audience "Technical lead" --purpose decide \
   --json /tmp/report.json --markdown /tmp/report.md
 ```
+
+The sample is designed to fail: see [`docs/reference/cli.md`](docs/reference/cli.md)
+for exit codes.
 
 ## How it works
 
@@ -198,19 +215,29 @@ audit report (problem + location + reason + suggestion)
   └─ major rework: rewrite proposal → human approval
 ```
 
-- Local-first: no network, no LLM by default, no source edits.
+- Local-first: no network, no LLM in v0.1, no source edits.
 - Reports record engine/rule versions for traceability.
 - Reports are structured JSON, ready for CI; MCP and editor integrations are v0.2+.
 
+## Design principles
+
+1. **Facts are never rewritten.** Automatic fact checking is v0.2.
+2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
+3. **A document type has required content.** Do not delete risks, decisions, or
+   verification just to sound human.
+4. **Report first, don't overwrite.** The source stays untouched.
+5. **No detector theater.** Audit documents; do not optimize authorship detectors.
+
 ## Status
 
-- **v0.1.0-alpha**: usable, but deterministic checks only; fact audit is not done.
-- **v0.2.0-beta** (planned): `diff`, fact ledger, roadmap + one argument rule,
-  CLI JSON/HTML, 10-case benchmark.
+- **v0.1.0 (alpha)**: usable, but deterministic checks only; fact audit is not done.
+- **v0.2.0-beta** (planned): `diff`, fact ledger (a checkable list of facts),
+  roadmap + one argument rule, HTML report (JSON already ships), 10-document
+  public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, MCP, 30-case benchmark.
-- **v0.3.0** (planned): 300-case public benchmark, editor integrations, domain
-  packs, enterprise deployment.
+  audit, MCP (Model Context Protocol) integrations, 30-document public benchmark.
+- **v0.3.0** (planned): 300-document public benchmark, editor integrations,
+  domain packs, enterprise deployment.
 
 We will not claim “state of the art” before a public benchmark. See
 [`ROADMAP.md`](ROADMAP.md).
@@ -235,6 +262,7 @@ We will not claim “state of the art” before a public benchmark. See
 - **Required content**: the questions a document type must answer, e.g. a proposal
   needs risks and trade-offs; a decision memo needs a decision request.
 - **Audit / rewrite separation**: audit finds problems; it does not edit the source.
+  v0.1 has no automated rewrite.
 
 ## If this project is useful
 
