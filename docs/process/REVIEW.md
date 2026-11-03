@@ -80,6 +80,7 @@ reviewed.
 - [ ] High-risk PR: two human approvals per `WORKING-AGREEMENTS.md` §4.
 - [ ] Regular PR: one independent review record + green CI; agent review is not human sign-off.
 - [ ] Human sign-off recorded where required (`docs/process/signoffs/`).
+- [ ] Governance change: 1 maintainer + independent review + 7-day comment period + sign-off record.
 - [ ] "Not reviewed" scope: ____________________.
 - [ ] Verdict: APPROVE / REQUEST_CHANGES / COMMENT.
 

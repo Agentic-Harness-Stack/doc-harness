@@ -197,11 +197,11 @@ def extract(path: Path) -> tuple[str, list[dict]]:
     if suffix == ".docx":
         blocks = extract_docx(path)
     elif suffix in {".md", ".markdown"}:
-        blocks = extract_markdown(path.read_text(encoding="utf-8", errors="ignore"))
+        blocks = extract_markdown(path.read_text(encoding="utf-8-sig", errors="ignore"))
     elif suffix in {".html", ".htm"}:
-        blocks = extract_html(path.read_text(encoding="utf-8", errors="ignore"))
+        blocks = extract_html(path.read_text(encoding="utf-8-sig", errors="ignore"))
     elif suffix in {".txt", ".text"}:
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = path.read_text(encoding="utf-8-sig", errors="ignore")
         blocks = [{"type": "paragraph", "text": _clean(p)} for p in re.split(r"\n\s*\n", text) if _clean(p)]
         if len(blocks) <= 1:
             blocks = [{"type": "paragraph", "text": _clean(p)} for p in text.splitlines() if _clean(p)]

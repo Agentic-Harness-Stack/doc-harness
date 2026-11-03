@@ -21,11 +21,12 @@ def _ensure_utf8_stdio() -> None:
 
 
 def _exit_code(report: dict) -> int:
-    status = report.get("verdict", {}).get("status")
+    verdict = report.get("verdict", {})
+    status = verdict.get("status")
+    if status == "needs_human" or verdict.get("human_signoff_required"):
+        return 5
     if status == "fail":
         return 1
-    if status == "needs_human":
-        return 5
     return 0
 
 

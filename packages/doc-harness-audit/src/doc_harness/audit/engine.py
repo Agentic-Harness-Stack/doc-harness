@@ -88,6 +88,7 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
             start=int(hit.get("start", 0)),
             end=int(hit.get("end", 0)),
             text=context[:300],
+            section=hit.get("section", ""),
         ),
         evidence=[Evidence(type="rule", ref=hit.get("pattern", ""), text=context[:300])],
         rule_id=hit.get("pattern", ""),
@@ -132,7 +133,7 @@ def audit(
                 L3Proposal(
                     id=f"L3-{len(l3_proposals) + 1:03d}",
                     issue_id=issue.id,
-                    section="投入路线/计划",
+                    section=str(hit.get("section") or "计划/路线图"),
                     action="restructure",
                     reason=issue.why,
                     steelman=(
@@ -141,8 +142,9 @@ def audit(
                     ),
                     counterargument="如果时间表只是内部讨论稿、不用于派活，缺 owner/gate 可以暂缓；但作为技术决策材料，必须可执行。",
                     proposal=(
-                        "改为 Gate 0–3 门控路线图：每道门写负责人（角色，待确认）、前置依赖、"
-                        "通过标准、停止/回退条件；验证基础设施前置；资源比例降级为待验证假设。"
+                        "改为门控路线图：每道门写负责人（角色，待确认）、前置依赖、"
+                        "通过标准、停止/回退条件；先解决原文识别的约束；资源比例降级为"
+                        "待验证假设。"
                     ),
                     facts_to_preserve=[],
                     needs_signoff=True,

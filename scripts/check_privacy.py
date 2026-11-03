@@ -54,6 +54,17 @@ TEXT_SUFFIXES = {
 }
 
 
+def scan_text(text: str) -> list[str]:
+    findings = []
+    for rx in SECRET_PATTERNS:
+        if rx.search(text):
+            findings.append(f"possible secret ({rx.pattern})")
+    for rx in ABSOLUTE_PATH_PATTERNS:
+        if rx.search(text):
+            findings.append(f"absolute local path ({rx.pattern})")
+    return findings
+
+
 def tracked_files() -> list[Path]:
     out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
     return [ROOT / p for p in out.decode("utf-8", "ignore").split("\0") if p]
@@ -89,12 +100,8 @@ def main(argv: list[str] | None = None) -> int:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for rx in SECRET_PATTERNS:
-            if rx.search(text):
-                findings.append(f"{rel}: possible secret ({rx.pattern})")
-        for rx in ABSOLUTE_PATH_PATTERNS:
-            if rx.search(text):
-                findings.append(f"{rel}: absolute local path ({rx.pattern})")
+        for finding in scan_text(text):
+            findings.append(f"{rel}: {finding}")
     if args.public:
         findings.extend(public_release_findings())
     if findings:

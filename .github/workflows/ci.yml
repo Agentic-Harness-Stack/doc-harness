@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -66,6 +66,7 @@ jobs:
         env:
           BASE_REF: origin/${{ github.base_ref }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 scripts/check_pr_size.py
 
   test:
@@ -135,7 +136,7 @@ jobs:
           "$PY" -m pip install dist/*.whl
           "$PY" -m doc_harness.audit.cli --version
           "$DH" --version
-          "$DH" audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]
+          "$PY" scripts/check_cli_smoke.py
 
   gate:
     name: CI gate

@@ -57,6 +57,13 @@ historical.
 - `doc_harness.audit` must not import `mcp`.
 - Layers: `doc_harness.audit` -> `doc_harness.contracts`.
 
+## History hygiene
+
+`.coverage` must never be tracked. Before a public release, verify no
+`.coverage` blob remains reachable in history (`git log --all -- .coverage`); if
+present, rewrite history before publishing and record the policy in the release
+checklist.
+
 ## Supply chain
 
 - Dependabot weekly; group minor/patch; majors separate.

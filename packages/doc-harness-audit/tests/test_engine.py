@@ -96,13 +96,14 @@ def test_exit_code_mapping():
     assert _exit_code({"verdict": {"status": "pass"}}) == 0
     assert _exit_code({"verdict": {"status": "warn"}}) == 0
     assert _exit_code({"verdict": {"status": "fail"}}) == 1
+    assert _exit_code({"verdict": {"status": "fail", "human_signoff_required": True}}) == 5
     assert _exit_code({"verdict": {"status": "needs_human"}}) == 5
 
 
 def test_cli_in_process_writes_report(tmp_path: Path):
     out = tmp_path / "report.json"
     code = main(["audit", str(SAMPLE), "--genre", "proposal", "--json", str(out)])
-    assert code == 1
+    assert code == 5
     validate_report(json.loads(out.read_text(encoding="utf-8")))
 
 
@@ -125,4 +126,15 @@ def test_cli_needs_human_returns_5():
 
 
 def test_cli_validate_accepts_valid_report():
-    assert main(["audit", str(SAMPLE), "--genre", "proposal", "--validate"]) == 1
+    assert main(["audit", str(SAMPLE), "--genre", "proposal", "--validate"]) == 5
+
+
+def test_bom_keeps_h1_title():
+    report = audit(FIXTURES / "bom-title.md", genre="proposal")
+    assert report["document"]["title"] == "BOM 标题"
+
+
+def test_roadmap_l3_uses_real_section():
+    report = audit(FIXTURES / "roadmap-other.md", genre="proposal")
+    assert report["l3_proposals"]
+    assert report["l3_proposals"][0]["section"] == "交付路径"

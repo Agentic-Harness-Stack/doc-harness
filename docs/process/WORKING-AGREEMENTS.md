@@ -36,7 +36,7 @@
   recorded in the merge commit; it expires immediately and cannot be cited by later
   PRs.
 - Use a Draft PR until it is reviewable. Ready means: PR template complete, local
-  `make check` passes, issue linked, CI triggered.
+  `make check-ci` passes, issue linked, CI triggered.
 - `[WIP]` is not a substitute for Draft. A ready PR with `[WIP]` may be rejected.
 - Draft PRs idle for 21 days are closed; the issue stays.
 
