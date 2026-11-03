@@ -45,7 +45,7 @@ require a signed apply.
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
 | v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI, 10 cases | Planned |
 | v0.2.0 | Claim graph, MiniCheck, genre profiles, LLM argument/L3, proposal-first rewrite assist, MCP, 30 cases | Planned |
-| v0.3 | 300-case frozen test, Track Changes apply/editor integrations, domain packs, enterprise deployment | Planned |
+| v0.3 | 300-case frozen test, Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
 
@@ -112,7 +112,8 @@ Primary use cases:
   writes nothing; L1 safe apply only with `--apply-safe --yes`; L2/L3 require a
   signed `apply`; DOCX uses Track Changes and leaves the original unchanged.
 - v0.2.0: GitHub Action / SARIF for CI.
-- v0.3: Track Changes/editor integrations (VS Code, Word, Feishu) and domain packs.
+- v0.3: Word/Feishu/editor integrations (VS Code, Word, Feishu) and domain packs;
+  DOCX Track Changes copy is already part of the v0.2.0 rewrite path.
 
 ### 4.2 Non-functional requirements
 
@@ -352,14 +353,16 @@ Tools are read-only except `propose_rewrite`; no tool writes source files unless
 
 ```text
 document → audit → rewrite proposal/redline → author accepts/rejects
-         → L1 --apply-safe? → backup → write copy/patch → diff + audit
-         → rollback on P0 drift; L2/L3 require signed apply
+         → L1 --apply-safe --yes? → backup → in-place (MD/TXT/HTML) or DOCX copy
+         → diff + audit → rollback on P0 drift; L2/L3 require signed apply
 ```
 
 - Default `rewrite` and MCP `propose_rewrite`: proposal/redline only; the source
   file is byte-identical.
 - DOCX apply writes a copy with Track Changes; the original hash is unchanged.
-- Markdown apply writes a patch or a new file; never a silent overwrite.
+- Markdown/TXT/HTML L1 apply may write in place only after a backup; L2/L3 write
+  a patch or a new file; `--output` always writes a new file. Never a silent
+  overwrite.
 - L1 safe edits require explicit `--apply-safe --yes`; the apply creates a backup,
   runs `diff` and `audit`, and rolls back on any P0 drift.
 - L2/L3 require a proposal plus a signed `apply`; L3 is never auto-applied.
@@ -584,7 +587,8 @@ following is the v0.2 target layout:
 ```
 
 Artifacts are versioned by run. Audit and proposal runs never mutate the source;
-an authorized apply writes a copy/patch and records the original hash.
+an authorized L1 apply may write in place after backup, while L2/L3 write a
+copy/patch; every apply records the original hash.
 
 ## 18. Deployment and operations
 
@@ -619,7 +623,7 @@ an authorized apply writes a copy/patch and records the original hash.
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
 | v0.2.0-beta | `diff` + ledger-lite + roadmap + one argument rule + CLI + 10 cases | Planned (Sprint 2) |
 | v0.2.0 | Claim graph + MiniCheck + genre + argument/L3 + proposal-first rewrite assist + MCP + 30 cases | Planned (Sprint 3–4) |
-| v0.3 | 300-case frozen test, Track Changes/Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
+| v0.3 | 300-case frozen test, Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
 [#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12); plan in
@@ -687,8 +691,8 @@ are D1–D6 in the decision log.
 - **L1/L2/L3**: expression edit / structural rewrite / substantive rewrite.
 - **L3 proposal**: a proposed deletion/replacement requiring human sign-off.
 - **Rewrite assist**: proposal-first redline/patch; no source write by default (D12).
-- **Apply**: a separate, explicitly authorized action that writes a copy/patch;
-  L2/L3 require sign-off; DOCX uses Track Changes.
+- **Apply**: a separate, explicitly authorized action. L1 may write in place after
+  a backup; L2/L3 write a copy/patch and require sign-off; DOCX uses Track Changes.
 - **Document-only scope**: DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13).
 - **Genre contract**: required elements and structure freedom for a document type.
 - **Effective hit**: a finding counted after context suppression.

@@ -39,7 +39,7 @@ Milestone: [Sprint 1](https://github.com/Agentic-Harness-Stack/doc-harness/miles
 |---|---|---|
 | v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI JSON/HTML, 10 cases | beta user sees protected-fact drift in <5 min; 10-case benchmark reproducible |
 | v0.2.0 | claim graph, MiniCheck/ProvenanceGuard, genre profiles, LLM argument audit/L3, proposal-first rewrite assist, MCP, 30 dev cases | claim/evidence gates; MCP security; zero unsigned L3; default rewrite writes nothing |
-| v0.3.0 | 300 frozen cases, Track Changes/editor integrations, domain packs, enterprise | frozen-test gates; no SOTA claim before this |
+| v0.3.0 | 300 frozen cases, Word/Feishu/editor integrations, domain packs, enterprise | frozen-test gates; no SOTA claim before this |
 
 ## Sprint 2: v0.2.0-beta walking skeleton
 
@@ -71,8 +71,9 @@ valid; runtime/MCP/claim graph explicitly deferred. Tag `v0.2.0-beta.1`.
   S1+ sign-off, change log.
 - Rewrite assist (D12): default `rewrite` is proposal/redline only; L1 safe edits
   require `--apply-safe --yes` with backup + post-diff + rollback; L2/L3 require a
-  signed `apply`; DOCX uses Track Changes and keeps the original; Markdown writes a
-  patch/new file; no silent overwrite.
+  signed `apply`; DOCX uses Track Changes and keeps the original; Markdown/TXT/HTML
+  L1 may write in place after backup, while L2/L3 write a patch/new file; no silent
+  overwrite.
 - MCP MVP: 6 read-only tools + 1 proposal tool; path allowlist; no source writes
   unless `allow_write=true` and a signed apply.
 - 30-case dev set, 3 annotator roles, blind protocol, Krippendorff's alpha >=0.6.
@@ -90,8 +91,9 @@ frozen with provenance/license.
   frozen test for v0.3.0; do not claim its gates in v0.2.0.
 - False-positive and over-editing report.
 - v0.2.0 release or honest beta; SBOM, signing, rollback.
-- Word/Feishu Track Changes integration decision materials; GitHub Action/SARIF is v0.2.
-- v0.3 scope decision: Track Changes/editor integrations, domain packs, enterprise;
+- Word/Feishu/editor integration decision materials; DOCX Track Changes copy is
+  already part of the v0.2.0 rewrite path; GitHub Action/SARIF is v0.2.
+- v0.3 scope decision: Word/Feishu/editor integrations, domain packs, enterprise;
   the 300-case frozen test is the v0.3.0 exit gate. No PPTX/XLSX.
 
 **Exit gate:** methodology gates met, or release is labeled beta with a gap table.

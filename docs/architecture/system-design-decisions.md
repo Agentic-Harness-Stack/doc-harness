@@ -311,7 +311,8 @@ base of the product.
 - L2 structural and L3 substantive changes always require a proposal plus a
   signed `apply`; L3 is never auto-applied.
 - DOCX apply writes a **copy with Track Changes**; the original file hash must
-  not change. Markdown writes a patch or a new file, never a silent overwrite.
+  not change. Markdown/TXT/HTML L1 may write in place only after a backup; L2/L3
+  write a patch or a new file. Never a silent overwrite.
 - MCP is read-only by default; `allow_write=true` is explicit and audited.
 - Apply is a separate action from audit; the engine never auto-applies.
 
