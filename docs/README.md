@@ -5,6 +5,9 @@
 - [Quickstart](guides/quickstart.md)
 - [CLI reference](reference/cli.md)
 - [Report contract](reference/contracts.md)
+- [Fact ledger](reference/ledger.md)
+- [Rule registry](reference/rules.md)
+- [Rule authoring guide](guides/rule-authoring.md)
 
 ## Concepts
 
@@ -26,6 +29,7 @@
 
 ## Process
 
+- [Data policy](process/DATA-POLICY.md)
 - [Execution plan](process/PLAN.md)
 - [Working agreements](process/WORKING-AGREEMENTS.md)
 - [Review checklist](process/REVIEW.md)
