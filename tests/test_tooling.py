@@ -39,5 +39,5 @@ def test_dco_signoff_detection():
 def test_privacy_scan_text():
     mod = load("check_privacy")
     assert mod.scan_text("token sk-" + "a" * 24)
-    assert mod.scan_text("path /home/alice/project")
+    assert mod.scan_text("path " + "/" + "home/alice/project")
     assert not mod.scan_text("ordinary text with /api/v1/users")
