@@ -49,7 +49,9 @@ Read the document → find problems → give a report
 
 v0.1 never edits your source and has no automated rewrite. You get an audit report
 first; for a roadmap problem it also produces a rewrite proposal for a human to
-apply. Automated rewriting and fact protection are v0.2.
+apply. v0.2 adds **proposal-first rewrite assist** (redline/patch, L1 safe apply
+opt-in, L2/L3 signed apply) and fact protection; blind auto-rewrite remains a
+non-goal.
 
 ## What it outputs
 
@@ -59,10 +61,12 @@ The default output is an **audit report**, not a rewritten document:
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
 - an optional rewrite proposal: which section to change, why, and what to preserve;
   v0.1 does not apply it;
-- **the source file is unchanged**.
+- **the source file is unchanged by default**; v0.1 never applies a rewrite.
 
-Report files are written only when you pass `--json` / `--markdown`; the tool never
-overwrites your source document.
+Report files are written only when you pass `--json` / `--markdown`. By default
+the tool does not overwrite your source; v0.2 adds an explicit L1
+`--apply-safe --yes` path that backs up the file, re-runs `diff` and `audit`, and
+rolls back on P0 drift.
 
 ## 30-second demo
 
@@ -175,6 +179,7 @@ Not yet:
 
 - Automatic fact, number, date, unit, and source checks (v0.2);
 - Source-vs-rewrite fact-drift checks (v0.2);
+- Proposal-first rewrite assist: redline/patch; no source write by default (v0.2);
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
 
@@ -217,7 +222,7 @@ for exit codes.
 document
   │
   ▼
-ingest (docx / md / txt)
+ingest (docx / md / txt / html; PDF read-only)
   │
   ▼
 rules (plan, required content, writing quality, readability)
@@ -228,7 +233,7 @@ audit report (problem + location + reason + suggestion)
   └─ major rework: rewrite proposal → human approval
 ```
 
-- Local-first: no network, no LLM in v0.1, no source edits.
+- Local-first: no network, no LLM in v0.1, no source edits in v0.1.
 - Reports record engine/rule versions for traceability.
 - Reports are structured JSON, ready for CI; MCP and editor integrations are v0.2+.
 
@@ -238,7 +243,8 @@ audit report (problem + location + reason + suggestion)
 2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
-4. **Report first, don't overwrite.** The source stays untouched.
+4. **Report first, don't silently overwrite.** The default source stays untouched;
+   writes require an explicit, authorized apply.
 5. **No detector theater.** Audit documents; do not optimize authorship detectors.
 
 ## Status
@@ -248,9 +254,11 @@ audit report (problem + location + reason + suggestion)
   roadmap + one argument rule, HTML report (JSON already ships), 10-document
   public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, MCP (Model Context Protocol) integrations, 30-document public benchmark.
+  audit, proposal-first rewrite assist, MCP (Model Context Protocol)
+  integrations, 30-document public benchmark.
 - **v0.3.0** (planned): 300-document public benchmark, editor integrations,
-  domain packs, enterprise deployment.
+  domain packs, enterprise deployment. DOCX Track Changes apply is already part
+  of the v0.2.0 rewrite path.
 
 We will not claim “state of the art” before a public benchmark. See
 [`ROADMAP.md`](ROADMAP.md).

@@ -1,6 +1,6 @@
 # Feature matrix
 
-Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argument rule + CLI + 10 cases; **v0.2.0** = claim graph + MiniCheck + genre + LLM argument/L3 + MCP + 30 cases; **v0.3.0** = 300 cases + editor integrations + domain packs + enterprise.
+Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argument rule + CLI + 10 cases; **v0.2.0** = claim graph + MiniCheck + genre + LLM argument/L3 + proposal-first rewrite assist + MCP + 30 cases; **v0.3.0** = 300 cases + Word/Feishu/editor integrations + domain packs + enterprise.
 
 Status by release. "Current" means implemented and tested; "next" means designed
 and scheduled; "later" means not committed.
@@ -13,6 +13,7 @@ and scheduled; "later" means not committed.
 | AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
 | Readability & IA | sentence/paragraph rhythm, scanability heuristics (scores only; no issues) | section function, heading paths, decision path | cognitive load, layout-aware |
 | Report contract | typed report, L3, needs_human, limitations | schema v2 (engine v0.2): coverage/policy/run, span block IDs, issue lifecycle, change log, CI baseline, SARIF | multi-tenant audit trail, enterprise retention |
+| Rewrite & apply | no automatic rewrite; source unchanged | proposal/redline; L1 `--apply-safe --yes` opt-in with backup+rollback; L2/L3 signed apply; DOCX copy with Track Changes | Word/Feishu/editor apply |
 
 ## Severity rules
 
@@ -36,3 +37,7 @@ the `D1–D11` design decisions.
 v0.1 is a deterministic scanner adapter with a typed report, not a five-dimension
 semantic audit engine. It does not audit facts, call an LLM, or rewrite source
 files.
+
+Input scope (D13): `.docx`, `.md`, `.txt`, `.html` are writable; PDF is read-only
+audit; PPTX/XLSX are not supported. Rewrite assist is proposal-first: default
+`rewrite` writes nothing; L1 apply is explicit; L2/L3 require a signed apply.

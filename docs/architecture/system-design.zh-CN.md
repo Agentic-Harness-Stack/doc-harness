@@ -17,9 +17,11 @@ Doc-Harness 是面向**中文技术文档**的审计优先工具链：技术方�
 
 v0.1 实现确定性子集：路线图/计划、提纲与体裁必需件、AI 痕迹、可读性/信息架构评分；事实台账、claim graph、LLM 论证审计、改写/保真 diff 属于 v0.2。
 
-输出类型化 `AuditReport`；需要动大手术时输出 **L3 提案**，由作者/评审签核。默认不改写源文件。
+文档范围：DOCX / Markdown / TXT / HTML 可写；PDF 只读审计；**不做 PPTX/XLSX**（D13）。
 
-**不是** humanizer，不做检测规避，不做一键全文代写，不编造事实。
+输出类型化 `AuditReport`；需要改写时输出**提案/redline**。默认不写源文件；L1 安全编辑需显式 `--apply-safe --yes`，L2/L3 需要签核后的 apply（D12）。
+
+**不是** humanizer，不做检测规避，不做盲目覆盖式全文改写，不编造事实。提案优先的改写 assist 在范围内。
 
 ## 2. 四层架构
 
@@ -61,7 +63,8 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - 事实台账/claim graph；
 - MiniCheck/ProvenanceGuard 适配；
 - 论证审计、L3 提案、人工签核；
-- MCP 只读工具 + `propose_rewrite`；
+- 提案优先的 rewrite assist：默认只出 redline/patch；L1 可显式安全应用；L2/L3 必须签核；DOCX 用 Track Changes；
+- MCP 只读工具 + `propose_rewrite`，默认不写源文件；
 - 30 篇 dev benchmark + 人类评分。
 
 ## 5. 关键契约
@@ -83,7 +86,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - v0.2 起 P0 必须有 evidence + span；v0.1 的 outline P0 尚未强制（#4）；
 - `not_audited` 不能判 pass；
 - L3 必须人工签核；
-- 审计与改写分离；
+- 审计与 apply 分离；默认提案，L1 安全编辑显式 opt-in，L2/L3 必须签核；
 - agent review 不是人类签核；
 - 高风险变更需要作者之外两名人类，其中至少一名外部专家。
 
@@ -93,13 +96,13 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - 本地优先；默认不上传、不联网。
 - 私有语料不入库、不进 CI、不上传 artifact。
 - 代码 Apache-2.0；文档 CC-BY-4.0；`tech-deai` 规则 license 待解决，公开前必须重授权或 clean-room 重写。
-- MCP 默认只读；路径白名单、大小限制、超时、不写源文件。
+- MCP 默认只读；路径白名单、大小限制、超时；只有显式 `allow_write=true` 且签核 apply 才写源文件。
 
 ## 8. 评测与路线图
 
 - v0.1：确定性审计、类型化报告、路线图/L3、合成 smoke。
-- v0.2：事实台账、claim graph、论证审计、MCP、GitHub Action/SARIF、30 篇 benchmark。
-- v0.3：Word/飞书/编辑器集成、领域包、企业私有化。
+- v0.2：事实台账、claim graph、论证审计、提案优先 rewrite assist、MCP、GitHub Action/SARIF、30 篇 benchmark。
+- v0.3：Word/飞书/编辑器集成、领域包、企业私有化；DOCX Track Changes 应用已在 v0.2。
 
 Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最终目标 P0 recall ≥0.90、precision ≥0.85、必需件 ≥0.90、误报 ≤0.15/篇、过度改写 ≤5%、读者任务 +20%。这些是目标，不是 v0.1 现状。
 
@@ -108,7 +111,7 @@ Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最�
 ## 9. 当前状态
 
 - v0.1 已可运行：CLI、package/gate tests、1 个合成 public smoke、CI gate；私有 seed 仅内部使用，不入库。
-- 未实现：事实审计、LLM 论证审计、MCP、30/300 篇公开 benchmark。
+- 未实现：事实审计、LLM 论证审计、MCP、rewrite assist、30/300 篇公开 benchmark。
 - `tech-deai` license 是公开发布 blocker。
 
 完整设计、组件图、时序图、数据契约、风险与开放问题见 [system-design.md](system-design.md)。

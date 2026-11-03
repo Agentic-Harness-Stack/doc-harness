@@ -4,8 +4,9 @@
 > [system-design.md](system-design.md), not a second system design.
 >
 > Review source: #23. Related implementation issues: #4, #5, #6, #7, #8, #10,
-> #11, #12. Decisions D1–D11 are accepted for planning; implementation follows the
-> stated sprint gates. D10 defines the v0.2 beta slice; the full roadmap remains.
+> #11, #12, #40, #41. Decisions D1–D13 are accepted for planning; implementation
+> follows the stated sprint gates. D10 defines the v0.2 beta slice; D12/D13 define
+> the rewrite and document-scope decisions; the full roadmap remains.
 
 The v0.1/v0.2 separation in the system design is honest. The gaps below are the
 ones most likely to make v0.2 expensive, inconsistent, or untrustworthy.
@@ -292,6 +293,49 @@ can link to the ADRs instead of duplicating them.
 
 **Acceptance:** each ADR exists with an owner, status, alternatives, compatibility,
 and a linked test plan before the corresponding implementation issue starts.
+## D12. Rewrite assist is proposal-first
+
+**Owner/Target:** Architect + Runtime; Sprint 3 (v0.2.0).
+
+**Problem.** Users want rewriting value, but a blind auto-rewriter can silently
+change facts, commitments, and risks. The audit/apply separation is the trust
+base of the product.
+
+**Decision.**
+
+- `doc-harness rewrite` and MCP `propose_rewrite` default to proposal/redline;
+  they do not write source files.
+- L1 safe edits (typos, punctuation, formatting, terminology) may be applied only
+  with explicit `--apply-safe --yes`; the apply writes a backup, then runs `diff`
+  and `audit`, and rolls back on any P0 drift.
+- L2 structural and L3 substantive changes always require a proposal plus a
+  signed `apply`; L3 is never auto-applied.
+- DOCX apply writes a **copy with Track Changes**; the original file hash must
+  not change. Markdown/TXT/HTML L1 may write in place only after a backup; L2/L3
+  write a patch or a new file. Never a silent overwrite.
+- MCP is read-only by default; `allow_write=true` is explicit and audited.
+- Apply is a separate action from audit; the engine never auto-applies.
+
+**Acceptance.** Default `rewrite` leaves the source byte-identical; an L1
+apply/rollback test passes; unsigned L2/L3 apply fails; DOCX output has Track
+Changes and the original hash is unchanged; MCP defaults to no-write.
+
+## D13. Document-only scope
+
+**Owner/Target:** Ingest + Docs; Sprint 2.
+
+**Decision.**
+
+- Writable inputs: `.docx`, `.md`, `.txt`, `.html`.
+- PDF is read-only audit/ingest through an adapter; it is not a rewrite target.
+- No PPTX, XLSX, or slide-deck support in v0.2/v0.3.
+- Unsupported formats return an actionable error; no silent skip and no PPTX
+  parser in the core.
+
+**Acceptance.** The format matrix appears in the system design and feature
+matrix; CLI rejects PPTX/XLSX and PDF apply; no PPTX dependency is added; the PDF
+report is labeled read-only; tests cover the error path.
+
 
 ## Terminology
 
@@ -300,7 +344,11 @@ and a linked test plan before the corresponding implementation issue starts.
 | D-layer (D) | Document-level argument and information architecture |
 | L4 / L3 / L2 / L1 | Cognitive / structural / syntactic / lexical layers |
 | L1 / L2 / L3 edit | Expression edit / structural rewrite / substantive rewrite |
-| D1–D11 | Design decisions in this log, accepted for planning |
+| Rewrite assist | Proposal-first redline/patch; no source write by default (D12) |
+| Apply | Separate, explicitly authorized action. L1 may write in place after backup; L2/L3 require sign-off and write a copy/patch. |
+| Track Changes | DOCX review markup; original file remains unchanged |
+| Document-only scope | DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13) |
+| D1–D13 | Design decisions in this log, accepted for planning |
 | P0 / P1 / P2 | Blocks delivery / fix before external use / diagnostic |
 | `pass` | No P0/P1; required gates pass |
 | `warn` | Non-blocking findings or a non-fatal dimension warning |
@@ -328,3 +376,7 @@ and a linked test plan before the corresponding implementation issue starts.
 - **Agreement statistic**: `PLAN.md` says “kappa ≥0.6”; D5 proposes Krippendorff's
   alpha ≥0.6. Pre-register one statistic (alpha is preferable for >2 annotators)
   and update the plan, so the benchmark gate is not ambiguous.
+
+Revision history: v1.1, 2026-11-03, add D12 (proposal-first rewrite assist and
+apply/sign-off policy) and D13 (document-only scope: DOCX/MD/TXT/HTML, PDF
+read-only, no PPTX/XLSX).
