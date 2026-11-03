@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 from doc_harness.audit import audit, build_ledger
-from doc_harness.audit import cli as cli_module
-from doc_harness.audit.cli import main
-from doc_harness.audit.ledger import evaluate_ledger_rules, render_ledger_markdown
+from doc_harness.audit.ledger import evaluate_ledger_rules
 from doc_harness.contracts import Fact, FactLedger, Source, Span
 
 ROOT = Path(__file__).resolve().parents[3]
