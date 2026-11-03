@@ -1,22 +1,19 @@
 # Rule authoring guide
 
-Goal: add one deterministic, well-scoped rule in about 30 minutes, with a
-positive fixture, a negative fixture, a false-positive note, and a benchmark
-delta or an explicit no-public-case-change baseline.
+Goal: add one deterministic rule in about 30 minutes with positive and negative
+fixtures, a false-positive note, and a benchmark delta or no-change baseline.
 
-Related: [rule registry](../reference/rules.md) · [fact ledger](../reference/ledger.md) ·
-[review checklist](../process/REVIEW.md) · [data policy](../process/DATA-POLICY.md).
+Related: [rule registry](../reference/rules.md) · [fact ledger](../reference/ledger.md) · [review](../process/REVIEW.md) · [data policy](../process/DATA-POLICY.md).
 
 ## Before you start
 
 Read the [registry catalog](../reference/rules.md#catalog-39-active-rules) and
 search for an existing rule that already covers the defect. State the defect and
-the false-positive boundary in one sentence each: a rule must answer a reviewer
+false-positive boundary in one sentence each: a rule must answer a reviewer
 question, not just match a word.
 
-Fixtures are synthetic. Never use a customer document, internal path, meeting
-text, personal name, or real metric (see the [data policy](../process/DATA-POLICY.md)).
-Do not change the report schema in a rule PR; a schema change needs an RFC.
+Fixtures are synthetic: never use a customer document, internal path, meeting text,
+personal name, or real metric (see [data policy](../process/DATA-POLICY.md)); never change the schema in a rule PR.
 
 ## 30-minute checklist
 
@@ -122,10 +119,10 @@ stable ID, add it to `legacy_patterns`:
 "legacy_patterns": { "existing_pattern_name": "DH-AI-LEX-007" }
 ```
 
-Add the rule object, both fixtures, and the docs anchor. The parametrized test
+Add the rule object, both fixtures, and the docs anchor. The parametrized
 `test_rule_fixtures_exist_and_scan_rules_trigger` asserts the ID appears on the
-positive fixture and not on the negative one. Only use this path when the
-detection behavior already exists; keep the old key as a legacy alias.
+positive fixture and not the negative one. Use this path only when detection
+already exists; keep the old key as a legacy alias.
 
 ### Track B: add a deterministic ledger rule
 
@@ -147,13 +144,17 @@ def _rule_src_title(ledger: FactLedger, text: str) -> list[dict[str, Any]]:
             continue
         findings.append(
             _finding(
-                "DH-FACT-SRC-002", "P2", fact,
+                "DH-FACT-SRC-002",
+                "P2",
+                fact,
                 "来源只有机构或泛称，没有报告标题、版本或年份，读者无法定位到具体材料。",
                 "补充报告名（可用《》）、版本或年份；无法公开定位时标注“待核实”。",
-                title="来源缺少报告标题或版本", needs_human=True,
+                title="来源缺少报告标题或版本",
+                needs_human=True,
             )
         )
     return findings
+
 
 _RULES = (  # existing rules...
     ("DH-FACT-SRC-002", _rule_src_title),
