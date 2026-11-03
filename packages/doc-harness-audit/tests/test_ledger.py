@@ -65,7 +65,7 @@ def test_fixtures_extract_expected_mentions(name: str, expected_type: str, expec
 
 def test_ledger_fixture_coverage_and_zero_fabrication():
     files = sorted(FIXTURES.glob("*.md"))
-    assert 5 <= len(files) <= 10
+    assert len(files) >= 30
     for path in files:
         ledger = build_ledger(path)
         assert ledger.facts, path.name
@@ -121,3 +121,13 @@ def test_cli_ledger_writes_json_and_markdown(tmp_path):
     assert code == 0
     assert json.loads(out_json.read_text(encoding="utf-8"))["counts"]["percentage"] == 1
     assert "事实账本" in out_md.read_text(encoding="utf-8")
+
+
+def test_thirty_fixtures_cover_five_families():
+    files = sorted(FIXTURES.glob("*.md"))
+    assert len(files) >= 30
+    types = []
+    for path in files:
+        types.extend(fact.type for fact in build_ledger(path).facts)
+    for family in ("number", "date", "unit", "negation", "source"):
+        assert types.count(family) >= 5, family
