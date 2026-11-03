@@ -1,6 +1,18 @@
 """Public API for Doc-Harness Audit."""
 
+from .diff import DiffItem, DiffReport, diff_documents, render_diff_markdown, write_diff
 from .engine import audit, write_report
 from .ledger import build_ledger, render_ledger_markdown, write_ledger
 
-__all__ = ["audit", "build_ledger", "render_ledger_markdown", "write_ledger", "write_report"]
+__all__ = [
+    "DiffItem",
+    "DiffReport",
+    "audit",
+    "build_ledger",
+    "diff_documents",
+    "render_diff_markdown",
+    "render_ledger_markdown",
+    "write_diff",
+    "write_ledger",
+    "write_report",
+]

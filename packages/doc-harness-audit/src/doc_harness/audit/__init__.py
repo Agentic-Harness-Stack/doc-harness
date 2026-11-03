@@ -1,14 +1,30 @@
 """Doc-Harness Audit."""
 
-from .api import audit, build_ledger, render_ledger_markdown, write_ledger, write_report
+from .api import (
+    DiffItem,
+    DiffReport,
+    audit,
+    build_ledger,
+    diff_documents,
+    render_diff_markdown,
+    render_ledger_markdown,
+    write_diff,
+    write_ledger,
+    write_report,
+)
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "DiffItem",
+    "DiffReport",
     "__version__",
     "audit",
     "build_ledger",
+    "diff_documents",
+    "render_diff_markdown",
     "render_ledger_markdown",
+    "write_diff",
     "write_ledger",
     "write_report",
 ]
