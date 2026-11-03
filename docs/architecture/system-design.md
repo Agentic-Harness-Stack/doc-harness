@@ -97,9 +97,28 @@ Primary use cases:
 
 ### 4.1 Functional requirements
 
-- Ingest `.docx`, `.md`, `.txt`, `.html`; PDF is read-only audit/ingest through
-  an adapter. No PPTX or XLSX support (D13).
+- Ingest `.docx`, `.md`, `.txt`, `.html` as writable inputs. PDF is read-only
+  audit/ingest through an adapter and is **not implemented in v0.1**; it is never
+  a rewrite target. No PPTX or XLSX support (D13). See the
+  [format matrix](../reference/formats.md) and the table below.
 - Accept audience/purpose input; detect genre, outline mode, and required elements.
+
+#### 4.1.1 Input format matrix
+
+| Format | Read / audit | Write / apply | v0.1 status |
+|---|---|---|---|
+| `.docx` | yes | yes; rewrite writes a Track Changes copy (v0.2) | Writable |
+| `.md` / `.markdown` | yes | yes, proposal-first | Writable |
+| `.txt` / `.text` | yes | yes, proposal-first | Writable |
+| `.html` / `.htm` | yes | yes, proposal-first | Writable |
+| `.pdf` | read-only audit/ingest only | **no** | **Not implemented**; read-only adapter planned v0.2 |
+| `.pptx`, `.xlsx`, other | no | no | Unsupported; `E_UNSUPPORTED_FORMAT`, exit 2 |
+
+PDF returns `E_FORMAT_READ_ONLY` (exit 2) with an actionable message until the
+read-only adapter lands; unsupported extensions return `E_UNSUPPORTED_FORMAT`
+(exit 2). The whitelist is enforced before extraction and rechecked in the
+vendored extractor. No silent skip and no PPTX/XLSX parser in the core.
+
 - Run deterministic rules for roadmap executability, outline/plan smell, genre
   required elements, and AI-era writing signals.
 - Emit a schema-valid `AuditReport` in JSON and Markdown.
@@ -462,7 +481,8 @@ share one application path (D1); the recommended v0.2.0-beta walking skeleton is
 | Failure | Response |
 |---|---|
 | Parse error | report `not_audited`, include limitation |
-| Unsupported format | actionable error; no silent skip |
+| Unsupported format | `E_UNSUPPORTED_FORMAT` (exit 2); actionable error, no silent skip |
+| PDF input | `E_FORMAT_READ_ONLY` (exit 2); read-only adapter not implemented, no apply path |
 | Budget/timeout | partial report, `degraded=true` |
 | LLM refusal/timeout | fall back to deterministic findings; no P0 from LLM alone |
 | Missing evidence | `needs_human` / `needs_source`; never fabricate |
@@ -697,4 +717,4 @@ are D1–D6 in the decision log.
 
 ---
 
-Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates. v1.2, 2026-11-02, add the decision log, unify CI release mapping, clarify performance evidence and document hashing, and mark the v2 reader as planned. v1.3, 2026-11-03, add D12 proposal-first rewrite assist and D13 document-only scope; no PPTX, PDF read-only, Track Changes apply, and explicit apply/signoff semantics.
+Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates. v1.2, 2026-11-02, add the decision log, unify CI release mapping, clarify performance evidence and document hashing, and mark the v2 reader as planned. v1.3, 2026-11-03, add D12 proposal-first rewrite assist and D13 document-only scope; no PPTX, PDF read-only, Track Changes apply, and explicit apply/signoff semantics. v1.4, 2026-11-03, add the input format matrix and stable `E_UNSUPPORTED_FORMAT` / `E_FORMAT_READ_ONLY` errors; PDF read-only remains unimplemented.

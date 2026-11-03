@@ -18,6 +18,11 @@ import re
 import sys
 from pathlib import Path
 
+# Document-only scope (D13): no PPTX/XLSX parser and no silent fall-through.
+WRITABLE_SUFFIXES = frozenset({".docx", ".md", ".markdown", ".txt", ".text", ".html", ".htm"})
+READ_ONLY_SUFFIXES = frozenset({".pdf"})
+
+
 
 def _clean(s: str) -> str:
     s = s.replace("\u00a0", " ").replace("\u3000", " ")
@@ -243,6 +248,17 @@ def extract_html(text: str) -> list[dict]:
 
 def extract(path: Path) -> tuple[str, list[dict]]:
     suffix = path.suffix.lower()
+    if suffix in READ_ONLY_SUFFIXES:
+        raise RuntimeError(
+            "[E_FORMAT_READ_ONLY] PDF audit/ingest is read-only and not implemented yet "
+            "(planned v0.2); PDF is not a rewrite target. Convert to docx/md/txt/html."
+        )
+    if suffix not in WRITABLE_SUFFIXES:
+        raise RuntimeError(
+            f"[E_UNSUPPORTED_FORMAT] unsupported document format {suffix or '<none>'} for {path}; "
+            "support is limited to docx/md/txt/html (PDF is read-only and not implemented; "
+            "PPTX/XLSX are not supported)."
+        )
     if suffix == ".docx":
         blocks = extract_docx(path)
     elif suffix in {".md", ".markdown"}:
@@ -255,7 +271,7 @@ def extract(path: Path) -> tuple[str, list[dict]]:
         if len(blocks) <= 1:
             blocks = [{"type": "paragraph", "text": _clean(p)} for p in text.splitlines() if _clean(p)]
     else:
-        raise RuntimeError(f"暂不支持 {suffix}，请先转换为 docx/md/txt")
+        raise RuntimeError(f"[E_UNSUPPORTED_FORMAT] unsupported document format {suffix or '<none>'}")
 
     lines: list[str] = []
     for b in blocks:

@@ -17,7 +17,7 @@ Doc-Harness 是面向**中文技术文档**的审计优先工具链：技术方�
 
 v0.1 实现确定性子集：路线图/计划、提纲与体裁必需件、AI 痕迹、可读性/信息架构评分；事实台账、claim graph、LLM 论证审计、改写/保真 diff 属于 v0.2。
 
-文档范围：DOCX / Markdown / TXT / HTML 可写；PDF 只读审计；**不做 PPTX/XLSX**（D13）。
+文档范围（D13）：DOCX / Markdown / TXT / HTML 可写；PDF 仅只读审计，且 v0.1 **尚未实现**（计划 v0.2），CLI 返回 `E_FORMAT_READ_ONLY`（退出码 2）；**不做 PPTX/XLSX**，其他扩展名返回 `E_UNSUPPORTED_FORMAT`（退出码 2），不静默跳过。完整矩阵见 [Input format matrix](../reference/formats.md)。
 
 输出类型化 `AuditReport`；需要改写时输出**提案/redline**。默认不写源文件；L1 安全编辑需显式 `--apply-safe --yes`，L2/L3 需要签核后的 apply（D12）。
 

@@ -11,9 +11,21 @@ from pathlib import Path
 from . import __version__
 from .api import audit, build_ledger, diff_documents, write_diff, write_ledger, write_report
 from .diff import DiffReport, render_diff_markdown
+from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
 
-_DIFF_SUFFIXES = {".md", ".markdown", ".txt", ".text", ".docx", ".html", ".htm"}
+
+def _print_format_error(exc: FormatError) -> int:
+    print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
+    return 2
+
+
+def _check_format(path: Path) -> int | None:
+    try:
+        ensure_supported(path)
+    except FormatError as exc:
+        return _print_format_error(exc)
+    return None
 
 
 def _ensure_utf8_stdio() -> None:
@@ -98,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         if not args.file.exists():
             print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
             return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
         try:
             report = audit(
                 args.file,
@@ -107,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
                 mode=args.mode,
                 ledger=args.ledger,
             )
+        except FormatError as exc:
+            return _print_format_error(exc)
         except Exception as exc:
             print(f"error[E_AUDIT_FAILED]: {exc}", file=sys.stderr)
             return 4
@@ -125,8 +142,13 @@ def main(argv: list[str] | None = None) -> int:
         if not args.file.exists():
             print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
             return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
         try:
             ledger = build_ledger(args.file)
+        except FormatError as exc:
+            return _print_format_error(exc)
         except Exception as exc:
             print(f"error[E_LEDGER_FAILED]: {exc}", file=sys.stderr)
             return 4
@@ -148,11 +170,13 @@ def main(argv: list[str] | None = None) -> int:
             if not path.exists():
                 print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
                 return 2
-            if path.suffix.lower() not in _DIFF_SUFFIXES:
-                print(f"error[E_INPUT_FORMAT]: unsupported file type {path.suffix!r} ({path})", file=sys.stderr)
-                return 2
+            format_code = _check_format(path)
+            if format_code is not None:
+                return format_code
         try:
             diff_report: DiffReport = diff_documents(args.source, args.rewrite)
+        except FormatError as exc:
+            return _print_format_error(exc)
         except Exception as exc:
             print(f"error[E_DIFF_FAILED]: {exc}", file=sys.stderr)
             return 4

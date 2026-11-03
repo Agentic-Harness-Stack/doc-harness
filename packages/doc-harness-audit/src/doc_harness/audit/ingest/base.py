@@ -9,7 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from .._vendor.tech_deai.extract_text import extract as _extract
+from .formats import ensure_supported
 
 
 def extract(path: str | Path) -> tuple[str, list[dict]]:
+    ensure_supported(path)
     return _extract(Path(path))

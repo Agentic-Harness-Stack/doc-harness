@@ -33,13 +33,25 @@ It compares numbers, percentages, dates, units, ranges, negations, modalities,
 conditions, and sources, and checks whether roadmap/plan sections kept their
 owner, dependency, acceptance, and stop/rollback markers.
 
+## Input formats
+
+| Format | Behavior |
+|---|---|
+| `.docx`, `.md`, `.txt`, `.html` | Accepted (writable document formats) |
+| `.pdf` | Rejected with `E_FORMAT_READ_ONLY`; read-only audit is not implemented yet |
+| `.pptx`, `.xlsx`, anything else | Rejected with `E_UNSUPPORTED_FORMAT` |
+
+Format validation runs before extraction for `audit`, `ledger`, and `diff`, and
+the extractor repeats the check. See the [format matrix](formats.md) for the full
+scope, messages, and design constraints.
+
 ## Exit codes
 
 | Code | Meaning |
 |---:|---|
 | 0 | audit: pass / warn; diff: no hard drift |
 | 1 | audit: fail without a required sign-off; diff: hard drift (P0/P1) |
-| 2 | input error |
+| 2 | input error, including `E_INPUT_NOT_FOUND`, `E_UNSUPPORTED_FORMAT`, and `E_FORMAT_READ_ONLY` |
 | 4 | internal error |
 | 5 | audit: fail with a required sign-off, or `needs_human` |
 

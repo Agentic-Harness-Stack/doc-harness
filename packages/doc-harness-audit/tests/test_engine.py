@@ -10,6 +10,7 @@ from doc_harness.audit.cli import _exit_code, main
 from doc_harness.audit.config import AuditConfig
 from doc_harness.audit.engine import _dimension_status, _sha256, _title
 from doc_harness.audit.ingest import extract
+from doc_harness.audit.ingest.formats import ReadOnlyFormatError, UnsupportedFormatError
 from doc_harness.audit.rules import analyze
 from doc_harness.contracts import validate_report
 
@@ -69,10 +70,48 @@ def test_extract_markdown_and_txt(tmp_path: Path):
 
 
 def test_extract_rejects_unsupported_suffix(tmp_path: Path):
+    path = tmp_path / "slides.pptx"
+    path.write_text("x", encoding="utf-8")
+    with pytest.raises(UnsupportedFormatError) as exc_info:
+        extract(path)
+    assert exc_info.value.code == "E_UNSUPPORTED_FORMAT"
+    assert ".pptx" in exc_info.value.message
+    assert "PPTX/XLSX are not supported" in exc_info.value.message
+
+
+def test_extract_rejects_pdf_as_read_only(tmp_path: Path):
     path = tmp_path / "paper.pdf"
     path.write_text("x", encoding="utf-8")
-    with pytest.raises(RuntimeError, match="暂不支持"):
+    with pytest.raises(ReadOnlyFormatError) as exc_info:
         extract(path)
+    assert exc_info.value.code == "E_FORMAT_READ_ONLY"
+    assert "read-only" in exc_info.value.message
+    assert "not implemented" in exc_info.value.message
+
+
+def test_extract_writable_formats_unaffected(tmp_path: Path):
+    md = tmp_path / "doc.md"
+    md.write_text("# 标题\n\n正文。", encoding="utf-8")
+    txt = tmp_path / "doc.txt"
+    txt.write_text("第一段。\n\n第二段。", encoding="utf-8")
+    html = tmp_path / "doc.html"
+    html.write_text("<h1>标题</h1><p>正文。</p>", encoding="utf-8")
+
+    for path, expected in ((md, "正文"), (txt, "第一段"), (html, "正文")):
+        text, blocks = extract(path)
+        assert expected in text
+        assert blocks
+
+    import docx
+
+    document = docx.Document()
+    document.add_heading("标题", level=1)
+    document.add_paragraph("正文。")
+    docx_path = tmp_path / "doc.docx"
+    document.save(str(docx_path))
+    text, blocks = extract(docx_path)
+    assert "正文" in text
+    assert any(b["type"] == "heading" for b in blocks)
 
 
 def test_analyze_returns_stable_shape():
