@@ -60,6 +60,54 @@ def _guess_heading_level(text: str) -> int:
     return 0
 
 
+def _docx_annotations(path: Path) -> list[dict]:
+    """Read comments and tracked insertions/deletions with lxml.
+
+    python-docx does not expose either API. The blocks are appended after the
+    body so they remain visible to downstream scanning; their anchors are
+    approximate because Word does not give text offsets.
+    """
+    import zipfile
+
+    from lxml import etree  # type: ignore
+
+    def local(tag: str) -> str:
+        return tag.rsplit("}", 1)[-1]
+
+    out: list[dict] = []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = set(archive.namelist())
+            if "word/comments.xml" in names:
+                root = etree.fromstring(archive.read("word/comments.xml"))
+                for comment in root.iter():
+                    if local(comment.tag) != "comment":
+                        continue
+                    text = _clean("".join(t.text or "" for t in comment.iter() if local(t.tag) == "t"))
+                    if text:
+                        out.append(
+                            {
+                                "type": "comment",
+                                "text": text,
+                                "author": comment.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}author", ""),
+                            }
+                        )
+            if "word/document.xml" in names:
+                root = etree.fromstring(archive.read("word/document.xml"))
+                for node in root.iter():
+                    kind = local(node.tag)
+                    if kind not in {"ins", "del"}:
+                        continue
+                    text = _clean(
+                        "".join(t.text or "" for t in node.iter() if local(t.tag) in {"t", "delText"})
+                    )
+                    if text:
+                        out.append({"type": "revision", "text": text, "revision": kind})
+    except Exception:
+        return out
+    return out
+
+
 def extract_docx(path: Path) -> list[dict]:
     try:
         import docx  # type: ignore
@@ -107,6 +155,7 @@ def extract_docx(path: Path) -> list[dict]:
                     rows.append(cells)
             if rows:
                 blocks.append({"type": "table", "rows": rows})
+    blocks.extend(_docx_annotations(path))
     return blocks
 
 
