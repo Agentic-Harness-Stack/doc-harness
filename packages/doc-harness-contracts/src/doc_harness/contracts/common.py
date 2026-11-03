@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DimensionId = Literal[
     "fact_fidelity",
@@ -45,7 +45,15 @@ class Span(_Strict):
     quote_hash: str = ""
     section_path: list[str] = Field(default_factory=list)
     table_cell: str | None = None
-    span_quality: Literal["exact", "degraded"] = "exact"
+    span_quality: Literal["exact", "degraded"] = "degraded"
+
+    @model_validator(mode="after")
+    def _check(self) -> Span:
+        if self.end < self.start:
+            raise ValueError("span end must be >= start")
+        if self.span_quality == "exact" and not self.block_id:
+            raise ValueError("exact span requires a block_id")
+        return self
 
 
 class Evidence(_Strict):

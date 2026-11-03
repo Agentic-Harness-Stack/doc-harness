@@ -3,10 +3,13 @@ from __future__ import annotations
 import pytest
 from doc_harness.contracts import (
     AuditReport,
+    Coverage,
     Dimension,
     DocumentInfo,
     EngineInfo,
     Issue,
+    Policy,
+    RunInfo,
     Span,
     Verdict,
 )
@@ -25,6 +28,9 @@ def minimal_report() -> AuditReport:
         l3_proposals=[],
         needs_human=[],
         limitations=[],
+        coverage=Coverage(),
+        policy=Policy(),
+        run=RunInfo(),
     )
 
 

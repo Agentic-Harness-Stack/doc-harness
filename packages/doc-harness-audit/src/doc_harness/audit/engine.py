@@ -93,7 +93,7 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
             end=int(hit.get("end", 0)),
             text=context[:300],
             section=hit.get("section", ""),
-            quote_hash=hashlib.sha256(context.encode("utf-8")).hexdigest()[:16],
+            quote_hash=hashlib.sha256(context[:300].encode("utf-8")).hexdigest()[:16],
             section_path=[hit.get("section", "")] if hit.get("section") else [],
             span_quality="degraded",
         ),
@@ -213,6 +213,8 @@ def audit(
                 confidence=0.6,
                 rule_id="genre_required_element",
                 tags=["genre", "required_element"],
+                fingerprint=hashlib.sha256(f"genre_required_element|{m}".encode()).hexdigest()[:16],
+                status="open",
             )
         )
 
@@ -317,6 +319,7 @@ def audit(
         quadrant = "提纲 / 未成稿"
 
     report_id = str(uuid.uuid4())
+    issue_truncated = len(effective_hits) > 60
     coverage = Coverage(
         items=[
             CoverageItem(dimension="fact_fidelity", status="not_applicable", scope="single-document"),
@@ -326,7 +329,8 @@ def audit(
             CoverageItem(dimension="readability", status="partial", scope="scores only"),
             CoverageItem(dimension="information_architecture", status="partial", scope="scores only"),
         ],
-        scope="deterministic v0.1",
+        truncated=issue_truncated,
+        scope="deterministic v0.1; issue list truncated at 60" if issue_truncated else "deterministic v0.1",
     )
     report = AuditReport(
         report_id=report_id,
@@ -355,7 +359,7 @@ def audit(
         l3_proposals=l3_proposals,
         needs_human=needs_human,
         coverage=coverage,
-        policy=Policy(),
+        policy=Policy(fail_on=["P0"]),
         run=RunInfo(
             run_id=report_id,
             engine_version=EngineInfo().version,

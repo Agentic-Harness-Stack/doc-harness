@@ -40,9 +40,9 @@ class AuditReport(BaseModel):
     needs_human: list[NeedsHuman]
     limitations: list[str]
     artifacts: list[Artifact] = Field(default_factory=list)
-    coverage: Coverage = Field(default_factory=Coverage)
-    policy: Policy = Field(default_factory=Policy)
-    run: RunInfo = Field(default_factory=RunInfo)
+    coverage: Coverage
+    policy: Policy
+    run: RunInfo
 
     @model_validator(mode="after")
     def _invariants(self) -> AuditReport:
@@ -77,7 +77,9 @@ def upcast_v1(data: dict[str, Any]) -> dict[str, Any]:
     Legacy P0 findings receive a degraded span and a human evidence marker so
     the v2 invariant can be checked; callers should treat them as incomplete.
     """
-    out = dict(data)
+    import copy
+
+    out = copy.deepcopy(data)
     out["schema_version"] = SCHEMA_VERSION
     dims = out.get("dimensions", [])
     coverage_items = []
@@ -93,11 +95,36 @@ def upcast_v1(data: dict[str, Any]) -> dict[str, Any]:
             }
         )
     out.setdefault("coverage", {"items": coverage_items, "truncated": False, "scope": "v1 upcast"})
-    out.setdefault("policy", {})
-    out.setdefault("run", {"run_id": out.get("report_id", ""), "deterministic_class": "D0"})
+    engine = out.get("engine", {})
+    deterministic = bool(engine.get("deterministic_only", True))
+    model = str(engine.get("model", ""))
+    out.setdefault(
+        "policy",
+        {
+            "llm_enabled": (not deterministic) or bool(model),
+            "privacy": "local_only",
+        },
+    )
+    out.setdefault(
+        "run",
+        {
+            "run_id": out.get("report_id", ""),
+            "engine_version": engine.get("version", ""),
+            "ruleset_version": engine.get("ruleset_version", ""),
+            "model": model,
+            "deterministic_class": "D0" if deterministic and not model else "D2",
+            "degraded": not deterministic or bool(model),
+        },
+    )
     for issue in out.get("issues", []):
         issue.setdefault("fingerprint", _fingerprint(issue))
         issue.setdefault("status", "open")
+        if issue.get("span"):
+            issue["span"]["span_quality"] = "degraded"
+            issue["span"].setdefault(
+                "quote_hash",
+                hashlib.sha256(str(issue["span"].get("text", "")).encode("utf-8")).hexdigest()[:16],
+            )
         if issue.get("severity") == "P0" and not issue.get("span"):
             issue["span"] = Span(
                 start=0,

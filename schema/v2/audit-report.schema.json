@@ -794,7 +794,7 @@
           "title": "Table Cell"
         },
         "span_quality": {
-          "default": "exact",
+          "default": "degraded",
           "enum": [
             "exact",
             "degraded"
@@ -958,7 +958,10 @@
     "issues",
     "l3_proposals",
     "needs_human",
-    "limitations"
+    "limitations",
+    "coverage",
+    "policy",
+    "run"
   ],
   "title": "AuditReport",
   "type": "object",

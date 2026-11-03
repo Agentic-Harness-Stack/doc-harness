@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0.0",
-  "report_id": "21e0b394-eded-4888-8a69-7f4852591302",
-  "created_at": "2026-11-03T02:22:06.918793+00:00",
+  "report_id": "020e3c58-7df8-4323-8dde-0dcf70c49cb8",
+  "created_at": "2026-11-03T02:35:42.718387+00:00",
   "document": {
     "path": "examples/quickstart/sample.md",
     "genre": "proposal",
@@ -136,7 +136,7 @@
         "genre",
         "required_element"
       ],
-      "fingerprint": "",
+      "fingerprint": "103a764241f4becb",
       "status": "open",
       "first_seen": "",
       "last_seen": ""
@@ -225,8 +225,7 @@
   "policy": {
     "version": "1.0",
     "fail_on": [
-      "P0",
-      "P1"
+      "P0"
     ],
     "require_evidence_for": [
       "P0"
@@ -236,7 +235,7 @@
     "privacy": "local_only"
   },
   "run": {
-    "run_id": "21e0b394-eded-4888-8a69-7f4852591302",
+    "run_id": "020e3c58-7df8-4323-8dde-0dcf70c49cb8",
     "engine_version": "0.1.0",
     "ruleset_version": "tech-deai-v2.1",
     "profile_version": "",
