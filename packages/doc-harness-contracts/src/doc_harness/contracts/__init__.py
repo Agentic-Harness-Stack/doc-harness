@@ -2,18 +2,22 @@
 
 from .common import (
     Artifact,
+    Coverage,
+    CoverageItem,
     Dimension,
     DocumentInfo,
     EngineInfo,
     Evidence,
     NeedsHuman,
+    Policy,
+    RunInfo,
     Span,
     Verdict,
 )
 from .errors import DocHarnessError
 from .issue import Issue
 from .l3 import L3Proposal
-from .report import AuditReport, validate_report
+from .report import AuditReport, load_report, upcast_v1, validate_report
 from .version import CONTRACTS_VERSION, SCHEMA_VERSION
 
 __all__ = [
@@ -21,6 +25,8 @@ __all__ = [
     "SCHEMA_VERSION",
     "Artifact",
     "AuditReport",
+    "Coverage",
+    "CoverageItem",
     "Dimension",
     "DocHarnessError",
     "DocumentInfo",
@@ -29,7 +35,11 @@ __all__ = [
     "Issue",
     "L3Proposal",
     "NeedsHuman",
+    "Policy",
+    "RunInfo",
     "Span",
     "Verdict",
+    "load_report",
+    "upcast_v1",
     "validate_report",
 ]

@@ -3,10 +3,13 @@ from __future__ import annotations
 import pytest
 from doc_harness.contracts import (
     AuditReport,
+    Coverage,
     Dimension,
     DocumentInfo,
     EngineInfo,
     Issue,
+    Policy,
+    RunInfo,
     Span,
     Verdict,
 )
@@ -25,13 +28,16 @@ def minimal_report() -> AuditReport:
         l3_proposals=[],
         needs_human=[],
         limitations=[],
+        coverage=Coverage(),
+        policy=Policy(),
+        run=RunInfo(),
     )
 
 
 def test_roundtrip():
     report = minimal_report()
     data = report.to_dict()
-    assert data["schema_version"] == "1.0.0"
+    assert data["schema_version"] == "2.0.0"
     assert AuditReport.from_dict(data).report_id == "r1"
 
 

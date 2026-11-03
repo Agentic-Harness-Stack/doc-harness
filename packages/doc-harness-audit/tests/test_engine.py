@@ -138,3 +138,27 @@ def test_roadmap_l3_uses_real_section():
     report = audit(FIXTURES / "roadmap-other.md", genre="proposal")
     assert report["l3_proposals"]
     assert report["l3_proposals"][0]["section"] == "交付路径"
+
+
+def _stable(report: dict) -> dict:
+    import copy
+
+    r = copy.deepcopy(report)
+    r.pop("report_id", None)
+    r.pop("created_at", None)
+    r.get("run", {}).pop("run_id", None)
+    return r
+
+
+def test_report_is_deterministic_except_ids():
+    a = audit(SAMPLE, genre="proposal")
+    b = audit(SAMPLE, genre="proposal")
+    assert _stable(a) == _stable(b)
+
+
+def test_engine_coverage_policy_and_truncation(tmp_path):
+    path = tmp_path / "many.md"
+    path.write_text("# 文档\n\n" + "\n\n".join("赋能业务。" for _ in range(80)), encoding="utf-8")
+    report = audit(path, genre="proposal")
+    assert report["coverage"]["truncated"] is True
+    assert report["policy"]["fail_on"] == ["P0"]

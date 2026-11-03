@@ -17,6 +17,8 @@ from typing import Any, cast
 
 from doc_harness.contracts import (
     AuditReport,
+    Coverage,
+    CoverageItem,
     Dimension,
     DocumentInfo,
     EngineInfo,
@@ -24,6 +26,8 @@ from doc_harness.contracts import (
     Issue,
     L3Proposal,
     NeedsHuman,
+    Policy,
+    RunInfo,
     Span,
     Verdict,
     validate_report,
@@ -89,10 +93,15 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
             end=int(hit.get("end", 0)),
             text=context[:300],
             section=hit.get("section", ""),
+            quote_hash=hashlib.sha256(context[:300].encode("utf-8")).hexdigest()[:16],
+            section_path=[hit.get("section", "")] if hit.get("section") else [],
+            span_quality="degraded",
         ),
         evidence=[Evidence(type="rule", ref=hit.get("pattern", ""), text=context[:300])],
         rule_id=hit.get("pattern", ""),
         tags=[hit.get("category", ""), layer],
+        fingerprint=hashlib.sha256(f"{hit.get('pattern', '')}|{name}|{context}".encode()).hexdigest()[:16],
+        status="open",
     )
 
 
@@ -167,6 +176,18 @@ def audit(
                 confidence=0.9,
                 rule_id="outline_mode",
                 tags=["outline", "genre"],
+                span=Span(
+                    start=0,
+                    end=min(120, len(text)),
+                    text=text[:120],
+                    section="outline",
+                    quote_hash=hashlib.sha256(text[:120].encode("utf-8")).hexdigest()[:16],
+                    section_path=["outline"],
+                    span_quality="degraded",
+                ),
+                evidence=[Evidence(type="human", ref="outline_mode", text="outline or working draft")],
+                fingerprint=hashlib.sha256(b"outline_mode|outline").hexdigest()[:16],
+                status="open",
             )
         )
         needs_human.append(
@@ -192,6 +213,8 @@ def audit(
                 confidence=0.6,
                 rule_id="genre_required_element",
                 tags=["genre", "required_element"],
+                fingerprint=hashlib.sha256(f"genre_required_element|{m}".encode()).hexdigest()[:16],
+                status="open",
             )
         )
 
@@ -295,8 +318,22 @@ def audit(
     if outline_mode:
         quadrant = "提纲 / 未成稿"
 
+    report_id = str(uuid.uuid4())
+    issue_truncated = len(effective_hits) > 60
+    coverage = Coverage(
+        items=[
+            CoverageItem(dimension="fact_fidelity", status="not_applicable", scope="single-document"),
+            CoverageItem(dimension="argument", status="partial", scope="roadmap/outline only"),
+            CoverageItem(dimension="genre", status="partial", scope="required elements"),
+            CoverageItem(dimension="ai_tells", status="audited", scope="deterministic scan"),
+            CoverageItem(dimension="readability", status="partial", scope="scores only"),
+            CoverageItem(dimension="information_architecture", status="partial", scope="scores only"),
+        ],
+        truncated=issue_truncated,
+        scope="deterministic v0.1; issue list truncated at 60" if issue_truncated else "deterministic v0.1",
+    )
     report = AuditReport(
-        report_id=str(uuid.uuid4()),
+        report_id=report_id,
         created_at=datetime.now(UTC).isoformat(),
         document=DocumentInfo(
             path=str(path),
@@ -321,6 +358,15 @@ def audit(
         issues=issues,
         l3_proposals=l3_proposals,
         needs_human=needs_human,
+        coverage=coverage,
+        policy=Policy(fail_on=["P0"]),
+        run=RunInfo(
+            run_id=report_id,
+            engine_version=EngineInfo().version,
+            ruleset_version=EngineInfo().ruleset_version,
+            input_sha256=_sha256(text),
+            deterministic_class="D0",
+        ),
         limitations=[
             *scan.get("caveats", []),
             "Sprint 0 只做确定性扫描；claim-evidence、steelman、读者任务尚未接入 LLM judge。",
