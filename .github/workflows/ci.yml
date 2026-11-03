@@ -137,6 +137,7 @@ jobs:
           "$PY" -m doc_harness.audit.cli --version
           "$DH" --version
           "$PY" scripts/check_cli_smoke.py
+          "$PY" scripts/check_cli_smoke.py --exe "$DH"
 
   gate:
     name: CI gate

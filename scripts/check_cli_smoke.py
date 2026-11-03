@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -12,12 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--exe", default=None, help="optional console executable; default uses python -m")
+    args = ap.parse_args()
+    command = [args.exe] if args.exe else [sys.executable, "-m", "doc_harness.audit.cli"]
     env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
     proc = subprocess.run(
         [
-            sys.executable,
-            "-m",
-            "doc_harness.audit.cli",
+            *command,
             "audit",
             str(ROOT / "examples/quickstart/sample.md"),
             "--genre",

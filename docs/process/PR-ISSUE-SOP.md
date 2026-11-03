@@ -125,7 +125,8 @@ fi
 "$PY" -m pip install dist/*.whl
 "$PY" -m doc_harness.audit.cli --version
 "$DH" --version
-"$DH" audit examples/quickstart/sample.md --genre proposal || [ $? -eq 1 ]
+"$PY" scripts/check_cli_smoke.py
+"$PY" scripts/check_cli_smoke.py --exe "$DH"
 ```
 
 Always run the clean-wheel smoke and `benchmark/run.py`; CI runs them on every
