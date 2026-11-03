@@ -1,6 +1,7 @@
 # Benchmark methodology (planned)
 
-Status: design only. v0.1 has a synthetic smoke suite, not a quality benchmark.
+Status: design + 6-case public pilot. v0.1 has a synthetic smoke suite, not a
+quality benchmark. Case design and pilot baseline: [case-design.md](case-design.md).
 Measurement model: decision D5, tracked in #23.
 
 ## Data

@@ -1,12 +1,16 @@
 {
   "benchmark_version": "0.1.0",
-  "description": "Public synthetic smoke suite for Doc-Harness v0.1. No private documents.",
+  "suite": "pilot-6",
+  "description": "Public synthetic smoke suite and v0.1 pilot cases for Doc-Harness. No private documents.",
+  "license": "CC-BY-4.0",
   "cases": [
     {
       "doc_id": "PUB-001",
       "path": "examples/quickstart/sample.md",
       "split": "public",
+      "case_type": "standard",
       "genre": "proposal",
+      "length_chars": 382,
       "audience": [
         "技术负责人",
         "架构评审"
@@ -17,23 +21,334 @@
         "genre",
         "ai_tells"
       ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-10-01",
+        "notes": "Quickstart sample; no customer or private material."
+      },
+      "license": "CC-BY-4.0",
       "known_findings": [
         {
           "id": "KF-PUB-001",
           "dimension": "argument",
           "severity": "P0",
           "layer": "L3",
+          "rule_family": "argument.roadmap",
           "title": "投入路线缺 owner/依赖/停止条件",
-          "expected_action": "L3 proposal: gate/owner/dependency/criteria/stop"
+          "span": {
+            "section": "投入路线"
+          },
+          "expected_action": "L3 proposal: add gate/owner/dependency/criteria/stop"
         },
         {
           "id": "KF-PUB-002",
           "dimension": "genre",
           "severity": "P1",
           "layer": "D",
-          "title": "缺少风险/应对"
+          "rule_family": "genre.required_element",
+          "title": "缺少风险/应对",
+          "span": null,
+          "expected_action": "补齐风险、应对与限制条件"
         }
-      ]
+      ],
+      "length_class": "pilot_short"
+    },
+    {
+      "doc_id": "PUB-002",
+      "path": "benchmark/public/cases/proposal-knowledge-base.md",
+      "split": "public",
+      "case_type": "standard",
+      "genre": "proposal",
+      "length_chars": 654,
+      "audience": [
+        "技术负责人",
+        "平台团队"
+      ],
+      "purpose": "decide",
+      "focus": [
+        "genre",
+        "ai_tells"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-11-03",
+        "notes": "Synthetic proposal for the pilot; no customer or private material."
+      },
+      "license": "CC-BY-4.0",
+      "known_findings": [
+        {
+          "id": "KF-PUB-002-G1",
+          "dimension": "genre",
+          "severity": "P1",
+          "layer": "D",
+          "rule_family": "genre.required_element",
+          "rule_id": "genre_required_element",
+          "title": "方案缺少风险/应对",
+          "span": null,
+          "expected_action": "补充风险、代价和应对措施，或明确说明不适用"
+        },
+        {
+          "id": "KF-PUB-002-A1",
+          "dimension": "ai_tells",
+          "severity": "P2",
+          "layer": "L1",
+          "rule_family": "ai_tells.lexical",
+          "title": "空泛价值词“赋能”",
+          "span": {
+            "quote": "赋能"
+          },
+          "expected_action": "改写成可验证的具体收益或删除"
+        }
+      ],
+      "pilot": true,
+      "length_class": "pilot_short"
+    },
+    {
+      "doc_id": "PUB-003",
+      "path": "benchmark/public/cases/architecture-config-center.md",
+      "split": "public",
+      "case_type": "adversarial",
+      "genre": "architecture",
+      "length_chars": 694,
+      "audience": [
+        "架构评审",
+        "SRE"
+      ],
+      "purpose": "inform",
+      "focus": [
+        "argument",
+        "genre",
+        "ai_tells"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-11-03",
+        "notes": "Synthetic architecture note with a deliberately non-executable roadmap."
+      },
+      "license": "CC-BY-4.0",
+      "known_findings": [
+        {
+          "id": "KF-PUB-003-A1",
+          "dimension": "argument",
+          "severity": "P0",
+          "layer": "L3",
+          "rule_family": "argument.roadmap",
+          "rule_id": "roadmap_template",
+          "title": "实施计划缺负责人/依赖/通过标准/基线",
+          "span": {
+            "section": "实施计划"
+          },
+          "expected_action": "L3 proposal: rewrite as gated roadmap with owner/dependency/criteria/baseline"
+        },
+        {
+          "id": "KF-PUB-003-G1",
+          "dimension": "genre",
+          "severity": "P1",
+          "layer": "D",
+          "rule_family": "genre.required_element",
+          "rule_id": "genre_required_element",
+          "title": "架构说明缺少容量/容灾",
+          "span": null,
+          "expected_action": "补充容量、性能或容灾边界"
+        },
+        {
+          "id": "KF-PUB-003-A2",
+          "dimension": "ai_tells",
+          "severity": "P2",
+          "layer": "L1",
+          "rule_family": "ai_tells.lexical",
+          "title": "空泛价值词“助力”",
+          "span": {
+            "quote": "助力"
+          },
+          "expected_action": "改写成可验证的具体收益或删除"
+        }
+      ],
+      "pilot": true,
+      "length_class": "pilot_short"
+    },
+    {
+      "doc_id": "PUB-004",
+      "path": "benchmark/public/cases/report-platform-stability.md",
+      "split": "public",
+      "case_type": "standard",
+      "genre": "report",
+      "length_chars": 477,
+      "audience": [
+        "研发管理层",
+        "平台团队"
+      ],
+      "purpose": "review",
+      "focus": [
+        "genre",
+        "ai_tells"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-11-03",
+        "notes": "Synthetic quarterly report; numbers are illustrative and not real metrics."
+      },
+      "license": "CC-BY-4.0",
+      "known_findings": [
+        {
+          "id": "KF-PUB-004-G1",
+          "dimension": "genre",
+          "severity": "P1",
+          "layer": "D",
+          "rule_family": "genre.required_element",
+          "rule_id": "genre_required_element",
+          "title": "报告缺少下一步安排",
+          "span": null,
+          "expected_action": "补充下一步、计划或行动项"
+        },
+        {
+          "id": "KF-PUB-004-A1",
+          "dimension": "ai_tells",
+          "severity": "P2",
+          "layer": "L1",
+          "rule_family": "ai_tells.lexical",
+          "title": "空泛价值词“打造”",
+          "span": {
+            "quote": "打造"
+          },
+          "expected_action": "改写成具体结果或删除"
+        }
+      ],
+      "pilot": true,
+      "length_class": "pilot_short"
+    },
+    {
+      "doc_id": "PUB-005",
+      "path": "benchmark/public/cases/whitepaper-edge-inference.md",
+      "split": "public",
+      "case_type": "standard",
+      "genre": "whitepaper",
+      "length_chars": 580,
+      "audience": [
+        "技术决策者",
+        "制造业客户"
+      ],
+      "purpose": "inform",
+      "focus": [
+        "genre",
+        "ai_tells"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-11-03",
+        "notes": "Synthetic whitepaper excerpt; no customer data or deployment details."
+      },
+      "license": "CC-BY-4.0",
+      "known_findings": [
+        {
+          "id": "KF-PUB-005-G1",
+          "dimension": "genre",
+          "severity": "P1",
+          "layer": "D",
+          "rule_family": "genre.required_element",
+          "rule_id": "genre_required_element",
+          "title": "白皮书缺少结论",
+          "span": null,
+          "expected_action": "补充结论、总结、判断或展望"
+        },
+        {
+          "id": "KF-PUB-005-A1",
+          "dimension": "ai_tells",
+          "severity": "P2",
+          "layer": "L1",
+          "rule_family": "ai_tells.lexical",
+          "title": "空泛价值词“抓手”",
+          "span": {
+            "quote": "抓手"
+          },
+          "expected_action": "改写成具体动作或删除"
+        }
+      ],
+      "pilot": true,
+      "length_class": "pilot_short"
+    },
+    {
+      "doc_id": "PUB-006",
+      "path": "benchmark/public/cases/weekly-platform-12.md",
+      "split": "public",
+      "case_type": "clean_control",
+      "genre": "weekly",
+      "length_chars": 576,
+      "audience": [
+        "平台团队",
+        "直属主管"
+      ],
+      "purpose": "record",
+      "focus": [
+        "false_positives",
+        "genre"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-11-03",
+        "notes": "Synthetic weekly clean control; no known P0/P1 finding. Style P2 diagnostics may still appear."
+      },
+      "license": "CC-BY-4.0",
+      "known_findings": [],
+      "pilot": true,
+      "length_class": "pilot_short"
+    },
+    {
+      "doc_id": "PUB-007",
+      "path": "benchmark/public/cases/minutes-data-platform-review.md",
+      "split": "public",
+      "case_type": "standard",
+      "genre": "minutes",
+      "length_chars": 530,
+      "audience": [
+        "项目组",
+        "平台团队"
+      ],
+      "purpose": "record",
+      "focus": [
+        "genre",
+        "ai_tells"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "author": "doc-harness maintainers",
+        "created": "2026-11-03",
+        "notes": "Synthetic meeting minutes; attendees are roles, not real people."
+      },
+      "license": "CC-BY-4.0",
+      "known_findings": [
+        {
+          "id": "KF-PUB-007-G1",
+          "dimension": "genre",
+          "severity": "P1",
+          "layer": "D",
+          "rule_family": "genre.required_element",
+          "rule_id": "genre_required_element",
+          "title": "纪要缺少待办/行动项",
+          "span": null,
+          "expected_action": "补充待办、负责人和截止时间"
+        },
+        {
+          "id": "KF-PUB-007-A1",
+          "dimension": "ai_tells",
+          "severity": "P2",
+          "layer": "L1",
+          "rule_family": "ai_tells.lexical",
+          "title": "空泛拔高“里程碑”",
+          "span": {
+            "quote": "里程碑"
+          },
+          "expected_action": "删除拔高表述，保留可核实的会议结论"
+        }
+      ],
+      "pilot": true,
+      "length_class": "pilot_short"
     }
   ]
 }
