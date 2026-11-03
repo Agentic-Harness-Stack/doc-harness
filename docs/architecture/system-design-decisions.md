@@ -345,7 +345,7 @@ report is labeled read-only; tests cover the error path.
 | L4 / L3 / L2 / L1 | Cognitive / structural / syntactic / lexical layers |
 | L1 / L2 / L3 edit | Expression edit / structural rewrite / substantive rewrite |
 | Rewrite assist | Proposal-first redline/patch; no source write by default (D12) |
-| Apply | Separate, explicitly authorized action that writes a copy or patch; L2/L3 require signoff |
+| Apply | Separate, explicitly authorized action. L1 may write in place after backup; L2/L3 require sign-off and write a copy/patch. |
 | Track Changes | DOCX review markup; original file remains unchanged |
 | Document-only scope | DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13) |
 | D1–D13 | Design decisions in this log, accepted for planning |
