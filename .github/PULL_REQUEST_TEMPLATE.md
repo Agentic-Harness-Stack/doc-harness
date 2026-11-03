@@ -20,9 +20,10 @@ Reviewer: follow [docs/process/REVIEW.md](docs/process/REVIEW.md).
 
 - [ ] One issue / one concern; <=400 changed lines (or `size:justified`)
 - [ ] Commits have `Signed-off-by` (DCO)
-- [ ] `make check` passes locally
+- [ ] `make check-ci` passes locally
 - [ ] Rule PR: fixture + expected span/severity + FP negative + benchmark delta or no-public-case-change baseline
 - [ ] Review checklist completed by a reviewer other than the author
+- [ ] Governance change: 7-day comment period + sign-off record
 
 ## Privacy
 

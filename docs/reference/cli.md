@@ -20,10 +20,10 @@ doc-harness audit <file> [options]
 ## Exit codes
 
 - `0`: pass / warn
-- `1`: fail (P0 or failed dimension)
+- `1`: fail (P0 or failed dimension) without a required sign-off
 - `2`: input error
 - `4`: internal error
-- `5`: blocking human sign-off
+- `5`: fail with a required sign-off, or `needs_human`
 
 ## Planned (v0.2)
 

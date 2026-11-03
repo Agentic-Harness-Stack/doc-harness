@@ -660,7 +660,7 @@ def parse_document(path: Path, paragraph_mode: str = "auto") -> tuple[str, list[
             ]
         return text, blocks
 
-    raw = path.read_text(encoding="utf-8", errors="ignore")
+    raw = path.read_text(encoding="utf-8-sig", errors="ignore")
     blocks: list[dict] = []
     if paragraph_mode == "line":
         chunks = [c.strip() for c in raw.splitlines() if c.strip()]
@@ -956,7 +956,7 @@ def build_scan_text(blocks: list[dict]) -> tuple[str, list[tuple[int, int, str]]
     return "".join(parts), spans
 
 
-ROADMAP_TITLE_RE = re.compile(r"(?:投入路线|实施路线|落地路径|路线图|roadmap|实施计划|推进计划|行动计划|时间表|重点举措|工作举措|保障措施|实施路径|行动方案|推进方案|重点任务)", re.I)
+ROADMAP_TITLE_RE = re.compile(r"(?:投入路线|实施路线|落地路径|路线图|roadmap|实施计划|推进计划|行动计划|时间表|重点举措|工作举措|保障措施|实施路径|行动方案|推进方案|重点任务|交付路径|交付计划)", re.I)
 TIME_BUCKET_RE = re.compile(r"(?:\d+\s*[-–—~至]\s*\d+\s*(?:个月|年)|短期|中期|长期|立即启动|规模化|前沿)")
 MAGIC_RATIO_RE = re.compile(r"\d+\s*%\s*[/／]\s*\d+\s*%\s*[/／]\s*\d+\s*%|\b\d{1,2}\s*/\s*\d{1,2}\s*/\s*\d{1,2}\b")
 SYMMETRY_RE = re.compile(r"[一二三四五六七八九十两]\s*(?:条|个|套|项|类|批)")
@@ -1015,6 +1015,7 @@ def find_roadmap_template(text: str) -> list[dict]:
             "start": start,
             "end": end,
             "block_type": "section",
+            "section": title.strip(),
             "advice": "路线图不是日历+清单+比例。补负责人、前置依赖、基线/资源口径、通过标准、停止条件；否则只是正确但不可执行的建议。",
         })
     return hits

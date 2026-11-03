@@ -12,6 +12,10 @@ def run(*args: str) -> str:
     return subprocess.run(args, capture_output=True, text=True, check=True).stdout
 
 
+def has_signoff(body: str) -> bool:
+    return "Signed-off-by:" in body
+
+
 def main() -> int:
     base = os.environ.get("BASE_REF", "origin/main")
     try:
@@ -22,7 +26,7 @@ def main() -> int:
     missing = []
     for sha in commits:
         body = run("git", "log", "-1", "--format=%B", sha)
-        if "Signed-off-by:" not in body:
+        if not has_signoff(body):
             missing.append(sha[:12])
     if missing:
         print("missing DCO sign-off:")

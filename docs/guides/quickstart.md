@@ -37,10 +37,10 @@ uv run doc-harness audit examples/quickstart/sample.md \
 | Code | Meaning |
 |---:|---|
 | 0 | pass / warn |
-| 1 | fail |
+| 1 | fail (no required sign-off) |
 | 2 | input error |
 | 4 | internal error |
-| 5 | blocking human sign-off |
+| 5 | fail + required sign-off, or needs_human |
 
 ## Limitations
 

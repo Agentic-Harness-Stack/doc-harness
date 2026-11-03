@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+
+
+def load(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_pr_size_bootstrap_is_restricted_to_13():
+    mod = load("check_pr_size")
+    assert mod.bootstrap_exception_allowed({"size:bootstrap"}, "13")
+    assert not mod.bootstrap_exception_allowed({"size:bootstrap"}, "99")
+    assert not mod.bootstrap_exception_allowed({"size:justified"}, "13")
+
+
+def test_pr_title_validation():
+    mod = load("check_pr_title")
+    assert mod.validate_title("docs(process): add review checklist")
+    assert mod.validate_title("fix(cli)!: change exit code")
+    assert not mod.validate_title("random title")
+    assert not mod.validate_title("docs: " + "x" * 80)
+
+
+def test_dco_signoff_detection():
+    mod = load("check_dco")
+    assert mod.has_signoff("Subject\n\nSigned-off-by: A <a@example.com>")
+    assert not mod.has_signoff("Subject\n\nbody")
+
+
+def test_privacy_scan_text():
+    mod = load("check_privacy")
+    assert mod.scan_text("token sk-" + "a" * 24)
+    assert mod.scan_text("path " + "/" + "home/alice/project")
+    assert not mod.scan_text("ordinary text with /api/v1/users")

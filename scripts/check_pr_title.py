@@ -13,12 +13,16 @@ TITLE_RE = re.compile(
 )
 
 
+def validate_title(title: str) -> bool:
+    return bool(TITLE_RE.match(title.strip()))
+
+
 def main() -> int:
     title = os.environ.get("PR_TITLE", "").strip()
     if not title:
         print("PR_TITLE not set; skipping")
         return 0
-    if not TITLE_RE.match(title):
+    if not validate_title(title):
         print(f"invalid PR title: {title!r}")
         print("expected: <type>(<scope>): <subject> (subject <=72 chars)")
         return 1
