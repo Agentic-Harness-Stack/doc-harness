@@ -37,6 +37,7 @@ from doc_harness.contracts.common import DimensionId, DimensionStatus, Layer, Pu
 from .ingest import extract
 from .ledger import build_ledger, evaluate_ledger_rules
 from .rules import analyze
+from .rules.registry import load_registry
 
 SEVERITY_TO_STATUS = {"P0": "fail", "P1": "warn", "P2": "warn", "info": "pass"}
 
@@ -79,6 +80,10 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
     context = hit.get("context", "")
     why = hit.get("reason") or f"{name}：{context}"
     fix = hit.get("advice") or "回到上下文，判断是否承载真实信息；不承载就删除或改写。"
+    resolution = load_registry().resolve_hit(hit)
+    tags = [hit.get("category", ""), layer]
+    if not resolution.registered:
+        tags.append("unregistered")
     return Issue(
         id=f"ISS-{index:03d}",
         dimension=dimension,
@@ -98,10 +103,10 @@ def _hit_to_issue(hit: dict, index: int) -> Issue:
             section_path=[hit.get("section", "")] if hit.get("section") else [],
             span_quality="degraded",
         ),
-        evidence=[Evidence(type="rule", ref=hit.get("pattern", ""), text=context[:300])],
-        rule_id=hit.get("pattern", ""),
-        tags=[hit.get("category", ""), layer],
-        fingerprint=hashlib.sha256(f"{hit.get('pattern', '')}|{name}|{context}".encode()).hexdigest()[:16],
+        evidence=[Evidence(type="rule", ref=resolution.rule_id, text=context[:300])],
+        rule_id=resolution.rule_id,
+        tags=tags,
+        fingerprint=hashlib.sha256(f"{resolution.rule_id}|{name}|{context}".encode()).hexdigest()[:16],
         status="open",
     )
 
@@ -169,6 +174,10 @@ def audit(
             break
 
     if outline_mode:
+        outline_rule = load_registry().resolve("outline_mode")
+        outline_tags = ["outline", "genre"]
+        if not outline_rule.registered:
+            outline_tags.append("unregistered")
         issues.append(
             Issue(
                 id=f"ISS-{len(issues) + 1:03d}",
@@ -180,8 +189,8 @@ def audit(
                 fix="先做成稿度诊断和待补事实清单，再按分节扩写；不要按成稿做语言层去味。",
                 needs_human=True,
                 confidence=0.9,
-                rule_id="outline_mode",
-                tags=["outline", "genre"],
+                rule_id=outline_rule.rule_id,
+                tags=outline_tags,
                 span=Span(
                     start=0,
                     end=min(120, len(text)),
@@ -191,8 +200,8 @@ def audit(
                     section_path=["outline"],
                     span_quality="degraded",
                 ),
-                evidence=[Evidence(type="human", ref="outline_mode", text="outline or working draft")],
-                fingerprint=hashlib.sha256(b"outline_mode|outline").hexdigest()[:16],
+                evidence=[Evidence(type="human", ref=outline_rule.rule_id, text="outline or working draft")],
+                fingerprint=hashlib.sha256(f"{outline_rule.rule_id}|outline".encode()).hexdigest()[:16],
                 status="open",
             )
         )
@@ -206,6 +215,10 @@ def audit(
         )
 
     for m in missing:
+        genre_rule = load_registry().resolve("genre_required_element")
+        genre_tags = ["genre", "required_element"]
+        if not genre_rule.registered:
+            genre_tags.append("unregistered")
         issues.append(
             Issue(
                 id=f"ISS-{len(issues) + 1:03d}",
@@ -217,9 +230,9 @@ def audit(
                 fix="按体裁契约补齐；如果是分节稿，确认该必需件是否由其他章节承担。",
                 needs_human=False,
                 confidence=0.6,
-                rule_id="genre_required_element",
-                tags=["genre", "required_element"],
-                fingerprint=hashlib.sha256(f"genre_required_element|{m}".encode()).hexdigest()[:16],
+                rule_id=genre_rule.rule_id,
+                tags=genre_tags,
+                fingerprint=hashlib.sha256(f"{genre_rule.rule_id}|{m}".encode()).hexdigest()[:16],
                 status="open",
             )
         )
@@ -239,6 +252,9 @@ def audit(
     if fact_ledger is not None:
         for hit in evaluate_ledger_rules(fact_ledger, text=text):
             refs = [str(item) for item in hit.get("evidence") or [hit.get("fact_id", "")]]
+            ledger_tags = ["ledger", "fact_fidelity"]
+            if not hit.get("rule_registered", True):
+                ledger_tags.append("unregistered")
             issues.append(
                 Issue(
                     id=f"ISS-{len(issues) + 1:03d}",
@@ -253,7 +269,7 @@ def audit(
                     span=hit["span"],
                     evidence=[Evidence(type="rule", ref=str(hit["rule_id"]), text=ref) for ref in refs],
                     rule_id=str(hit["rule_id"]),
-                    tags=["ledger", "fact_fidelity"],
+                    tags=ledger_tags,
                     fingerprint=hashlib.sha256(f"{hit['rule_id']}|{hit.get('fact_id', '')}".encode()).hexdigest()[:16],
                     status="open",
                 )

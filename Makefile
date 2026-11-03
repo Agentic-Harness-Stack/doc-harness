@@ -1,4 +1,4 @@
-.PHONY: setup lint format type imports test privacy check check-ci demo bench build clean
+.PHONY: setup lint format type imports test privacy check-rules check check-ci demo bench build clean
 
 setup:
 	uv sync --all-packages
@@ -21,7 +21,10 @@ test:
 privacy:
 	python3 scripts/check_privacy.py
 
-check: lint type imports test privacy
+check-rules:
+	uv run python scripts/check_rules.py
+
+check: lint type imports test privacy check-rules
 
 check-ci: check
 	uv run ruff format --check .

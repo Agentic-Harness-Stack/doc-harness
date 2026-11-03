@@ -16,6 +16,8 @@ from typing import Any
 from doc_harness.contracts import Fact, FactLedger, Span
 from doc_harness.contracts.common import Severity
 
+from ..rules.registry import load_registry
+
 _CLAUSE_BREAKS = "。；\n!?！？，,、:："
 _SENTENCE_BREAKS = "。；\n!?！？"
 _VAGUE_WORDS = (
@@ -92,8 +94,10 @@ def _finding(
     # P1 must have a usable span; degrade instead of emitting an unanchored P1.
     if severity == "P1" and not (chosen_span.text.strip() and chosen_span.end > chosen_span.start):
         severity = "P2"
+    resolution = load_registry().resolve(rule_id)
     return {
-        "rule_id": rule_id,
+        "rule_id": resolution.rule_id,
+        "rule_registered": resolution.registered,
         "severity": severity,
         "fact_id": fact.fact_id,
         "span": chosen_span,

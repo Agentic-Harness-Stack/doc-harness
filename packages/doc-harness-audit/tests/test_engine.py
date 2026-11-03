@@ -41,7 +41,7 @@ def test_outline_fixture_requires_human():
 
 def test_clean_proposal_has_no_roadmap_l3():
     report = audit(FIXTURES / "clean-proposal.md", genre="proposal")
-    assert not any(i["rule_id"] == "roadmap_template" for i in report["issues"])
+    assert not any(i["rule_id"] == "DH-ARG-ROAD-001" for i in report["issues"])
     assert report["l3_proposals"] == []
 
 

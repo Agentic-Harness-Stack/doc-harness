@@ -102,6 +102,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
       - run: uv run lint-imports
+      - name: Rule registry
+        run: uv run python scripts/check_rules.py
       - name: Gate tests
         run: uv run pytest tests -q
       - name: Contracts coverage
