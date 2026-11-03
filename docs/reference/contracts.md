@@ -17,7 +17,8 @@ Core fields:
 - `run` (run_id, engine/ruleset/profile/model versions, prompt hash, seed, input
   SHA256, budget, degraded, determinism class)
 - `issues` (severity, layer, span, evidence, why, fix, confidence, rule_id,
-  fingerprint, lifecycle status, first/last seen)
+  fingerprint, lifecycle status, first/last seen); `rule_id` resolves through
+  `rules/registry.json` (see [rules.md](rules.md))
 - `l3_proposals` (action, steelman, counterargument, facts_to_preserve, signoff)
 - `needs_human`, `limitations`, `artifacts`
 
