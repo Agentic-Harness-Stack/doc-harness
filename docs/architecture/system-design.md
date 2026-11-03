@@ -34,9 +34,12 @@ v0.1 implements the deterministic subset: roadmap/plan executability, outline an
 genre required elements, AI-tell signals, and readability/IA scores. Fact ledger,
 claim graph, LLM argument audit, and rewrite/fidelity diff are v0.2.0; ledger-lite and diff are v0.2.0-beta.
 
-It outputs a typed `AuditReport` and, when needed, a **proposal/redline** for
-rewriting. The default is no source write; L1 safe apply is opt-in and L2/L3
-require a signed apply.
+It outputs a typed `AuditReport` and, when needed, a command-specific rewrite
+artifact. Defaults are defined per command (D12): `review`/CI `check` audit only;
+`rewrite` returns a proposal/redline; `fix` returns a complete revised copy plus
+diff, change summary, and fact-drift report; `diff` is read-only. Only explicit
+`fix --in-place` writes the source, after confirmation, backup, and L2/L3
+sign-off where required.
 
 ### Release shape
 
@@ -44,7 +47,7 @@ require a signed apply.
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | **Implemented** |
 | v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI, 10 cases | Planned |
-| v0.2.0 | Claim graph, MiniCheck, genre profiles, LLM argument/L3, proposal-first rewrite assist, MCP, 30 cases | Planned |
+| v0.2.0 | Claim graph, MiniCheck, genre profiles, LLM argument/L3, command-level rewrite defaults, MCP, 30 cases | Planned |
 | v0.3 | 300-case frozen test, Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 ## 2. Goals and non-goals
@@ -55,8 +58,10 @@ require a signed apply.
 2. Give every P0 finding a **span and evidence**, and every finding a **severity,
    confidence, and rule ID**. v0.1 does not yet enforce P0 span/evidence for
    outline findings; #4 owns that contract gate.
-3. Separate **audit** from **apply**: rewrite assist is proposal-first; L1 safe
-   edits require an explicit opt-in, and L2/L3 require a signed apply.
+3. Separate **audit** from **apply** with command-level defaults (D12):
+   `review`/`check` audit only; `rewrite` proposes a redline; `fix` returns a
+   complete revised copy without touching the original; `diff` is read-only.
+   Only explicit `fix --in-place` writes, and L2/L3 require a signed apply.
 4. Make the engine **deterministic-first**, model-agnostic, and local-first.
 5. Reuse community components for parsing, NLP, linting, fact-checking, MCP, and
    evaluation instead of rebuilding them.
@@ -65,8 +70,9 @@ require a signed apply.
 ### Non-goals
 
 - A humanizer, detector-evasion tool, or “undetectable AI” product.
-- A blind, one-click rewriter that overwrites the source. Proposal-first rewrite
-  assist is in scope (D12); silent auto-apply is not.
+- A blind, one-click rewriter that overwrites the source. Command-level rewrite
+  defaults are in scope (D12); silent auto-apply is not. `fix --in-place` is the
+  only write path and is always explicit.
 - A general-purpose document editor or CMS.
 - An authorship detector. `template_risk` is an editorial diagnostic, not proof of
   AI authorship.
@@ -78,7 +84,7 @@ require a signed apply.
 | User | Job | Input | Output |
 |---|---|---|---|
 | Technical writer | Improve a draft before review | `.docx` / `.md` | report + proposed fixes |
-| Author / proposal owner | Rewrite with facts locked | DOCX / Markdown | redline/patch + proposal; no write by default |
+| Author / proposal owner | Rewrite with facts locked | DOCX / Markdown | `fix` revised copy + diff; original unchanged; `fix --in-place` explicit |
 | Architect / tech lead | Check a proposal is executable | proposal / architecture doc | P0/P1 findings, decision gaps |
 | Documentation team | Audit AI-generated drafts | draft | fact, genre, AI-tell findings |
 | Standards / compliance | Check mandatory sections and risks | standard / PRD | genre-contract findings |
@@ -107,10 +113,10 @@ Primary use cases:
 
 | Format | Read / audit | Write / apply | v0.1 status |
 |---|---|---|---|
-| `.docx` | yes | yes; rewrite writes a Track Changes copy (v0.2) | Writable |
-| `.md` / `.markdown` | yes | yes, proposal-first | Writable |
-| `.txt` / `.text` | yes | yes, proposal-first | Writable |
-| `.html` / `.htm` | yes | yes, proposal-first | Writable |
+| `.docx` | yes | yes; explicit `fix --in-place` writes a Track Changes copy (v0.2) | Writable |
+| `.md` / `.markdown` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
+| `.txt` / `.text` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
+| `.html` / `.htm` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
 | `.pdf` | read-only audit/ingest only | **no** | **Not implemented**; read-only adapter planned v0.2 |
 | `.pptx`, `.xlsx`, other | no | no | Unsupported; `E_UNSUPPORTED_FORMAT`, exit 2 |
 
@@ -125,11 +131,14 @@ vendored extractor. No silent skip and no PPTX/XLSX parser in the core.
 - Provide stable CLI exit codes for pass/warn/fail/needs_human.
 - v0.2.0-beta: ledger-lite (facts with spans/sources); v0.2.0: full claim graph.
 - v0.2.0: run opt-in LLM argument audits with calibration and abstention.
-- v0.2.0: expose read-only MCP tools plus one proposal tool; MCP never writes
-  source files by default.
-- v0.2.0: proposal-first rewrite assist: `rewrite` returns a redline/patch and
-  writes nothing; L1 safe apply only with `--apply-safe --yes`; L2/L3 require a
-  signed `apply`; DOCX uses Track Changes and leaves the original unchanged.
+- v0.2.0: expose read-only MCP tools plus `rewrite_document`, which returns the
+  complete revised content and diff; MCP never writes source files by default.
+- v0.2.0: command-level rewrite defaults (D12): `review`/`check` audit only;
+  `rewrite` returns a proposal/redline; `fix` returns a complete revised copy plus
+  diff, change summary, and fact-drift report while leaving the original
+  byte-identical; `diff` is read-only; only explicit `fix --in-place` writes, and
+  L2/L3 require a signed apply. DOCX uses Track Changes and leaves the original
+  unchanged.
 - v0.2.0: GitHub Action / SARIF for CI.
 - v0.3: Word/Feishu/editor integrations (VS Code, Word, Feishu) and domain packs;
   DOCX Track Changes copy is already part of the v0.2.0 rewrite path.
@@ -365,26 +374,35 @@ signed action; the engine never auto-applies it.
 client → tool call → allowlist/size check → runtime → artifact store → typed result
 ```
 
-Tools are read-only except `propose_rewrite`; no tool writes source files unless
-`allow_write=true` and a signed apply are present (D12).
+Tools are read-only except `rewrite_document`, which returns complete revised
+content plus a diff and is still read-only by default. No tool writes source files
+unless `allow_write=true` is present and, for L2/L3, a signed apply is also
+present (D12).
 
-### 9.6 Rewrite assist and apply policy (v0.2.0)
+### 9.6 Command-level rewrite and apply policy (v0.2.0)
 
 ```text
-document → audit → rewrite proposal/redline → author accepts/rejects
-         → L1 --apply-safe --yes? → backup → in-place (MD/TXT/HTML) or DOCX copy
-         → diff + audit → rollback on P0 drift; L2/L3 require signed apply
+review / CI check ── audit only, no write
+rewrite ──────────── proposal/redline, no write
+fix ──────────────── complete revised copy + diff + summary + fact-drift, original unchanged
+fix --in-place ───── explicit: confirmation + backup → write → diff + audit; L2/L3 signed apply
+diff ─────────────── read-only source-vs-revision drift report
+MCP rewrite_document complete revised content + diff; write only with allow_write=true
+                      and, for L2/L3, a signed apply
 ```
 
-- Default `rewrite` and MCP `propose_rewrite`: proposal/redline only; the source
-  file is byte-identical.
-- DOCX apply writes a copy with Track Changes; the original hash is unchanged.
-- Markdown/TXT/HTML L1 apply may write in place only after a backup; L2/L3 write
-  a patch or a new file; `--output` always writes a new file. Never a silent
-  overwrite.
-- L1 safe edits require explicit `--apply-safe --yes`; the apply creates a backup,
-  runs `diff` and `audit`, and rolls back on any P0 drift.
-- L2/L3 require a proposal plus a signed `apply`; L3 is never auto-applied.
+- `review` and CI `check` audit only; they never write source or revision files.
+- `rewrite` returns a proposal/redline, not a full document, and writes nothing.
+- `fix` (author-facing) returns a complete revised copy, unified diff, change
+  summary, and fact-drift report. The original file is byte-identical. L3 changes
+  are included but marked and block publish until human sign-off.
+- `fix --in-place` is the only source-writing path. It requires confirmation and a
+  backup; L2/L3 require a signed apply. DOCX writes a copy with Track Changes and
+  the original hash is unchanged. Markdown/TXT/HTML may be written in place after
+  the backup. `--output` always writes a new file. Never a silent overwrite.
+- `diff` is read-only; it never mutates either file.
+- `rewrite` and `fix` are separate commands for separate intents; neither is the
+  other's fallback.
 - PDF is read-only; it has no apply path.
 
 ## 10. Rule engine
@@ -594,8 +612,13 @@ following is the v0.2 target layout:
   scan-before.json
   findings.json
   l3-proposals.json
-  rewrite-proposal.json   # v0.2.0: redline/patch, no source write
-  apply-log.json          # only after an authorized apply
+  rewrite-proposal.json   # v0.2.0: `rewrite` proposal/redline, no source write
+  fix/
+    revised.*              # v0.2.0: complete revised copy from `fix`
+    change-summary.json    # what changed and why
+    fact-drift.json        # protected-fact comparison
+    fix.diff               # unified diff; original unchanged
+  apply-log.json          # only after an authorized `fix --in-place`
   backup/                 # original source copy before apply
   change-log.json         # only for proposals/applications
   report.json
@@ -603,14 +626,15 @@ following is the v0.2 target layout:
   trace.jsonl
 ```
 
-Artifacts are versioned by run. Audit and proposal runs never mutate the source;
-an authorized L1 apply may write in place after backup, while L2/L3 write a
-copy/patch; every apply records the original hash.
+Artifacts are versioned by run. `review`, `rewrite`, `fix`, and `diff` runs never
+mutate the source; an authorized `fix --in-place` writes after a backup and
+records the original hash. L2/L3 writes require a signed apply.
 
 ## 18. Deployment and operations
 
 - **Local CLI** (v0.1): `uv run doc-harness audit`; v0.2.0 adds `diff` and
-  proposal-first `rewrite`.
+  command-level rewrite commands: `review`, `rewrite`, `fix`, and explicit
+  `fix --in-place`.
 - **CI** (v0.2): GitHub Action / `--fail-on` / SARIF.
 - **MCP** (v0.2.0): stdio first; streamable HTTP later; read-only default. Trust
   boundary and controls: decision D8. No source writes without explicit
@@ -639,7 +663,7 @@ copy/patch; every apply records the original hash.
 |---|---|---|
 | v0.1 | Deterministic audit, typed report, CLI, synthetic smoke | Implemented |
 | v0.2.0-beta | `diff` + ledger-lite + roadmap + one argument rule + CLI + 10 cases | Planned (Sprint 2) |
-| v0.2.0 | Claim graph + MiniCheck + genre + argument/L3 + proposal-first rewrite assist + MCP + 30 cases | Planned (Sprint 3–4) |
+| v0.2.0 | Claim graph + MiniCheck + genre + argument/L3 + command-level rewrite defaults + MCP + 30 cases | Planned (Sprint 3–4) |
 | v0.3 | 300-case frozen test, Word/Feishu/editor integrations, domain packs, enterprise deployment | Planned |
 
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
@@ -657,7 +681,7 @@ Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issue
 | Scope creep | Sprint gates; one big bet; explicit non-goals |
 | False positives erode trust | FP budget, negative fixtures, context suppression, grouped P2 |
 | Over-editing | L3 sign-off, facts-to-preserve, over-editing metric ≤5% |
-| Users expect direct rewrite | proposal-first default; one-step accept; explicit L1 apply with rollback; D12 |
+| Users expect direct rewrite | `fix` default returns a complete revised copy without touching the source; `rewrite` is proposal/redline; only explicit `fix --in-place` writes; D12 |
 
 Open questions are tracked in the decision log with owners, target sprints, and
 acceptance tests:
@@ -707,9 +731,12 @@ are D1–D6 in the decision log.
 - **Evidence**: source, quote, data, or test supporting a claim.
 - **L1/L2/L3**: expression edit / structural rewrite / substantive rewrite.
 - **L3 proposal**: a proposed deletion/replacement requiring human sign-off.
-- **Rewrite assist**: proposal-first redline/patch; no source write by default (D12).
-- **Apply**: a separate, explicitly authorized action. L1 may write in place after
-  a backup; L2/L3 write a copy/patch and require sign-off; DOCX uses Track Changes.
+- **Rewrite assist**: command-level defaults in D12: `review`/`check` audit only;
+  `rewrite` proposal/redline; `fix` complete revised copy + diff; only explicit
+  `fix --in-place` writes.
+- **Apply**: a separate, explicitly authorized action. Only `fix --in-place` (or
+  an authorized MCP write) writes; L2/L3 require sign-off; DOCX uses Track
+  Changes.
 - **Document-only scope**: DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13).
 - **Genre contract**: required elements and structure freedom for a document type.
 - **Effective hit**: a finding counted after context suppression.
@@ -717,4 +744,4 @@ are D1–D6 in the decision log.
 
 ---
 
-Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates. v1.2, 2026-11-02, add the decision log, unify CI release mapping, clarify performance evidence and document hashing, and mark the v2 reader as planned. v1.3, 2026-11-03, add D12 proposal-first rewrite assist and D13 document-only scope; no PPTX, PDF read-only, Track Changes apply, and explicit apply/signoff semantics. v1.4, 2026-11-03, add the input format matrix and stable `E_UNSUPPORTED_FORMAT` / `E_FORMAT_READ_ONLY` errors; PDF read-only remains unimplemented.
+Revision history: v1.1, 2026-11-02, clarify v0.1 vs v0.2, schema 2.0.0 migration, L3 sign-off, and benchmark gates. v1.2, 2026-11-02, add the decision log, unify CI release mapping, clarify performance evidence and document hashing, and mark the v2 reader as planned. v1.3, 2026-11-03, add D12 rewrite assist and D13 document-only scope; no PPTX, PDF read-only, Track Changes apply, and explicit apply/signoff semantics. v1.4, 2026-11-03, add the input format matrix and stable `E_UNSUPPORTED_FORMAT` / `E_FORMAT_READ_ONLY` errors; PDF read-only remains unimplemented. v1.5, 2026-11-03, align D12 with command-level rewrite defaults: `review`/`check` audit only, `rewrite` proposal/redline, `fix` revised copy + diff, explicit `fix --in-place`, MCP `rewrite_document`.

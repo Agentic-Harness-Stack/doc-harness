@@ -1,9 +1,46 @@
 # Working discipline
 
 Every task uses this loop. If a step does not apply, say why in the PR or
-handoff; do not skip it silently. This document is subordinate to
-[GOVERNANCE.md](../../GOVERNANCE.md) and
-[WORKING-AGREEMENTS.md](WORKING-AGREEMENTS.md).
+handoff; do not skip it silently.
+
+## 0. Precedence, ownership, git, review, done
+
+These six clarifications apply to every task. They do not replace the governing
+documents; they remove ambiguity in how this loop applies them.
+
+**Precedence.** Precedence is
+[GOVERNANCE.md](../../GOVERNANCE.md) > [WORKING-AGREEMENTS.md](WORKING-AGREEMENTS.md)
+> the process gate documents ([REVIEW.md](REVIEW.md), [CI.md](CI.md),
+[PR-ISSUE-SOP.md](PR-ISSUE-SOP.md)) > this document. `PR-ISSUE-SOP.md` is
+authoritative for how the automated PR/issue gate applies the gate documents. If
+this document conflicts with a higher document, the higher document wins and
+this document is the bug.
+
+**Ownership.** Claim the issue and the branch before editing: assign/comment on
+the issue and push the branch so it is visible. One writer per file. A handoff
+lists the exact paths being transferred, not an area or a glob.
+
+**Git.** Never force-push `main`. `--force-with-lease` is allowed only on your own
+feature branch that no one else has based work on. Delete only feature branches
+that are merged (or explicitly abandoned with the owner's agreement); never
+delete `main` or another owner's branch.
+
+**Review.** One PR, one concern. A PR over 400 changed lines must be split or
+carry `size:justified` and a split rationale (the gate still fails over 800).
+Each agent gets at most two review rounds on a PR; after the second unresolved
+round, escalate to a human. The reviewer does not edit the PR; findings go in
+the review record.
+
+**Done.** A task is done only when all of these are true: acceptance evidence is
+recorded, main CI is green on the merge SHA, docs/decision log/PLAN/README are
+consistent with the change, and a durable asset is deposited (section 6).
+"Merged" is not "done"; a merged PR with missing evidence stays open as an issue.
+
+**Decision propagation.** Any change to default behavior updates, in the same PR:
+the decision log (`docs/architecture/system-design-decisions.md`), the system
+design, `docs/process/PLAN.md`, the README(s), `docs/architecture/feature-matrix.md`,
+and the acceptance tests. A command default change that skips one of these is
+incomplete.
 
 ## 1. Read before work
 
@@ -28,7 +65,8 @@ boundary, read the relevant ADR first and add/update one.
 3. Classify risk: high-risk means breaking schema, L3/verdict semantics, P0
    rules, parser/MCP/network/LLM/credentials, release/license, benchmark
    methodology, vendored code, security, or governance.
-4. Create a short-lived branch from the latest `origin/main`.
+4. Claim the issue and create a short-lived branch from the latest
+   `origin/main`; announce the branch before the first edit.
 5. Write the smallest change that satisfies the acceptance result.
 6. Prefer reuse: Docling/MarkItDown, Vale/textlint, MiniCheck/AlignScore,
    redlines, and the standard library. Do not rebuild a parser, grammar linter,
@@ -40,7 +78,13 @@ boundary, read the relevant ADR first and add/update one.
 - Contract/schema first, then implementation, then tests.
 - Deterministic first; LLM use is opt-in, versioned, and never the sole source of
   a P0.
-- No silent source writes. Rewrite is proposal-first; apply is explicit.
+- No silent source writes. Command-level defaults are defined in D12:
+  `review`/CI `check` audit only; `rewrite` returns a proposal/redline; `fix`
+  returns a complete revised copy plus diff, change summary, and fact-drift
+  report without touching the original; `diff` is read-only. Only explicit
+  `fix --in-place` writes the source, after confirmation, backup, and the
+  required L2/L3 sign-off. `rewrite` and `fix` are separate commands, not
+  competing defaults.
 - No secrets, real PII, production credentials, or private documents in git,
   CI, logs, fixtures, or artifacts.
 - Keep findings evidence-based: span, quote, rule ID, severity, confidence.
@@ -59,6 +103,10 @@ boundary, read the relevant ADR first and add/update one.
 - Request an independent review; never self-approve. Use `qa-verifier` for
   code/contract/security changes and a different session/identity for docs. This
   is an agent review, not the human high-risk sign-off in section 8.
+- One PR, one concern. A PR over 400 changed lines is split or carries
+  `size:justified` with a rationale; the hard gate is 800.
+- Each agent gets at most two review rounds on a PR; after the second unresolved
+  round, escalate to a human. The reviewer does not edit the PR.
 - State what was not reviewed, what could break, and how to roll back.
 
 ## 5. Merge and after
@@ -68,7 +116,11 @@ boundary, read the relevant ADR first and add/update one.
 - Verify the main CI on the merge SHA.
 - Close the issue only with `acceptance-evidence` (command/check + result), or a
   concrete duplicate/superseded reference.
-- Remove temporary labels, branches, and run artifacts.
+- Remove temporary labels and run artifacts. Delete only feature branches that
+  are merged (or explicitly abandoned); never delete `main` or an unmerged branch
+  owned by someone else.
+- Done means: acceptance evidence, green main CI on the merge SHA, consistent
+  docs/decision log/PLAN/README, and a durable asset. Merge alone is not done.
 
 ## 6. Deposit what the next person needs
 
@@ -99,7 +151,8 @@ Report:
 
 ## 8. Never
 
-- Force-push `main`, admin-merge, or bypass a failed gate.
+- Force-push `main`, admin-merge, or bypass a failed gate. On your own unshared
+  feature branch, `--force-with-lease` is allowed; never on a shared branch.
 - Rewrite a source document by default; silently change facts, numbers, dates,
   units, negations, commitments, or risks.
 - Claim SOTA, "industry first", or a benchmark result not measured on this head.

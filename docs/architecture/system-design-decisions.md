@@ -293,32 +293,58 @@ can link to the ADRs instead of duplicating them.
 
 **Acceptance:** each ADR exists with an owner, status, alternatives, compatibility,
 and a linked test plan before the corresponding implementation issue starts.
-## D12. Rewrite assist is proposal-first
+## D12. Command-level rewrite defaults
 
 **Owner/Target:** Architect + Runtime; Sprint 3 (v0.2.0).
 
 **Problem.** Users want rewriting value, but a blind auto-rewriter can silently
-change facts, commitments, and risks. The audit/apply separation is the trust
-base of the product.
+change facts, commitments, and risks. A blanket "proposal-only" rule is also
+wrong: an author needs a usable complete revision, not only a diff. The
+audit/apply separation is the trust base, and it must be explicit per command.
 
-**Decision.**
+**Decision.** Rewrite behavior is defined per command, not by one global default.
+`rewrite` and `fix` are two commands for two intents; they do not conflict.
 
-- `doc-harness rewrite` and MCP `propose_rewrite` default to proposal/redline;
-  they do not write source files.
-- L1 safe edits (typos, punctuation, formatting, terminology) may be applied only
-  with explicit `--apply-safe --yes`; the apply writes a backup, then runs `diff`
-  and `audit`, and rolls back on any P0 drift.
-- L2 structural and L3 substantive changes always require a proposal plus a
-  signed `apply`; L3 is never auto-applied.
-- DOCX apply writes a **copy with Track Changes**; the original file hash must
-  not change. Markdown/TXT/HTML L1 may write in place only after a backup; L2/L3
-  write a patch or a new file. Never a silent overwrite.
-- MCP is read-only by default; `allow_write=true` is explicit and audited.
-- Apply is a separate action from audit; the engine never auto-applies.
+| Surface | Default output | Writes source? | Sign-off |
+|---|---|---|---|
+| `review`, CI `check` | audit findings only | never | none |
+| `rewrite` | proposal/redline (change set, not a full document) | never | none |
+| `fix` (author-facing) | complete revised copy + unified diff + change summary + fact-drift report | never; original byte-identical | L3 changes are marked; publish blocked until sign-off |
+| `fix --in-place` | explicit apply to the source | yes, only after confirmation + backup | L2/L3 require a signed apply; DOCX uses Track Changes |
+| `diff` | fact-drift report | never; both inputs unchanged | none |
+| MCP `rewrite_document` | complete revised content + diff | only with `allow_write=true` | L2/L3 also require a signed apply |
 
-**Acceptance.** Default `rewrite` leaves the source byte-identical; an L1
-apply/rollback test passes; unsigned L2/L3 apply fails; DOCX output has Track
-Changes and the original hash is unchanged; MCP defaults to no-write.
+- **`review` and CI `check`** are audit-only. They may read, analyze, and report;
+  they never write the source or any revision artifact. CI uses this surface so a
+  check cannot mutate a repository.
+- **`rewrite`** returns a proposal/redline: the proposed changes, rationale, and
+  facts to preserve. It does not return a complete replacement document and does
+  not write the source.
+- **`fix`** is the author-facing default. It emits a complete revised copy, a
+  unified diff, a change summary, and a fact-drift report. The original file is
+  byte-identical. L3 substantive changes may be included in the copy, but they are
+  marked and publish (in-place apply or release) is blocked until human sign-off.
+- **`fix --in-place`** is the only source-writing path. It is explicit, requires
+  confirmation and a backup before writing, and L2/L3 require a signed apply. For
+  DOCX it writes a copy with Track Changes and the original hash must not change.
+  Markdown/TXT/HTML may be written in place after the backup. Never a silent
+  overwrite.
+- **`diff`** is read-only. It compares a source and a candidate revision and never
+  mutates either file.
+- **MCP `rewrite_document`** returns the complete revised content plus diff; it is
+  read-only by default. Writing requires `allow_write=true`; L2/L3 writes also
+  require a signed apply. The call and the write are audited.
+- Apply is always a separate action from audit. The engine never auto-applies a
+  revision. `--output` writes a new file and never mutates the input.
+
+**Acceptance.** Tests prove: `review`/`check` leave the source unchanged;
+`rewrite` leaves the source byte-identical and returns a proposal, not a full
+document; `fix` leaves the original byte-identical and emits a revised copy, diff,
+change summary, and fact-drift report; L3 changes are marked and block publish
+until sign-off; `fix --in-place` fails without confirmation/backup and, for L2/L3,
+without a signed apply; DOCX output has Track Changes and the original hash is
+unchanged; `diff` mutates neither file; MCP `rewrite_document` defaults to no-write
+and requires `allow_write=true` plus a signed L2/L3 apply.
 
 ## D13. Document-only scope
 
@@ -344,8 +370,10 @@ report is labeled read-only; tests cover the error path.
 | D-layer (D) | Document-level argument and information architecture |
 | L4 / L3 / L2 / L1 | Cognitive / structural / syntactic / lexical layers |
 | L1 / L2 / L3 edit | Expression edit / structural rewrite / substantive rewrite |
-| Rewrite assist | Proposal-first redline/patch; no source write by default (D12) |
-| Apply | Separate, explicitly authorized action. L1 may write in place after backup; L2/L3 require sign-off and write a copy/patch. |
+| Rewrite assist | Command-level defaults: `review`/`check` audit only; `rewrite` proposal/redline; `fix` complete revised copy + diff; only `fix --in-place` writes (D12) |
+| `fix` | Author-facing complete revised copy + diff + change summary + fact-drift report; original unchanged |
+| `fix --in-place` | Explicit source write after confirmation + backup; L2/L3 signed apply; DOCX Track Changes |
+| Apply | Separate, explicitly authorized action. Only `fix --in-place` (or an authorized MCP write) may write; L2/L3 require sign-off. |
 | Track Changes | DOCX review markup; original file remains unchanged |
 | Document-only scope | DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13) |
 | D1–D13 | Design decisions in this log, accepted for planning |
@@ -379,4 +407,6 @@ report is labeled read-only; tests cover the error path.
 
 Revision history: v1.1, 2026-11-03, add D12 (proposal-first rewrite assist and
 apply/sign-off policy) and D13 (document-only scope: DOCX/MD/TXT/HTML, PDF
-read-only, no PPTX/XLSX).
+read-only, no PPTX/XLSX). v1.2, 2026-11-03, rewrite D12 as command-level rewrite
+defaults: `review`/`check` audit only, `rewrite` proposal/redline, `fix` complete
+revised copy plus diff, and `fix --in-place` as the only explicit write path.
