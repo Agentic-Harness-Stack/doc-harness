@@ -1,4 +1,4 @@
-.PHONY: setup lint format type imports test privacy check-rules check check-ci demo bench build clean
+.PHONY: setup lint format type imports test privacy licenses check-rules check check-ci demo bench build clean
 
 setup:
 	uv sync --all-packages
@@ -21,6 +21,10 @@ test:
 privacy:
 	python3 scripts/check_privacy.py
 
+licenses:
+	uv build --all-packages
+	uv run python scripts/check_licenses.py --dist dist --require-deps
+
 check-rules:
 	uv run python scripts/check_rules.py
 
@@ -32,6 +36,7 @@ check-ci: check
 	git diff --exit-code schema/
 	uv run python benchmark/run.py
 	uv build --all-packages
+	uv run python scripts/check_licenses.py --dist dist --require-deps
 
 demo:
 	uv run doc-harness audit examples/quickstart/sample.md --genre proposal

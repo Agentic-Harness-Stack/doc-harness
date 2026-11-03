@@ -23,4 +23,5 @@ These are the failure modes that make a document-audit project look like a toy.
 - AI-tell issues are P2; roadmap issues are P0.
 - Private documents are excluded from the public benchmark; synthetic example is
   committed.
-- Vendored rules are marked as license-pending and blocked from public release.
+- Vendored rules are Apache-2.0 with a recorded NOTICE; public artifacts are
+  checked for copyleft dependency markers.

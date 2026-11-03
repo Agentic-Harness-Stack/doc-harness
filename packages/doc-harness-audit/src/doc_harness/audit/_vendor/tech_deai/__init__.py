@@ -1,5 +1,6 @@
-"""Vendored deterministic rules from the local tech-deai prototype.
+# SPDX-FileCopyrightText: 2026 Doc-Harness contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Vendored deterministic rules from the Doc-Harness tech-deai prototype.
 
-License status: TBD. Do not publish this package publicly until the original
-tech-deai rules are relicensed or clean-room rewritten. See NOTICE.
+Licensed under Apache-2.0. See NOTICE for the relicensing record.
 """

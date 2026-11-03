@@ -56,7 +56,7 @@ reviewed.
 - [ ] Diff contains no customer names, internal paths, tokens, private docs, or meeting text.
 - [ ] Fixtures are synthetic; `benchmark/private/` is not tracked.
 - [ ] New dependencies/vendored code have license, NOTICE, and provenance.
-- [ ] `tech-deai` remains license-pending and is excluded from public release.
+- [ ] Public cases have `license` + `provenance`; `scripts/check_licenses.py` passes.
 - [ ] Untrusted input (zip bomb/XXE/path traversal/prompt injection) is handled.
 
 ## 7. Benchmark delta

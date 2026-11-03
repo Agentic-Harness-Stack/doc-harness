@@ -91,7 +91,7 @@ GitHub does not allow self-approval. Until a second human maintainer has write a
 | Rules | registry entries, rules, fixtures, span assertions, FP negatives, benchmark delta | change schema; use pattern text as rule ID |
 | CI | workflows, required checks, flake isolation, build artifacts | weaken gates; hide failures with `continue-on-error` |
 | Reviewer | independent verdict, checklist, blocking/non-blocking comments | review own PR; approve without evidence |
-| Security | threat model, privacy, license, dependency audit, veto | approve license-pending code |
+| Security | threat model, privacy, license, dependency audit, veto | approve license exceptions |
 | Docs | README/docs/changelog/examples/migration | claim unsupported capabilities; leak private data |
 | Release | version, tag, release notes, rollback | skip gates; delete published tags |
 

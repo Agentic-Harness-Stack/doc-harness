@@ -1,12 +1,19 @@
 Doc-Harness
 Copyright 2026 Doc-Harness contributors
 
-This product includes software derived from the local `tech-deai` prototype
-(`scan_ai_tells.py`, `extract_text.py`). The original prototype has no explicit
-license yet. The vendored copy is for private development only and MUST be
-relicensed or clean-room rewritten before any public release.
+Code, including scripts, the benchmark runner, and the vendored `tech_deai`
+prototype, is licensed under the Apache License, Version 2.0 (`LICENSE`).
+Documentation and synthetic benchmark case text are licensed under CC-BY-4.0
+(`LICENSE-docs`).
 
-Third-party projects referenced or planned as dependencies include Docling,
-MarkItDown, Unstructured, Vale, textlint, MiniCheck, FActScore, RAGAS,
-LangGraph, Pydantic AI, and the Model Context Protocol SDK. Their licenses are
-governed by their respective projects. Do not copy GPL/AGPL code into the core.
+The vendored `tech_deai` code is an original Doc-Harness prototype. The project
+owner authorized relicensing it under Apache-2.0, effective 2026-11-03, as part of
+issue #11; the vendored NOTICE records the decision for maintainer sign-off.
+
+Third-party runtime dependencies (Pydantic, python-docx, lxml, and their
+transitive dependencies) are distributed separately under their own permissive
+licenses. Planned integrations (Docling, MarkItDown, Unstructured, Vale,
+textlint, MiniCheck, and others) are not bundled. See
+`docs/process/LICENSE-INVENTORY.md` for the license, distribution, and risk
+inventory. Do not add strong-copyleft dependencies or copy code with
+incompatible terms into the core.

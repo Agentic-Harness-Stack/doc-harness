@@ -77,8 +77,8 @@ def public_release_findings(root: Path = ROOT) -> list[str]:
         notice = " ".join(vendor_notice.read_text(encoding="utf-8", errors="ignore").lower().split())
         if "no explicit license" in notice or "license-pending" in notice:
             findings.append(
-                "public release blocked: _vendor/tech_deai is license-pending; "
-                "rewrite, license, or isolate it before publishing"
+                "public release blocked: _vendor/tech_deai NOTICE has a stale "
+                "license marker; update the NOTICE and license inventory"
             )
     return findings
 

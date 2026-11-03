@@ -10,6 +10,7 @@ yet measured (3–5 minutes target, 8-minute hard ceiling).
 | `pr-title` | Conventional Commits title | yes |
 | `dco` | `Signed-off-by` on every non-merge commit | yes |
 | `privacy` | tracked private paths, absolute local paths, secret patterns | yes |
+| `license` | vendor NOTICE, public case license/provenance, GPL/AGPL dependency markers, wheel/sdist contents | yes |
 | `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
 | `test (ubuntu 3.11/3.12/3.13; windows 3.11/3.13)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |
 | `CI gate` | stable aggregation check | yes |
@@ -78,7 +79,8 @@ checklist.
 - Version consistency check across root, packages, `__version__`, `CITATION.cff`.
 - TestPyPI dry run -> PyPI Trusted Publishing -> sigstore -> GitHub Release.
 - Attach wheel, sdist, SBOM, SHA256SUMS, `.sigstore.json`.
-- No public release while `tech-deai` provenance is unresolved.
+- Public release requires `python3 scripts/check_licenses.py --dist dist --require-deps`
+  plus a current [license inventory](LICENSE-INVENTORY.md).
 
 ## Performance budget
 
