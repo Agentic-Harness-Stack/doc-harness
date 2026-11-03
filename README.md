@@ -51,6 +51,19 @@ v0.1 never edits your source and has no automated rewrite. You get an audit repo
 first; for a roadmap problem it also produces a rewrite proposal for a human to
 apply. Automated rewriting and fact protection are v0.2.
 
+## What it outputs
+
+The default output is an **audit report**, not a rewritten document:
+
+- a terminal summary;
+- `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
+- an optional rewrite proposal: which section to change, why, and what to preserve;
+  v0.1 does not apply it;
+- **the source file is unchanged**.
+
+Report files are written only when you pass `--json` / `--markdown`; the tool never
+overwrites your source document.
+
 ## 30-second demo
 
 ```text
