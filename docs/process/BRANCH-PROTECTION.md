@@ -13,7 +13,8 @@ changes.
 - Merge only when CI is green, an independent review record exists, and all blocking
   comments are resolved.
 - No admin bypass.
-- Squash merge only; delete the branch after merge.
+- Squash merge only; do not delete branches manually. Rely on GitHub
+  auto-deletion or a maintainer.
 - High-risk PRs require the human sign-off rules in `WORKING-AGREEMENTS.md`.
 
 ## Target settings (apply when available)
