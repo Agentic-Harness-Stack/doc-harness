@@ -18,7 +18,7 @@ Severity = Literal["P0", "P1", "P2", "info"]
 Layer = Literal["D", "L4", "L3", "L2", "L1", "L0"]
 Purpose = Literal["decide", "inform", "comply", "persuade", "record", "expand", "review", "unknown"]
 Status = Literal["pass", "warn", "fail", "needs_human"]
-DimensionStatus = Literal["pass", "warn", "fail", "not_applicable", "needs_human"]
+DimensionStatus = Literal["pass", "warn", "fail", "partial", "not_applicable", "needs_human"]
 CoverageStatus = Literal["audited", "partial", "not_audited", "skipped", "not_applicable"]
 DeterminismClass = Literal["D0", "D1", "D2"]
 

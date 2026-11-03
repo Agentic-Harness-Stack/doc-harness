@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .api import audit, write_report
+from .api import audit, build_ledger, write_ledger, write_report
+from .ledger import render_ledger_markdown
 
 
 def _ensure_utf8_stdio() -> None:
@@ -73,6 +74,13 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--json", type=Path, default=None, help="写出 JSON 报告")
     a.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 报告")
     a.add_argument("--validate", action="store_true", help="校验报告 schema")
+    a.add_argument("--ledger", action="store_true", help="运行 ledger-lite 并将事实保真标为 partial")
+
+    ledger_parser = sub.add_parser("ledger", help="抽取事实账本（ledger-lite）")
+    ledger_parser.add_argument("file", type=Path)
+    ledger_parser.add_argument("--json", type=Path, default=None, help="写出 JSON 账本")
+    ledger_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 账本")
+    ledger_parser.add_argument("--format", choices=["json", "markdown"], default="json", help="stdout 格式")
     args = ap.parse_args(argv)
 
     if args.cmd == "audit":
@@ -86,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
                 audience=args.audience,
                 purpose=args.purpose,
                 mode=args.mode,
+                ledger=args.ledger,
             )
         except Exception as exc:
             print(f"error[E_AUDIT_FAILED]: {exc}", file=sys.stderr)
@@ -101,6 +110,28 @@ def main(argv: list[str] | None = None) -> int:
         if not args.json and not args.markdown:
             _print_summary(report)
         return _exit_code(report)
+    if args.cmd == "ledger":
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        try:
+            ledger = build_ledger(args.file)
+        except Exception as exc:
+            print(f"error[E_LEDGER_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        if args.json:
+            write_ledger(ledger, out_json=args.json)
+        if args.markdown:
+            write_ledger(ledger, out_md=args.markdown)
+        if args.json or args.markdown:
+            return 0
+        import json
+
+        if args.format == "markdown":
+            print(render_ledger_markdown(ledger), end="")
+        else:
+            print(json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2))
+        return 0
     return 2
 
 

@@ -3,6 +3,7 @@
 ```text
 doc-harness --version
 doc-harness audit <file> [options]
+doc-harness ledger <file> [options]
 ```
 
 ## audit options
@@ -16,6 +17,15 @@ doc-harness audit <file> [options]
 | `--json PATH` | write the full AuditReport |
 | `--markdown PATH` | write a Markdown report |
 | `--validate` | validate the report against contracts |
+| `--ledger` | run ledger-lite and mark `fact_fidelity=partial` |
+
+## ledger options
+
+| Option | Meaning |
+|---|---|
+| `--json PATH` | write the `FactLedger` JSON contract |
+| `--markdown PATH` | write a Markdown fact table |
+| `--format json\|markdown` | stdout format when no output path is given |
 
 ## Exit codes
 
@@ -27,4 +37,4 @@ doc-harness audit <file> [options]
 
 ## Planned (v0.2)
 
-`diff`, `ledger`, `benchmark`, `mcp` subcommands; SARIF output; `--fail-on`.
+`diff`, `benchmark`, `mcp` subcommands; SARIF output; `--fail-on`; the remaining issue #7 ledger rules (DATE/UNIT/NEG/SRC/SPAN).
