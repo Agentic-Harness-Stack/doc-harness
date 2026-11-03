@@ -156,12 +156,23 @@ def test_v2_requires_coverage_policy_run():
 
 def test_v1_upcast_maps_determinism_and_model():
     v1 = {
-        "schema_version": "1.0.0", "report_id": "legacy", "created_at": "2026-01-01T00:00:00Z",
+        "schema_version": "1.0.0",
+        "report_id": "legacy",
+        "created_at": "2026-01-01T00:00:00Z",
         "document": {"path": "legacy.md"},
-        "engine": {"name": "doc-harness", "version": "0.1.0", "ruleset_version": "x",
-                   "deterministic_only": False, "model": "gpt-x"},
+        "engine": {
+            "name": "doc-harness",
+            "version": "0.1.0",
+            "ruleset_version": "x",
+            "deterministic_only": False,
+            "model": "gpt-x",
+        },
         "verdict": {"status": "warn", "summary": "legacy"},
-        "dimensions": [], "issues": [], "l3_proposals": [], "needs_human": [], "limitations": [],
+        "dimensions": [],
+        "issues": [],
+        "l3_proposals": [],
+        "needs_human": [],
+        "limitations": [],
     }
     report = AuditReport.from_dict(v1)
     assert report.run.deterministic_class == "D2"
