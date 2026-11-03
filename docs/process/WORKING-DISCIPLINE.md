@@ -21,9 +21,9 @@ the issue and push the branch so it is visible. One writer per file. A handoff
 lists the exact paths being transferred, not an area or a glob.
 
 **Git.** Never force-push `main`. `--force-with-lease` is allowed only on your own
-feature branch that no one else has based work on. Delete only feature branches
-that are merged (or explicitly abandoned with the owner's agreement); never
-delete `main` or another owner's branch.
+feature branch that no one else has based work on. Do not delete branches
+manually; rely on GitHub auto-deletion or a maintainer. Never delete `main` or
+another owner's branch.
 
 **Review.** One PR, one concern. A PR over 400 changed lines must be split or
 carry `size:justified` and a split rationale (the gate still fails over 800).
@@ -116,9 +116,8 @@ boundary, read the relevant ADR first and add/update one.
 - Verify the main CI on the merge SHA.
 - Close the issue only with `acceptance-evidence` (command/check + result), or a
   concrete duplicate/superseded reference.
-- Remove temporary labels and run artifacts. Delete only feature branches that
-  are merged (or explicitly abandoned); never delete `main` or an unmerged branch
-  owned by someone else.
+- Remove temporary labels and run artifacts. Branch cleanup follows
+  `WORKING-AGREEMENTS.md`; do not delete branches manually.
 - Done means: acceptance evidence, green main CI on the merge SHA, consistent
   docs/decision log/PLAN/README, and a durable asset. Merge alone is not done.
 
