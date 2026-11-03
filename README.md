@@ -49,7 +49,9 @@ Read the document → find problems → give a report
 
 v0.1 never edits your source and has no automated rewrite. You get an audit report
 first; for a roadmap problem it also produces a rewrite proposal for a human to
-apply. Automated rewriting and fact protection are v0.2.
+apply. v0.2 adds **proposal-first rewrite assist** (redline/patch, L1 safe apply
+opt-in, L2/L3 signed apply) and fact protection; blind auto-rewrite remains a
+non-goal.
 
 ## What it outputs
 
@@ -175,6 +177,7 @@ Not yet:
 
 - Automatic fact, number, date, unit, and source checks (v0.2);
 - Source-vs-rewrite fact-drift checks (v0.2);
+- Proposal-first rewrite assist: redline/patch; no source write by default (v0.2);
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
 
