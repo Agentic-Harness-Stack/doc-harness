@@ -1,6 +1,6 @@
 # Doc-Harness
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [Chinese](README.zh-CN.md)
 
 [![CI](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Agentic-Harness-Stack/doc-harness/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
@@ -27,8 +27,11 @@ It does **not** rewrite by default. It produces a typed audit report and, when n
 FAIL  examples/quickstart/sample.md
 2 issues · 1 L3 proposal · signoff required
 
-P0  argument  不可执行的计划/路线图   missing owner / dependency / stop condition
-P1  genre     体裁必需件可能缺失：风险/应对
+P0  argument  Unexecutable roadmap   missing owner / dependency / stop condition
+P1  genre     Missing required element: risk/mitigation
+
+(Issue titles are translated here for readability; the CLI prints Chinese titles
+for Chinese documents.)
 ```
 
 ## Why this exists
@@ -80,15 +83,15 @@ Output:
 ```text
 FAIL  examples/quickstart/sample.md
 2 issues · 1 L3 proposal · signoff required
-  P0  不可执行的计划/路线图
-  P1  体裁必需件可能缺失：风险/应对
+  P0  Unexecutable roadmap
+  P1  Missing required element: risk/mitigation
 ```
 
 Write machine-readable and human-readable reports:
 
 ```bash
 uv run doc-harness audit examples/quickstart/sample.md \
-  --genre proposal --audience 技术负责人 --purpose decide \
+  --genre proposal --audience "Technical lead" --purpose decide \
   --json /tmp/report.json --markdown /tmp/report.md
 ```
 
