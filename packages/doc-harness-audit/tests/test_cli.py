@@ -96,4 +96,5 @@ def test_summary_utf8_under_cp1252():
     output = proc.stdout + proc.stderr
     assert proc.returncode == 5, output
     assert "FAIL" in proc.stdout
+    assert "不可执行" in proc.stdout
     assert "UnicodeEncodeError" not in output

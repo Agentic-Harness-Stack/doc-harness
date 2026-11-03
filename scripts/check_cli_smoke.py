@@ -42,6 +42,10 @@ def main() -> int:
         print("expected FAIL summary")
         print(output)
         return 1
+    if "不可执行" not in proc.stdout:
+        print("expected Chinese summary")
+        print(output)
+        return 1
     if "UnicodeEncodeError" in output:
         print("UnicodeEncodeError leaked into output")
         print(output)
