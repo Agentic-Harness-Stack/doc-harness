@@ -108,3 +108,16 @@ def test_audit_ledger_marks_fact_fidelity_partial():
     assert coverage["status"] == "partial"
     assert "ledger-lite" in coverage["scope"]
     assert any("ledger-lite" in item for item in report["limitations"])
+
+
+def test_cli_ledger_writes_json_and_markdown(tmp_path):
+    import json
+
+    from doc_harness.audit.cli import main
+
+    out_json = tmp_path / "ledger.json"
+    out_md = tmp_path / "ledger.md"
+    code = main(["ledger", str(FIXTURES / "num-01.md"), "--json", str(out_json), "--markdown", str(out_md)])
+    assert code == 0
+    assert json.loads(out_json.read_text(encoding="utf-8"))["counts"]["percentage"] == 1
+    assert "事实账本" in out_md.read_text(encoding="utf-8")
