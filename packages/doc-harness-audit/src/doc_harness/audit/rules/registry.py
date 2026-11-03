@@ -187,6 +187,9 @@ def registry_path() -> Path | None:
     override = os.environ.get("DOC_HARNESS_RULES_REGISTRY")
     if override:
         return Path(override)
+    packaged = Path(__file__).resolve().parent / "registry.json"
+    if packaged.is_file():
+        return packaged
     for parent in Path(__file__).resolve().parents:
         candidate = parent / "rules" / "registry.json"
         if candidate.is_file():
