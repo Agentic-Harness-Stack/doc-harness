@@ -44,14 +44,16 @@ It is not here to make text sound more human. It is here to make documents
 ```text
 Read the document → find problems → give a report
                                   ├─ where, why, and what to add
-                                  └─ for major rework: a proposal, approved by a human
+                                  └─ for major rework: `rewrite` proposal or `fix` revised copy; human approves before any in-place apply
 ```
 
 v0.1 never edits your source and has no automated rewrite. You get an audit report
 first; for a roadmap problem it also produces a rewrite proposal for a human to
-apply. v0.2 adds **proposal-first rewrite assist** (redline/patch, L1 safe apply
-opt-in, L2/L3 signed apply) and fact protection; blind auto-rewrite remains a
-non-goal.
+apply. v0.2 adds **command-level rewrite defaults** (D12): `review`/CI `check`
+audit only; `rewrite` returns a proposal/redline; `fix` returns a complete revised
+copy plus diff, change summary, and fact-drift report while leaving the original
+unchanged; only explicit `fix --in-place` writes, with L2/L3 sign-off. Blind
+auto-rewrite remains a non-goal.
 
 ## What it outputs
 
@@ -59,14 +61,16 @@ The default output is an **audit report**, not a rewritten document:
 
 - a terminal summary;
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
-- an optional rewrite proposal: which section to change, why, and what to preserve;
-  v0.1 does not apply it;
-- **the source file is unchanged by default**; v0.1 never applies a rewrite.
+- with `rewrite`, a proposal/redline: which section to change, why, and what to
+  preserve;
+- with `fix`, a complete revised copy plus diff, change summary, and fact-drift
+  report; **the original file is unchanged**;
+- with `diff`, a read-only fact-drift report.
 
-Report files are written only when you pass `--json` / `--markdown`. By default
-the tool does not overwrite your source; v0.2 adds an explicit L1
-`--apply-safe --yes` path that backs up the file, re-runs `diff` and `audit`, and
-rolls back on P0 drift.
+Report files are written only when you pass `--json` / `--markdown`. The source
+file is never overwritten by `review`, `check`, `rewrite`, `fix`, or `diff`; v0.2
+adds explicit `fix --in-place`, which requires confirmation, a backup, and L2/L3
+sign-off where required.
 
 ## 30-second demo
 
@@ -141,9 +145,9 @@ supported.
 |---|---|---|
 | Goal | sound more human, smoother | conclusions supported, plans executable, documents deliverable |
 | Unit | sentence | document, section, plan, decision |
-| Default action | rewrite | audit first, report + proposal |
+| Default action | rewrite in place | `review`/`check` audit only; `rewrite` proposal; `fix` revised copy without touching the source |
 | Facts | may be changed or invented | not modified in v0.1; fact checking is v0.2 |
-| Major rewrite | overwrite | human approval required |
+| Major rewrite | overwrite | complete revised copy by default; only explicit `fix --in-place` writes, with sign-off |
 | Success metric | “sounds human” | fewer missed facts, fewer false positives, less over-editing |
 
 ChatGPT can rewrite, but it may invent facts and cannot give you a repeatable
@@ -179,7 +183,9 @@ Not yet:
 
 - Automatic fact, number, date, unit, and source checks (v0.2);
 - Source-vs-rewrite fact-drift checks (v0.2);
-- Proposal-first rewrite assist: redline/patch; no source write by default (v0.2);
+- Command-level rewrite defaults: `review`/`check` audit only; `rewrite`
+  proposal/redline; `fix` complete revised copy + diff; `diff` read-only; only
+  explicit `fix --in-place` writes (v0.2);
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
 
@@ -243,8 +249,9 @@ audit report (problem + location + reason + suggestion)
 2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
-4. **Report first, don't silently overwrite.** The default source stays untouched;
-   writes require an explicit, authorized apply.
+4. **Report first, don't silently overwrite.** `review`, `check`, `rewrite`,
+   `fix`, and `diff` never write the source; only explicit `fix --in-place`
+   writes, after confirmation + backup and L2/L3 sign-off.
 5. **No detector theater.** Audit documents; do not optimize authorship detectors.
 
 ## Status
@@ -254,8 +261,9 @@ audit report (problem + location + reason + suggestion)
   roadmap + one argument rule, HTML report (JSON already ships), 10-document
   public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, proposal-first rewrite assist, MCP (Model Context Protocol)
-  integrations, 30-document public benchmark.
+  audit, command-level rewrite defaults (`review`/`check`, `rewrite`, `fix`,
+  `fix --in-place`, `diff`), MCP (Model Context Protocol) integrations,
+  30-document public benchmark.
 - **v0.3.0** (planned): 300-document public benchmark, editor integrations,
   domain packs, enterprise deployment. DOCX Track Changes apply is already part
   of the v0.2.0 rewrite path.
@@ -282,15 +290,19 @@ We will not claim “state of the art” before a public benchmark. See
 
 ## Glossary for contributors
 
-- **Rewrite proposal (L3)**: a proposed delete/replace/restructure, with reasons
-  and facts to preserve; a human must approve it.
+- **Rewrite proposal (L3)**: the `rewrite` output: a proposed
+  delete/replace/restructure, with reasons and facts to preserve; a human must
+  approve it.
+- **`fix`**: the author-facing output: a complete revised copy plus diff, change
+  summary, and fact-drift report; the original is unchanged. `fix --in-place` is
+  the explicit write path.
 - **Must fix / should fix / note (P0/P1/P2)**: severity.
 - **Fact ledger**: a checkable list of numbers, dates, units, sources, negations,
   and risks.
 - **Required content**: the questions a document type must answer, e.g. a proposal
   needs risks and trade-offs; a decision memo needs a decision request.
 - **Audit / rewrite separation**: audit finds problems; it does not edit the source.
-  v0.1 has no automated rewrite.
+  Only explicit `fix --in-place` writes, with L2/L3 sign-off.
 
 ## If this project is useful
 

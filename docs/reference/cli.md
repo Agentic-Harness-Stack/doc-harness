@@ -58,3 +58,15 @@ scope, messages, and design constraints.
 ## Planned (v0.2)
 
 `benchmark`, `mcp` subcommands; HTML/SARIF output; `--fail-on`.
+
+Planned rewrite commands follow the command-level defaults in D12:
+
+| Command | Default output | Writes source? |
+|---|---|---|
+| `review` | audit findings only | no |
+| `rewrite` | proposal/redline | no |
+| `fix` | complete revised copy + diff + change summary + fact-drift report | no; original unchanged |
+| `fix --in-place` | explicit apply after confirmation + backup | yes; L2/L3 require a signed apply |
+| `diff` | read-only fact-drift report | no |
+
+CI `check` uses the `review` behavior: audit only, no source writes.

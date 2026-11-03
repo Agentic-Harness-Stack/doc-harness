@@ -38,7 +38,7 @@ Milestone: [Sprint 1](https://github.com/Agentic-Harness-Stack/doc-harness/miles
 | Release | Scope | Exit |
 |---|---|---|
 | v0.2.0-beta | `diff`, ledger-lite, roadmap + one argument rule, CLI JSON/HTML, 10 cases | beta user sees protected-fact drift in <5 min; 10-case benchmark reproducible |
-| v0.2.0 | claim graph, MiniCheck/ProvenanceGuard, genre profiles, LLM argument audit/L3, proposal-first rewrite assist, MCP, 30 dev cases | claim/evidence gates; MCP security; zero unsigned L3; default rewrite writes nothing |
+| v0.2.0 | claim graph, MiniCheck/ProvenanceGuard, genre profiles, LLM argument audit/L3, command-level rewrite defaults, MCP, 30 dev cases | claim/evidence gates; MCP security; zero unsigned L3; `review`/`check`/`rewrite`/`fix` defaults match D12; only `fix --in-place` writes |
 | v0.3.0 | 300 frozen cases, Word/Feishu/editor integrations, domain packs, enterprise | frozen-test gates; no SOTA claim before this |
 
 ## Sprint 2: v0.2.0-beta walking skeleton
@@ -47,7 +47,7 @@ The beta is a vertical slice, not a second platform.
 
 - Document-only scope (D13): DOCX/MD/TXT/HTML writable; PDF read-only audit; no
   PPTX/XLSX.
-- `doc-harness diff <source> <rewrite>`: numbers, dates, units, ranges,
+- `doc-harness diff <source> <rewrite>`: read-only; numbers, dates, units, ranges,
   negations, modalities, conditions; roadmap structure drift.
 - Ledger-lite integrated into the audit path; facts with spans, no claim graph.
 - Roadmap rule + one argument rule; no LLM dependency.
@@ -69,21 +69,25 @@ valid; runtime/MCP/claim graph explicitly deferred. Tag `v0.2.0-beta.1`.
   empty advice, missing decision request.
 - L3 governance: steelman, counterargument, facts-to-preserve, dissent, rollback,
   S1+ sign-off, change log.
-- Rewrite assist (D12): default `rewrite` is proposal/redline only; L1 safe edits
-  require `--apply-safe --yes` with backup + post-diff + rollback; L2/L3 require a
-  signed `apply`; DOCX uses Track Changes and keeps the original; Markdown/TXT/HTML
-  L1 may write in place after backup, while L2/L3 write a patch/new file; no silent
-  overwrite.
-- MCP MVP: 6 read-only tools + 1 proposal tool; path allowlist; no source writes
-  unless `allow_write=true` and a signed apply.
+- Rewrite commands (D12): `review`/CI `check` audit only; `rewrite` returns a
+  proposal/redline; `fix` returns a complete revised copy plus diff, change
+  summary, and fact-drift report while leaving the original unchanged; `diff` is
+  read-only; only explicit `fix --in-place` writes, after confirmation + backup,
+  with L2/L3 signed apply. DOCX uses Track Changes and keeps the original;
+  `--output` writes a new file. `rewrite` and `fix` are separate commands; no
+  silent overwrite.
+- MCP MVP: 6 read-only tools + `rewrite_document` (complete revised content +
+  diff; no source write unless `allow_write=true`, and L2/L3 require a signed
+  apply); path allowlist.
 - 30-case dev set, 3 annotator roles, blind protocol, Krippendorff's alpha >=0.6.
 
 **Exit gate:** claim recall >=0.80 / precision >=0.75; evidence link precision
 >=0.80; MiniCheck kappa >=0.6; P0 recall >=0.85 / precision >=0.80; plan
-contradictions 9/10; empty advice 8/10; zero unsigned L3 applications; default
-rewrite leaves the source byte-identical; L1 apply/rollback and unsigned L2/L3
-block tests pass; DOCX original hash unchanged; MCP security tests pass; dev set
-frozen with provenance/license.
+contradictions 9/10; empty advice 8/10; zero unsigned L3 applications; `review`
+and `rewrite` leave the source byte-identical; `fix` leaves the original
+byte-identical and emits a revised copy + diff + summary + fact-drift; only
+`fix --in-place` writes, and unsigned L2/L3 apply is blocked; DOCX original hash
+unchanged; MCP security tests pass; dev set frozen with provenance/license.
 
 ## Sprint 4: evaluation and release
 
@@ -117,5 +121,5 @@ No license, no public release.
 5. 30-case benchmark design + 6 pilots + v0.1 baseline.
 
 Explicitly not in Sprint 1: LLM judges, MCP, Word/Feishu, 300 cases, blind
-auto-rewrite, threshold tuning. Proposal-first rewrite assist starts in Sprint 3
-under #40; document-only scope is #41.
+auto-rewrite, threshold tuning. Command-level rewrite defaults (D12) start in
+Sprint 3 under #40; document-only scope is #41.

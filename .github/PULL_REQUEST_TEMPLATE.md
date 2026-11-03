@@ -1,4 +1,4 @@
-Reviewer: follow [docs/process/REVIEW.md](docs/process/REVIEW.md).
+Reviewer: follow [docs/process/REVIEW.md](../docs/process/REVIEW.md).
 
 ## What changed
 
