@@ -9,7 +9,7 @@ import sys
 
 MAX_LINES = 800
 JUSTIFY_MIN = 400
-EXCLUDE_PREFIXES = ("schema/", "tests/fixtures/", "LICENSE-docs")
+EXCLUDE_PREFIXES = ("schema/", "tests/fixtures/", "benchmark/public/cases/", "LICENSE-docs")
 EXCLUDE_FILES = {"uv.lock"}
 
 
