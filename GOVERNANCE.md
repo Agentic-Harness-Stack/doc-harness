@@ -48,4 +48,6 @@ settings in `BRANCH-PROTECTION.md`.
 ## License
 
 Code: Apache-2.0. Documentation and synthetic examples: CC-BY-4.0; see `LICENSE-docs`.
-Public release is blocked until the `tech-deai` rule provenance is resolved.
+The vendored `tech-deai` code is Apache-2.0 under the authorization recorded in
+`NOTICE` for issue #11. Public release requires `scripts/check_licenses.py` and the
+[license inventory](docs/process/LICENSE-INVENTORY.md) to pass.

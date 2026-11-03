@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Doc-Harness contributors
+# SPDX-License-Identifier: Apache-2.0
 """中文技术文档 AI 味 / 模板化风险扫描器（v2）。
 
 与 v1 的差异：

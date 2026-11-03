@@ -272,6 +272,13 @@ We will not claim “state of the art” before a public benchmark. See
   public issues.
 - Code: Apache-2.0. Docs and synthetic examples: CC-BY-4.0. See
   [`LICENSE`](LICENSE) and [`LICENSE-docs`](LICENSE-docs).
+- Data split: public benchmark cases require a license and provenance; private
+  seeds live only in the gitignored `benchmark/private/` and never enter CI or
+  artifacts. See [`docs/process/DATA-POLICY.md`](docs/process/DATA-POLICY.md).
+- Dependencies and vendored code: see
+  [`docs/process/LICENSE-INVENTORY.md`](docs/process/LICENSE-INVENTORY.md). Public
+  wheels/sdists must pass `python3 scripts/check_licenses.py --dist dist
+  --require-deps`.
 
 ## Glossary for contributors
 

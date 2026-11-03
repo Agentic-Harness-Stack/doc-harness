@@ -12,7 +12,7 @@ they make work parallel, evidence-backed, and reviewable.
 | Rules | registry, rules, fixtures, span assertions, FP negatives, benchmark delta | change schema; use pattern text as rule ID |
 | CI | workflows, required checks, flake isolation, build artifacts | weaken gates; hide failures |
 | Reviewer | independent verdict, checklist, blocking comments | review own PR; approve without evidence |
-| Security | threat model, privacy, license, dependency audit, veto | approve license-pending code |
+| Security | threat model, privacy, license, dependency audit, veto | approve license exceptions |
 | Docs | README/docs/changelog/examples/migration | claim unsupported capabilities |
 | Release | version, tag, release notes, rollback | skip gates; delete published tags |
 

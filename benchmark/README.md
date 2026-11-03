@@ -3,7 +3,8 @@
 - `public/manifest.json`：可随仓库发布的合成 smoke + pilot suite，不包含私有文档。
 - `public/cases/`：6 个公开发布的合成 pilot 用例（proposal / architecture /
   report / whitepaper / weekly / minutes）。
-- `private/manifest.local.json`：本地私有 seed，**不提交**（见 `.gitignore`）。
+- `private/manifest.local.json`：本地私有 seed，**不提交**（见 `.gitignore`）；不进入 CI、日志或发布物。
+- 公开用例必须带 `license` 和 `provenance`；`scripts/check_licenses.py` 会在 CI 校验。
 - `run.py`：批量审计，输出 JSON 报告到 `benchmark/reports/`（不提交）。
 
 ```bash

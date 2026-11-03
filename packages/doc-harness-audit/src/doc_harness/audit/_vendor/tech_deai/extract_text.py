@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Doc-Harness contributors
+# SPDX-License-Identifier: Apache-2.0
 """把 docx / md / txt / html 提取为保留段落边界的纯文本或结构化 JSON。
 
 设计目标：

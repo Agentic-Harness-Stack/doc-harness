@@ -6,7 +6,8 @@ also serves the privacy and licensing tasks in issue #11.
 
 Related: [benchmark case design](../benchmarks/case-design.md) ·
 [benchmark methodology](../benchmarks/methodology.md) ·
-[review checklist](REVIEW.md) · [working agreements](WORKING-AGREEMENTS.md).
+[license inventory](LICENSE-INVENTORY.md) · [review checklist](REVIEW.md) ·
+[working agreements](WORKING-AGREEMENTS.md).
 
 ## 1. Data classes
 
@@ -42,11 +43,13 @@ and require:
 | `license` | SPDX identifier; public case text and docs use `CC-BY-4.0`. |
 | `known_findings` | Ground truth, including absence findings; empty for a clean control. |
 
-License split: code, runner, and scripts are Apache-2.0 (`LICENSE`);
-documentation and synthetic case text are CC-BY-4.0 (`LICENSE-docs`).
-Third-party text requires its original license and attribution recorded in
-`provenance`. AI-drafted text records the model family and human edit step;
-numbers in synthetic cases are illustrative and marked as such.
+License split: code, runner, scripts, and the vendored `tech_deai` prototype are
+Apache-2.0 (`LICENSE`); documentation and synthetic case text are CC-BY-4.0
+(`LICENSE-docs`). The full dependency and vendor inventory is in
+[LICENSE-INVENTORY.md](LICENSE-INVENTORY.md). Third-party text requires its
+original license and attribution recorded in `provenance`. AI-drafted text
+records the model family and human edit step; numbers in synthetic cases are
+illustrative and marked as such.
 
 ## 3. Internal data
 
@@ -126,22 +129,25 @@ automated review cannot make this attestation on a human contributor's behalf.
 | Check | Command | Scope |
 | --- | --- | --- |
 | Tracked private paths, secrets, absolute local paths | `python3 scripts/check_privacy.py` | All tracked text files. |
-| Public-release license gate | `python3 scripts/check_privacy.py --public` | Blocks public release while `_vendor/tech_deai` is license-pending. |
-| Private directory is untracked | `git ls-files benchmark/private` | Must print nothing. |
+| Public-release license and provenance gate | `python3 scripts/check_licenses.py --dist dist --require-deps` | Vendor NOTICE, public manifest licenses/provenance, untracked private data, and GPL/AGPL dependency markers. |
+| Private directory is untracked | `git ls-files benchmark/private` | Must print nothing; also checked by `check_licenses.py`. |
 | Public manifest validity | `uv run python benchmark/run.py --split public` | Rejects absolute paths, `..`, and private references. |
 | Review privacy checklist | [REVIEW.md](REVIEW.md) §6 | Every PR. |
 
-CI runs the privacy job on every pull request; the public license gate runs when
-the repository is public. A failure is blocking. Do not silence it with
-`continue-on-error`, path allowlists, or fixture rewrites that hide the data.
+CI runs the privacy job on every pull request and the license job on every push
+and pull request. The license gate inspects only public artifacts, so private-only
+benchmark data is not read and cannot block the check. A failure is blocking. Do
+not silence it with `continue-on-error`, path allowlists, or fixture rewrites that
+hide the data.
 
 ## 8. Release and versioning
 
 - Public releases may contain only public synthetic or properly licensed data.
   Release notes, SBOMs, logs, and artifacts must not contain internal or
   confidential material, private paths, or private case details.
-- A public release is blocked while the vendored `tech-deai` code remains
-  license-pending (see `NOTICE`); isolation or a clean-room rewrite is required.
+- The vendored `tech_deai` prototype is Apache-2.0 under the project-owner
+  authorization recorded in `NOTICE` for issue #11. A public release still
+  requires the license gate to pass and the inventory to be current.
 - Policy changes follow the normal PR process. A classification change that
   weakens privacy or license rules needs maintainer review and a sign-off record.
   This policy does not change the report schema; redaction remains operational

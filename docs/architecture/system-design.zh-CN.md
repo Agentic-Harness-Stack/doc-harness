@@ -95,7 +95,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - 文档是不可信输入：zip bomb、XXE、宏、路径穿越、提示注入。
 - 本地优先；默认不上传、不联网。
 - 私有语料不入库、不进 CI、不上传 artifact。
-- 代码 Apache-2.0；文档 CC-BY-4.0；`tech-deai` 规则 license 待解决，公开前必须重授权或 clean-room 重写。
+- 代码 Apache-2.0；文档 CC-BY-4.0；`tech-deai` 规则已由项目所有者授权改为 Apache-2.0，公开前须通过 license gate。
 - MCP 默认只读；路径白名单、大小限制、超时；只有显式 `allow_write=true` 且签核 apply 才写源文件。
 
 ## 8. 评测与路线图
@@ -112,6 +112,6 @@ Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最�
 
 - v0.1 已可运行：CLI、package/gate tests、1 个合成 public smoke、CI gate；私有 seed 仅内部使用，不入库。
 - 未实现：事实审计、LLM 论证审计、MCP、rewrite assist、30/300 篇公开 benchmark。
-- `tech-deai` license 是公开发布 blocker。
+- 公开前须通过 `scripts/check_licenses.py`；`benchmark/private` 始终不入库。
 
 完整设计、组件图、时序图、数据契约、风险与开放问题见 [system-design.md](system-design.md)。

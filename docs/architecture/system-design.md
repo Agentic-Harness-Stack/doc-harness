@@ -131,8 +131,8 @@ Primary use cases:
 ### 4.3 Constraints
 
 - Private documents must not enter the public benchmark or CI artifacts.
-- `tech-deai` vendored rules currently have no explicit license; public release is
-  blocked until relicensed or clean-room rewritten.
+- `tech-deai` vendored rules are Apache-2.0 under the project-owner authorization
+  recorded in `NOTICE` for issue #11; public artifacts pass the license gate.
 - GPL/AGPL code (e.g., Marker, PyMuPDF) must not enter the core.
 - The engine must work offline; LLM use is opt-in.
 
@@ -543,8 +543,8 @@ Concrete controls and required tests are in decision D8. The minimum set:
 ### 15.3 License
 
 - Code: Apache-2.0. Docs/synthetic examples: CC-BY-4.0 (`LICENSE-docs`).
-- `tech-deai` vendored rules have no explicit license; public release is blocked
-  until relicensed or clean-room rewritten.
+- `tech-deai` vendored rules are Apache-2.0 under the authorization recorded in
+  issue #11; see the license inventory and `NOTICE`.
 - Avoid GPL/AGPL code in the core (e.g., Marker, PyMuPDF).
 
 ## 16. Observability, cost, and performance (v0.2 target)
@@ -630,7 +630,7 @@ Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issue
 
 | Risk | Mitigation |
 |---|---|
-| `tech-deai` license unclear | relicense/clean-room; isolate from public wheel |
+| Third-party license drift | inventory + `check_licenses.py`; keep vendor NOTICE |
 | LLM cost/instability | deterministic first; small models; cache; pin/version; abstain |
 | Benchmark validity | 30/300 cases, human ratings, frozen test, no SOTA claims |
 | Single maintainer | agent roles + independent review; bootstrap rules; second maintainer |

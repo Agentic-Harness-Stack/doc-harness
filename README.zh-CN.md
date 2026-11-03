@@ -220,6 +220,8 @@ uv run doc-harness audit examples/quickstart/sample.md \
 - 评审清单：[`docs/process/REVIEW.md`](docs/process/REVIEW.md)
 - 安全问题：[`SECURITY.md`](SECURITY.md)；不要在公开 issue 粘贴涉密文档。
 - 代码 Apache-2.0；文档与合成示例 CC-BY-4.0。见 [`LICENSE`](LICENSE)、[`LICENSE-docs`](LICENSE-docs)。
+- 数据分层：公开评测用例必须带许可证和来源（provenance）；私有 seed 只放在被 gitignore 的 `benchmark/private/`，不进 CI、不进发布物。见 [`docs/process/DATA-POLICY.md`](docs/process/DATA-POLICY.md)。
+- 依赖与 vendored 代码清单见 [`docs/process/LICENSE-INVENTORY.md`](docs/process/LICENSE-INVENTORY.md)。公开 wheel/sdist 必须通过 `python3 scripts/check_licenses.py --dist dist --require-deps`。
 
 ## 给贡献者的术语表
 

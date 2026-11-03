@@ -20,5 +20,5 @@ Format: Keep a Changelog; versioning: SemVer.
   `not_applicable`.
 - No LLM claim-evidence audit, MCP server, SARIF, or editor integrations.
 - Public benchmark and human ratings are not yet published.
-- Vendored rules from `tech-deai` have no explicit license yet; public release
-  is blocked until resolved.
+- Vendored `tech-deai` rules are Apache-2.0 under the project-owner authorization
+  recorded in `NOTICE` for issue #11; public release still requires the license gate.
