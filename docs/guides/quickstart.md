@@ -24,6 +24,17 @@ FAIL  examples/quickstart/sample.md
   P1  体裁必需件可能缺失：风险/应对
 ```
 
+## Extract the fact ledger
+
+```bash
+uv run doc-harness ledger examples/quickstart/sample.md --format markdown
+uv run doc-harness audit examples/quickstart/sample.md --genre proposal --ledger
+```
+
+`ledger` extracts explicit facts (numbers, percentages, dates, units, sources)
+without an LLM or network access. It is extraction, not a truth verdict;
+`audit --ledger` also marks `fact_fidelity` as `partial`.
+
 ## Write reports
 
 ```bash
@@ -35,20 +46,23 @@ uv run doc-harness audit examples/quickstart/sample.md \
 ## Check drift in a rewrite
 
 ```bash
-uv run doc-harness diff before.md after.md
-uv run doc-harness diff before.md after.md --format json --json /tmp/diff.json
+uv run doc-harness diff examples/quickstart/before.md examples/quickstart/after.md
+uv run doc-harness diff examples/quickstart/before.md examples/quickstart/after.md \
+  --format json --json /tmp/diff.json
 ```
 
-`diff` compares explicit numbers, percentages, dates, units, ranges, negations,
-modalities, conditions, and sources, plus roadmap owner/dependency/acceptance/stop
-markers. It returns `0` when clean and `1` when hard drift (P0/P1) is found. It
-does not call an LLM or the network and never writes either input file.
+The two synthetic examples differ by one protected percentage on purpose, so
+the first command exits `1` (hard drift). `diff` compares explicit numbers,
+percentages, dates, units, ranges, negations, modalities, conditions, and
+sources, plus roadmap owner/dependency/acceptance/stop markers. It returns `0`
+when clean and `1` when hard drift (P0/P1) is found. It does not call an LLM or
+the network and never writes either input file.
 
 ## Exit codes
 
 | Code | Meaning |
 |---:|---|
-| 0 | pass / warn |
+| 0 | pass / warn; ledger: extracted |
 | 1 | fail (no required sign-off) |
 | 2 | input error |
 | 4 | internal error |
