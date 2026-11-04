@@ -1,0 +1,77 @@
+# Ledger 30-case expectation matrix (proposal)
+
+> Status: **proposal for human confirmation. Not an accepted gate result.**
+> Sprint 1 issue #6 requires "30/30 fixtures". The current test suite globs all
+> 56 ledger fixtures but only asserts `>= 30`, and only 9 files have explicit
+> expected-extraction assertions. This page proposes the exact 30 cases and
+> shows current machine output; the **Expected** column must be confirmed by a
+> human before it becomes a test.
+
+- Baseline: `origin/main` @ `37773fb` (2026-11-03).
+- Generator: `build_ledger(path)` + `evaluate_ledger_rules(ledger, text=...)`.
+- Fixtures: `packages/doc-harness-audit/tests/fixtures/ledger/`.
+- "Intent" comes from the existing test groups (positive = the family rule
+  should fire; negative = it should not). It is not a truth claim.
+
+## Review procedure
+
+1. Open each fixture; confirm the proposed intent (positive/negative).
+2. Fill **Expected** with the facts and rule hits a correct extractor should
+   produce. Use `-` for "no fact" and `no hit` for "no rule".
+3. Flag any case where current behavior is wrong; those become bug issues, not
+   silently accepted baseline.
+4. When all 30 are confirmed, replace the `>= 30` assertion with a table-driven
+   test over this matrix (separate PR referencing #6).
+
+## Proposed 30 cases
+
+| Family | Fixture | Intent | Expected (human) | Facts now | Sources now | Anchored | Current hits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NUM | `num-01.md` | positive | 待确认 | 2 (percentage=1, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NUM | `num-02.md` | positive | 待确认 | 2 (number=1, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NUM | `num-03.md` | positive | 待确认 | 2 (percentage=1, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NUM | `num-neg-01.md` | negative | 待确认 | 3 (number=1, source=1, unit=1) | url | yes | - |
+| NUM | `num-neg-02.md` | negative | 待确认 | 4 (date=1, number=1, source=1, unit=1) | document | yes | DH-FACT-DATE-001 |
+| NUM | `num-neg-03.md` | negative | 待确认 | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
+| DATE | `dates.md` | positive | 待确认 | 4 (date=2, modality=2) | none | yes | DH-FACT-DATE-001 |
+| DATE | `date-pos-01.md` | positive | 待确认 | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
+| DATE | `date-pos-02.md` | positive | 待确认 | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
+| DATE | `date-01.md` | negative | 待确认 | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
+| DATE | `date-02.md` | negative | 待确认 | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
+| DATE | `date-neg-01.md` | negative | 待确认 | 2 (date=1, modality=1) | none | yes | - |
+| UNIT | `unit-pos-01.md` | positive | 待确认 | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-pos-02.md` | positive | 待确认 | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-pos-03.md` | positive | 待确认 | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-01.md` | negative | 待确认 | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-02.md` | negative | 待确认 | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `units.md` | negative | 待确认 | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001 |
+| NEG | `negation.md` | positive | 待确认 | 3 (negation=3) | none | yes | DH-FACT-NEG-001 |
+| NEG | `neg-pos-01.md` | positive | 待确认 | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
+| NEG | `neg-pos-02.md` | positive | 待确认 | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
+| NEG | `neg-01.md` | negative | 待确认 | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NEG | `neg-02.md` | negative | 待确认 | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NEG | `neg-neg-01.md` | negative | 待确认 | 1 (negation=1) | none | yes | - |
+| SRC | `source.md` | positive | 待确认 | 5 (percentage=1, source=3, unit=1) | attribution, document, url, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
+| SRC | `src-pos-01.md` | positive | 待确认 | 4 (percentage=1, source=2, unit=1) | attribution, document, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
+| SRC | `src-pos-02.md` | positive | 待确认 | 1 (source=1) | vague | yes | DH-FACT-SRC-001 |
+| SRC | `src-01.md` | negative | 待确认 | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
+| SRC | `src-02.md` | negative | 待确认 | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
+| SRC | `src-neg-01.md` | negative | 待确认 | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
+
+## Observations to review (not verdicts)
+
+- Several "negative" fixtures still emit a **different** family's rule
+  (`num-neg-02/03`, `date-01/02`, `src-neg-01` emit `DH-FACT-DATE-001` or
+  `DH-FACT-NUM-001`). That is acceptable if the negative only means "this
+  family must not fire"; confirm the intended interpretation.
+- `unit-01/02` and `units.md` extract numbers but no unit rule fires; confirm
+  whether that is the intended negative.
+- All extracted facts have `quote_hash`, so `DH-FACT-SPAN-001` cannot fire from
+  these file fixtures; its behavior is covered by synthetic-fact tests.
+
+## Sign-off
+
+- Reviewer: __________
+- Date: __________
+- Decision: [ ] accept this 30-case selection  [ ] change selection (list below)
+- Notes:
