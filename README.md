@@ -103,7 +103,7 @@ In plain language, five things:
 
 | Check | Plain-language question | Status |
 |---|---|---|
-| Facts | Do numbers have a baseline, definition, and source? Were dates, units, or negations changed? | v0.2 |
+| Facts | Do numbers have a baseline, definition, and source? Were dates, units, or negations changed? | **v0.1 partial** |
 | Executable plans | Who owns it, what does it depend on, what counts as success, when should it stop, what does it cost? | **v0.1** |
 | Required content | Does a proposal include risks and trade-offs? Does a decision memo include a decision request? | **v0.1 basic** |
 | Argument quality | Is the conclusion supported? Does the recommendation contradict the evidence? Is “do both” hiding a missing priority? | v0.2 |
