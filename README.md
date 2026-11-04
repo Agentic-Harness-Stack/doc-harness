@@ -177,15 +177,18 @@ Works:
 - Outline vs finished document;
 - Required content for a document type;
 - AI-style writing signals (empty phrases, repeated structures, translationese);
-- Readability and scanability.
+- Readability and scanability;
+- Fact ledger (`ledger`, `audit --ledger`): explicit numbers, percentages,
+  dates, units, negations, modalities, conditions, and sources, plus
+  deterministic candidate rules; no claim graph yet;
+- Source-vs-rewrite drift (`diff`): protected facts and roadmap markers.
 
 Not yet:
 
-- Automatic fact, number, date, unit, and source checks (v0.2);
-- Source-vs-rewrite fact-drift checks (v0.2);
-- Command-level rewrite defaults: `review`/`check` audit only; `rewrite`
-  proposal/redline; `fix` complete revised copy + diff; `diff` read-only; only
-  explicit `fix --in-place` writes (v0.2);
+- Full fact checking (truth, freshness, completeness, source quality) — the
+  ledger extracts facts and flags candidates, but does not verify them (v0.2);
+- Command-level rewrite assist: `review`/`check`, `rewrite`, `fix`, and
+  `fix --in-place` are planned (v0.2); `diff` is already read-only and shipped;
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
 
@@ -245,7 +248,8 @@ audit report (problem + location + reason + suggestion)
 
 ## Design principles
 
-1. **Facts are never rewritten.** Automatic fact checking is v0.2.
+1. **Facts are never rewritten.** v0.1 extracts a fact ledger and flags
+   candidates; full automatic fact checking is v0.2.
 2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
@@ -256,14 +260,14 @@ audit report (problem + location + reason + suggestion)
 
 ## Status
 
-- **v0.1.0 (alpha)**: usable, but deterministic checks only; fact audit is not done.
-- **v0.2.0-beta** (planned): `diff`, fact ledger (a checkable list of facts),
-  roadmap + one argument rule, HTML report (JSON already ships), 10-document
-  public benchmark with human ratings.
+- **v0.1.0 (alpha)**: `audit`, `ledger`, and `diff` ship with deterministic
+  checks only; full fact checking is not done.
+- **v0.2.0-beta** (planned): command-level rewrite assist (`review`/`check`,
+  `rewrite`, `fix`), HTML report (JSON ships), roadmap + one argument rule,
+  10-document public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, command-level rewrite defaults (`review`/`check`, `rewrite`, `fix`,
-  `fix --in-place`, `diff`), MCP (Model Context Protocol) integrations,
-  30-document public benchmark.
+  audit, `fix --in-place` with L2/L3 sign-off, MCP (Model Context Protocol)
+  integrations, 30-document public benchmark.
 - **v0.3.0** (planned): 300-document public benchmark, editor integrations,
   domain packs, enterprise deployment. DOCX Track Changes apply is already part
   of the v0.2.0 rewrite path.
