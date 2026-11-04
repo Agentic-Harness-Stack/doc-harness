@@ -61,11 +61,11 @@ The default output is an **audit report**, not a rewritten document:
 
 - a terminal summary;
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
-- with `rewrite`, a proposal/redline: which section to change, why, and what to
-  preserve;
-- with `fix`, a complete revised copy plus diff, change summary, and fact-drift
-  report; **the original file is unchanged**;
-- with `diff`, a read-only fact-drift report.
+- with the planned `rewrite` (v0.2), a proposal/redline: which section to change,
+  why, and what to preserve;
+- with the planned `fix` (v0.2), a complete revised copy plus diff, change
+  summary, and fact-drift report; **the original file is unchanged**;
+- with `diff` (shipped), a read-only fact-drift report.
 
 Report files are written only when you pass `--json` / `--markdown`. The source
 file is never overwritten by `review`, `check`, `rewrite`, `fix`, or `diff`; v0.2
@@ -94,8 +94,8 @@ findings, it names the requirement that failed. Both include:
 Text-level findings include a quote/offset in JSON; missing-content findings name
 the requirement. Markdown summaries focus on problem, reason, and suggestion.
 
-For a major rewrite, it names the section to restructure and why; a checkable
-facts-to-preserve list is v0.2.
+For a major rewrite, it names the section to restructure and why; `ledger`
+provides a checkable facts list (partial), and full fact checking is v0.2.
 
 ## What it checks
 
@@ -145,8 +145,8 @@ supported.
 |---|---|---|
 | Goal | sound more human, smoother | conclusions supported, plans executable, documents deliverable |
 | Unit | sentence | document, section, plan, decision |
-| Default action | rewrite in place | `review`/`check` audit only; `rewrite` proposal; `fix` revised copy without touching the source |
-| Facts | may be changed or invented | not modified in v0.1; fact checking is v0.2 |
+| Default action | rewrite in place | `review`/`check` audit only; `rewrite` proposal; `fix` revised copy without touching the source (rewrite/fix are planned v0.2; `diff` ships) |
+| Facts | may be changed or invented | not modified in v0.1; `ledger` extracts and flags candidates (partial); full fact checking is v0.2 |
 | Major rewrite | overwrite | complete revised copy by default; only explicit `fix --in-place` writes, with sign-off |
 | Success metric | “sounds human” | fewer missed facts, fewer false positives, less over-editing |
 
@@ -178,9 +178,10 @@ Works:
 - Required content for a document type;
 - AI-style writing signals (empty phrases, repeated structures, translationese);
 - Readability and scanability;
-- Fact ledger (`ledger`, `audit --ledger`): explicit numbers, percentages,
-  dates, units, negations, modalities, conditions, and sources, plus
-  deterministic candidate rules; no claim graph yet;
+- Fact ledger (`ledger`): explicit numbers, percentages, dates, units,
+  negations, modalities, conditions, and sources, with spans; `audit --ledger`
+  adds deterministic candidate rules and marks `fact_fidelity` as `partial`; no
+  claim graph yet;
 - Source-vs-rewrite drift (`diff`): protected facts and roadmap markers.
 
 Not yet:
@@ -253,9 +254,10 @@ audit report (problem + location + reason + suggestion)
 2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
-4. **Report first, don't silently overwrite.** `review`, `check`, `rewrite`,
-   `fix`, and `diff` never write the source; only explicit `fix --in-place`
-   writes, after confirmation + backup and L2/L3 sign-off.
+4. **Report first, don't silently overwrite.** `diff` ships read-only; the
+   planned v0.2 `review`, `check`, `rewrite`, and `fix` commands never write the
+   source; only explicit `fix --in-place` writes, after confirmation + backup and
+   L2/L3 sign-off.
 5. **No detector theater.** Audit documents; do not optimize authorship detectors.
 
 ## Status
@@ -294,12 +296,12 @@ We will not claim “state of the art” before a public benchmark. See
 
 ## Glossary for contributors
 
-- **Rewrite proposal (L3)**: the `rewrite` output: a proposed
+- **Rewrite proposal (L3)**: the planned v0.2 `rewrite` output: a proposed
   delete/replace/restructure, with reasons and facts to preserve; a human must
   approve it.
-- **`fix`**: the author-facing output: a complete revised copy plus diff, change
-  summary, and fact-drift report; the original is unchanged. `fix --in-place` is
-  the explicit write path.
+- **`fix` (planned v0.2)**: the author-facing output: a complete revised copy
+  plus diff, change summary, and fact-drift report; the original is unchanged.
+  `fix --in-place` is the explicit write path.
 - **Must fix / should fix / note (P0/P1/P2)**: severity.
 - **Fact ledger**: a checkable list of numbers, dates, units, sources, negations,
   and risks.
