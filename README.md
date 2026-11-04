@@ -145,8 +145,8 @@ supported.
 |---|---|---|
 | Goal | sound more human, smoother | conclusions supported, plans executable, documents deliverable |
 | Unit | sentence | document, section, plan, decision |
-| Default action | rewrite in place | `review`/`check` audit only; `rewrite` proposal; `fix` revised copy without touching the source (rewrite/fix are planned v0.2; `diff` ships) |
-| Facts | may be changed or invented | not modified in v0.1; `ledger` extracts and flags candidates (partial); full fact checking is v0.2 |
+| Default action | rewrite in place | `review`/`check` audit only; `rewrite` proposal; `fix` revised copy without touching the source (`review`/`check`/`rewrite`/`fix` are planned v0.2; `diff` ships) |
+| Facts | may be changed or invented | not modified in v0.1; `ledger` extracts, `audit --ledger` runs candidate rules (partial); full fact checking is v0.2 |
 | Major rewrite | overwrite | complete revised copy by default; only explicit `fix --in-place` writes, with sign-off |
 | Success metric | “sounds human” | fewer missed facts, fewer false positives, less over-editing |
 
@@ -186,8 +186,9 @@ Works:
 
 Not yet:
 
-- Full fact checking (truth, freshness, completeness, source quality) — the
-  ledger extracts facts and flags candidates, but does not verify them (v0.2);
+- Full fact checking (truth, freshness, completeness, source quality) —
+  `ledger` extracts facts and `audit --ledger` flags candidates, but neither
+  verifies them (v0.2);
 - Command-level rewrite assist: `review`/`check`, `rewrite`, `fix`, and
   `fix --in-place` are planned (v0.2); `diff` is already read-only and shipped;
 - Full argument audit: does each conclusion have evidence? (v0.2);
