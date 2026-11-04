@@ -48,7 +48,7 @@ uv run doc-harness audit examples/quickstart/sample.md \
 ```bash
 uv run doc-harness diff examples/quickstart/before.md examples/quickstart/after.md
 uv run doc-harness diff examples/quickstart/before.md examples/quickstart/after.md \
-  --format json --json /tmp/diff.json
+  --json /tmp/diff.json
 ```
 
 The two synthetic examples differ by one protected percentage on purpose, so
@@ -62,8 +62,8 @@ the network and never writes either input file.
 
 | Code | Meaning |
 |---:|---|
-| 0 | pass / warn; ledger: extracted |
-| 1 | fail (no required sign-off) |
+| 0 | pass / warn; ledger: extracted; diff: no hard drift |
+| 1 | fail (no required sign-off); diff: hard drift (P0/P1) |
 | 2 | input error |
 | 4 | internal error |
 | 5 | fail + required sign-off, or needs_human |
