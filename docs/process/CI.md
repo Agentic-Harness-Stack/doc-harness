@@ -1,7 +1,8 @@
 # CI and release gates
 
-Status: v0.1 baseline. Coverage measured 2026-11-02; PR timing targets are not
-yet measured (3–5 minutes target, 8-minute hard ceiling).
+Status: v0.1 baseline. Coverage measured 2026-11-05; the performance gate
+measures audit latency locally (0.34 s for ~50k chars, 5 s budget). PR
+wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceiling).
 
 ## Current PR jobs
 
@@ -25,11 +26,11 @@ matrix job name directly; renaming a job would silently break protection.
 | `quality` | lint/format/type/import-linter/schema in one fast job | split from `test` |
 | `dependency-audit` | pip-audit on runtime dependencies | non-blocking for 3 PRs, then required |
 | `secret-scan` | gitleaks full history | rotate first, then clean |
-| `benchmark-smoke` | public smoke + artifact | separate from test |
-| `build` | wheel/sdist + twine check | upload artifact |
-| `wheel-smoke` | clean venv install | needs build |
 | `docs` | `mkdocs build --strict` | add mkdocs.yml first |
 | `coverage` | combine matrix, ratchet thresholds | baseline first |
+
+Build, wheel smoke, benchmark, and the performance gate already run inside the
+`test` matrix job; they do not need separate jobs yet.
 
 ## Branch protection
 
@@ -41,10 +42,10 @@ after a second maintainer exists.
 
 ## Coverage
 
-Current gates (2026-11-02): contracts ≥90%, audit ≥85%; coverage is
-package-scoped and `_vendor` is omitted. Measured by PR CI on 2026-11-02: contracts 98.60%, audit
-90.85% (per-package gates; combined totals differ). The earlier ~69% baseline is
-historical.
+Current gates (2026-11-05): contracts ≥90%, audit ≥85%; coverage is
+package-scoped and `_vendor` is omitted. Measured locally on 2026-11-05:
+contracts 97%, audit 91% (per-package gates; combined totals differ). The
+earlier ~69% baseline is historical.
 
 1. Keep per-package gates green.
 2. Add a combined matrix coverage report when the job split is stable.
