@@ -297,7 +297,8 @@ We will not claim “state of the art” before a public benchmark. See
 
 ## Glossary for contributors
 
-- **Rewrite proposal (L3)**: the planned v0.2 `rewrite` output: a proposed
+- **Rewrite proposal (L3)**: `audit` already emits an L3 proposal in v0.1; the
+  planned v0.2 `rewrite` command exposes it as a redline/patch. It proposes a
   delete/replace/restructure, with reasons and facts to preserve; a human must
   approve it.
 - **`fix` (planned v0.2)**: the author-facing output: a complete revised copy
