@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from doc_harness.audit import audit
 from doc_harness.audit.engine import _hit_to_issue
 from doc_harness.audit.rules import analyze
 from doc_harness.audit.rules.registry import ID_RE, RegistryError, RuleRegistry, load_registry
@@ -146,7 +147,11 @@ def test_rule_fixtures_exist_and_scan_rules_trigger(rule_id: str):
         return
     positive = RULE_FIXTURES / f"{rule_id.lower()}-pos.md"
     negative = RULE_FIXTURES / f"{rule_id.lower()}-neg.md"
-    positive_ids = {load_registry().resolve_hit(hit).rule_id for hit in analyze(positive)["pattern_hits"]}
-    negative_ids = {load_registry().resolve_hit(hit).rule_id for hit in analyze(negative)["pattern_hits"]}
+    if rule.dimension == "genre":
+        positive_ids = {issue["rule_id"] for issue in audit(positive)["issues"]}
+        negative_ids = {issue["rule_id"] for issue in audit(negative)["issues"]}
+    else:
+        positive_ids = {load_registry().resolve_hit(hit).rule_id for hit in analyze(positive)["pattern_hits"]}
+        negative_ids = {load_registry().resolve_hit(hit).rule_id for hit in analyze(negative)["pattern_hits"]}
     assert rule_id in positive_ids
     assert rule_id not in negative_ids

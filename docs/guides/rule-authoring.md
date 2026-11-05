@@ -53,8 +53,11 @@ diagnostic that needs human judgment.
 ## 2. Write the fixtures
 
 Ledger rules use `packages/doc-harness-audit/tests/fixtures/ledger/`; scanner
-rules use `packages/doc-harness-audit/tests/fixtures/rules/`. Example pair for
-`DH-FACT-SRC-002` ("source label has no report title/version"):
+rules use `packages/doc-harness-audit/tests/fixtures/rules/`. A fact rule may
+also keep a canonical positive/negative pair under `fixtures/rules/` when it is
+covered by the registry trigger test; the ledger corpus remains under
+`fixtures/ledger/`. Example pair for `DH-FACT-SRC-002` ("source label has no
+report title/version"):
 
 ```markdown
 <!-- .../fixtures/ledger/src-title-pos-01.md -->

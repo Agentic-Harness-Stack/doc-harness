@@ -313,3 +313,27 @@ def test_fixtures_cover_five_extraction_families():
         types.extend(fact.type for fact in build_ledger(path).facts)
     for family in ("number", "date", "unit", "negation", "source"):
         assert types.count(family) >= 5, family
+
+
+FACT_RULE_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "rules"
+FACT_RULE_IDS = [
+    "DH-FACT-NUM-001",
+    "DH-FACT-DATE-001",
+    "DH-FACT-UNIT-001",
+    "DH-FACT-NEG-001",
+    "DH-FACT-SRC-001",
+]
+
+
+@pytest.mark.parametrize("rule_id", FACT_RULE_IDS)
+def test_fact_rule_fixture_pairs_trigger(rule_id: str):
+    stem = rule_id.lower()
+    positive = FACT_RULE_FIXTURES / f"{stem}-pos.md"
+    negative = FACT_RULE_FIXTURES / f"{stem}-neg.md"
+
+    def hits(path: Path) -> set[str]:
+        text = path.read_text(encoding="utf-8")
+        return {hit["rule_id"] for hit in evaluate_ledger_rules(build_ledger(path), text=text)}
+
+    assert rule_id in hits(positive)
+    assert rule_id not in hits(negative)
