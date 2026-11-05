@@ -3,6 +3,30 @@
 All notable changes to this project will be documented here.
 Format: Keep a Changelog; versioning: SemVer.
 
+## [Unreleased]
+
+### Added
+
+- `doc-harness diff`: read-only source-vs-rewrite drift for protected facts
+  (numbers, percentages, dates, units, ranges, negations, modalities,
+  conditions, sources) and roadmap markers.
+- `doc-harness ledger` and `audit --ledger`: ledger-lite extraction of explicit
+  facts with spans; deterministic candidate rules (NUM/DATE/UNIT/NEG/SRC/SPAN).
+- Report contract v2 (`schema_version` 2.0.0) with block-aware `SpanV2`
+  (`block_id`, offsets, `quote_hash`); v1 reports are read and upcast with
+  documented limitations.
+- Stable rule registry (39 active rules) with unique IDs, lookup, and fixture
+  metadata; `scripts/check_rules.py`.
+- Six pilot benchmark cases (`benchmark/public/manifest.json`) with a
+  reproducible runner.
+
+### Changed
+
+- `audit --ledger` marks `fact_fidelity` as `partial` instead of
+  `not_applicable`; it does not verify truth.
+- Schema generation and compatibility checks run in CI; Windows and Linux test
+  lanes are both configured.
+
 ## [0.1.0-alpha] - 2026-11-02
 
 ### Added
