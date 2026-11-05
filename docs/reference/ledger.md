@@ -162,3 +162,7 @@ they are conservative review candidates, not truth verdicts.
 
 Ledger-only findings are limited to P1/P2. They must not be described as
 precision/recall results or as evidence that a document is factually correct.
+
+The proposed 30-case expectation matrix is in
+[ledger-30-case-matrix.md](ledger-30-case-matrix.md). It is **not** an accepted
+gate result until a human confirms the Expected column.
