@@ -5,8 +5,8 @@
 # Sprint 1 status: contracts v0.2 + ledger-lite + CI
 
 Date: 2026-11-05
-Baseline: `origin/main` @ `2a9b735` (includes #69 fixture trigger coverage and
-#70 merge-guardian policy/signoff).
+Baseline: `origin/main` @ `b95b0bc` (includes #69 fixture trigger coverage,
+#70 merge-guardian policy/signoff, #72 README alignment, and #74 outline negative).
 
 ## Exit gate
 
@@ -40,8 +40,8 @@ cases; license status explicit.
 3. Documentation PRs that describe shipped behavior are merged
    (#60/#63/#65/#66/#67/#68); no action.
 4. Rule-fixture review items: #69 added trigger coverage and bumped the seven
-   rule versions to 1.1.0. Remaining optional work: make the outline negative
-   more realistic (author/product call).
+   rule versions to 1.1.0; #74 made the outline negative a finished proposal.
+   No remaining action.
 
 ## Boundaries
 

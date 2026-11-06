@@ -18,7 +18,7 @@ contract baseline:
 
 ## What the signer attests
 
-1. The v2 schema and the four invariants are the intended contract for Sprint 1.
+1. The v2 schema and the three invariants plus the compatibility rule are the intended contract for Sprint 1.
 2. The v1 upcast limitations are acceptable and accurately documented.
 3. No unresolved P0 contract/schema issue remains in the reviewed scope.
 4. Future breaking changes require a new RFC, not an in-place edit of v2.
@@ -32,7 +32,7 @@ contract baseline:
   ruff/format/mypy/lint-imports clean.
 - Migration: `docs/reference/contracts.md` documents the v1 -> v2 upcast and its
   limitations.
-- CI: open PRs report 0 failing checks at this baseline.
+- CI: the main CI gate is green at this baseline.
 
 ## Not covered by this sign-off
 
@@ -54,7 +54,7 @@ Use `docs/process/signoffs/TEMPLATE.md`:
 - Scope: contract/schema only; excludes ledger 30-case, merge automation,
   Sprint 2, and accuracy claims.
 - Expiry: invalid if the RFC, `schema/v2/`, or the three invariants or compatibility rule change;
-  re-sign after such a change.
+  re-sign after such a change; any new commit after the Head SHA invalidates the sign-off.
 
 ## After signing
 
