@@ -10,6 +10,8 @@
   change and does not invalidate the sign-off for the signed head.
 - Author: jiangxuexin (implementation agent)
 - Signer / role: @ralf003, repository owner and maintainer
+- Trust level: S0 (local record; bootstrap governance, not an L3/high-risk product sign-off)
+- Signature / identity reference: none (S0 local record; GitHub @ralf003 identity)
 - Independence: owner is not the implementation agent; independent review records
   are attached to PR #13.
 - Decision: approve

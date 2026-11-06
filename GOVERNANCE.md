@@ -20,7 +20,7 @@ Maintainers review PRs, cut releases, and own the security process.
 - Rule changes require: fixture, regression test, false-positive note, and
   benchmark delta when applicable.
 - Schema-breaking changes require an RFC in `docs/rfcs/`.
-- L3 behavior changes require two human approvals outside the author, including at least one maintainer and at least one external expert.
+- L3 behavior changes require two human approvals outside the author, including at least one maintainer and at least one external expert; the sign-off must be **S1 or stronger** (signed commit/OIDC/enterprise trail). S0 local records are intent only.
 - Public release and license changes require company/legal approval.
 - Governance changes while the project has one maintainer use the bootstrap in
   `WORKING-AGREEMENTS.md` §4.1: one maintainer + independent review record + 7-day
@@ -32,7 +32,9 @@ Maintainers review PRs, cut releases, and own the security process.
 GitHub does not allow self-approval. Until a second human maintainer exists, regular
 PRs use an independent reviewer agent + CI as the review record. High-risk changes
 (schema breaking, L3, security, release, license) still require two human approvers
-outside the author, including at least one external expert. The reviewer agent is never a substitute for human sign-off.
+outside the author, including at least one external expert; the sign-off must be
+S1 or stronger. S0 local records are intent only. The reviewer agent is never a
+substitute for human sign-off.
 
 Branch protection is unavailable on the current private free-plan repository; merge
 discipline is enforced by `WORKING-AGREEMENTS.md` until Pro/public enables the
