@@ -10,6 +10,9 @@ Measurement model: decision D5, tracked in #23.
 - 300 frozen test cases: 10 genres × 30; human-written, human-edited AI, synthetic.
 - Three annotators per case: domain expert, editor, target reader; blind, randomized,
   disagreement adjudicated; report Krippendorff's alpha (target ≥0.6).
+- Separate regression set: 10 synthetic source/rewrite pairs under `benchmark/diff/`
+  (5 clean / 5 mutated); used only for the diff regression test, not for the
+  30/300-case measurement or quality metrics.
 
 ## Measurement model
 

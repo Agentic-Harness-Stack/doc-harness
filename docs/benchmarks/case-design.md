@@ -12,7 +12,7 @@ harness plumbing. It is not the frozen evaluation set. The final claim-bearing
 set remains the 300-case frozen test set described in
 [methodology](methodology.md), with three blind annotators and adjudication.
 
-The 6 public pilots in this change are reduced-length slices (roughly 0.5k-0.9k
+The 6 public pilots are reduced-length slices (roughly 0.5k-0.9k
 chars), not the 2k/10k/50k final tiers. They prove that the manifest, runner,
 matching and reporting path work end to end. They do not measure length effects,
 per-genre quality or generalization.
