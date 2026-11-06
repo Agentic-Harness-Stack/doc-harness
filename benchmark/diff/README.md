@@ -7,18 +7,18 @@ Chinese technical text with no PII.
 
 - `manifest.json`: case list with `expected` (`clean`/`drift`) and, for mutated
   cases, `expected_finding`.
-- `cases/case-01..10-{source,rewrite}.md`: the pair contents.
-- `tests/test_diff_pairs.py`: manifest-driven regression test.
+- `cases/case-01-source.md` ... `case-10-rewrite.md`: the pair contents.
+- Repo-root `tests/test_diff_pairs.py`: manifest-driven regression test.
 
 ## Mutation coverage
 
 | Case | Protected fact | Change | Expected finding |
 |---|---|---|---|
 | 01–05 | none | wording/structure only | `clean`, no hard drift |
-| 06 | percentage | 35% -> 40% | `fact_lost`, P0 |
-| 07 | date | deadline moved | `fact_lost`, P0 |
-| 08 | unit | `ms` -> `s`-style unit change | `unit_mismatch`, P0 |
-| 09 | negation | "不需要" -> "需要" | `fact_lost`, P0 |
+| 06 | percentage | `20%` -> `25%` | `fact_lost`, P0 |
+| 07 | date | gray-release start `2026-04-10` -> `2026-05-10` (full release unchanged) | `fact_lost`, P0 |
+| 08 | unit | `14 天` -> `14 周` | `unit_mismatch`, P0 |
+| 09 | negation | `不支持在线查询` -> `支持在线查询` | `fact_lost`, P0 |
 | 10 | roadmap dependency marker | dependency removed | `roadmap_marker_lost`, P1 |
 
 ## Run
