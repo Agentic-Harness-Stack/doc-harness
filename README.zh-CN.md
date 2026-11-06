@@ -7,11 +7,11 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](ROADMAP.md)
 
-**先审计，再直接改完。**
+**先审计，再改到能交付。**
 
 **你的技术文档，经得起追问吗？**
 
-Doc-Harness 是一个中文技术文档审计与改写工具。v0.1 先审计；v0.2 起，作者入口 `fix` 直接产出改完的副本 + diff + 事实漂移证明，`review`/CI 保持只读。它在汇报、评审、发布之前，帮你找出那些“看起来很专业、实际上没法用”的地方。
+Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audit`、`ledger`、`diff`；`review`/CI 与作者入口 `fix` 计划在 v0.2 提供：`fix` 会产出完整修订副本 + diff + 事实漂移报告，原文件不变。它在汇报、评审、发布之前，帮你找出那些“看起来很专业、实际上没法用”的地方。
 
 面向技术负责人、架构师、文档团队和评审专家。
 
@@ -38,14 +38,14 @@ Doc-Harness 是一个中文技术文档审计与改写工具。v0.1 先审计；
 ```text
 读文档 → 找问题 → 审计报告
                   ├─ 问题在哪、为什么、该补什么
-                  └─ 作者入口：`fix` 完整修订副本 + diff；`--in-place` 才写原文件
+                  └─ 需要大改时：`rewrite` 提案（L3）→ 人工确认；v0.2 的 `fix`：修订副本 + diff，`--in-place` 显式
 ```
 
 v0.1 先审计，**不改原文**；遇到路线图问题时，给一份改写提案，由人决定是否采纳。v0.2 起，`fix` **默认直接产出完整修订副本**（不是只给建议）：包含 diff、变更摘要和事实漂移报告，原文件不变；`review`/CI `check` 仍然只审计；只有显式 `fix --in-place` 才写源文件，L2/L3 需签核。盲目覆盖式改写仍然不是目标。
 
 ## 输出是什么
 
-输出取决于命令：`review`/CI 给**审计报告**；v0.2 的 `fix` 给**完整修订副本**，原文件不动。
+输出取决于命令：v0.1 的 `audit` 给**审计报告**；v0.2 的 `review`/CI 也给审计报告，`fix` 给**完整修订副本**，原文件不动。
 
 - 终端摘要；
 - `report.json` / `report.md`：问题、位置、原因、建议、严重级别；
@@ -204,7 +204,7 @@ uv run doc-harness audit examples/quickstart/sample.md \
   ▼
 审计报告（问题 + 位置 + 原因 + 建议）
   │
-  └─ 需要大改时：`fix` 修订副本 + diff → 审阅/签核；`--in-place` 显式
+  └─ 需要大改时：`rewrite` 提案（L3）→ 人工确认；v0.2 的 `fix`：修订副本 + diff，`--in-place` 显式
 ```
 
 - v0.1 不联网、不调用 LLM、不改源文件。

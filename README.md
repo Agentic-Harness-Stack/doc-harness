@@ -11,10 +11,12 @@
 
 **Does your technical document survive a hard review?**
 
-Doc-Harness is an audit-first tool for Chinese technical documents. `review` and
-CI stay read-only; the author-facing `fix` path produces a complete revised copy
-with a diff and fact-drift proof. Before a review, decision meeting, or
-publication, it finds the parts that look professional but do not actually work.
+Doc-Harness is an audit-first tool for Chinese technical documents. v0.1 ships
+`audit`, `ledger`, and `diff`; `review`/CI and the author-facing `fix` path are
+planned for v0.2. When `fix` ships it will produce a complete revised copy with
+a diff and fact-drift report, leaving the original untouched. Before a review,
+decision meeting, or publication, it finds the parts that look professional but
+do not actually work.
 
 For tech leads, architects, documentation teams, and reviewers.
 
@@ -58,9 +60,9 @@ auto-rewrite remains a non-goal.
 
 ## What it outputs
 
-Output depends on the command: `review`/CI return an **audit report**; the
-planned v0.2 `fix` returns a **complete revised copy** with the original
-untouched.
+Output depends on the command: v0.1 `audit` returns an **audit report**; the
+planned v0.2 `review`/CI also return an audit report, while `fix` will return a
+**complete revised copy** with the original untouched.
 
 - a terminal summary;
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
@@ -167,8 +169,8 @@ cases, or experience.
 - Documentation teams auditing AI-generated drafts;
 - Engineering teams that want document checks in CI.
 
-**Not for**: marketing copy, creative writing, detector evasion, or blind
-overwrites that skip review and sign-off.
+**Not for**: marketing copy, creative writing, detector evasion, or people who
+want to overwrite without review and sign-off.
 
 ## What works today, and what does not
 
@@ -244,8 +246,8 @@ rules (plan, required content, writing quality, readability)
   ▼
 audit report (problem + location + reason + suggestion)
   │
-  └─ major rework: `fix` revised copy + diff → review/sign-off;
-     `--in-place` is explicit
+  └─ major rework: rewrite proposal (L3) → human approval;
+     planned v0.2 `fix`: revised copy + diff, `--in-place` explicit
 ```
 
 - Local-first: no network, no LLM in v0.1, no source edits in v0.1.
