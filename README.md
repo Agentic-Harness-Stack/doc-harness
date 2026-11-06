@@ -7,11 +7,14 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](ROADMAP.md)
 
-**Audit first. Rewrite last.**
+**Audit first. Then fix it.**
 
 **Does your technical document survive a hard review?**
 
-Doc-Harness is an audit tool for Chinese technical documents. Before a review,
+Doc-Harness is an audit-first tool for Chinese technical documents. v0.1 ships
+`audit`, `ledger`, and `diff`; `review`/CI and the author-facing `fix` path are
+planned for v0.2. When `fix` ships it will produce a complete revised copy with
+a diff and fact-drift report, leaving the original untouched. Before a review,
 decision meeting, or publication, it finds the parts that look professional but
 do not actually work.
 
@@ -57,7 +60,9 @@ auto-rewrite remains a non-goal.
 
 ## What it outputs
 
-The default output is an **audit report**, not a rewritten document:
+Output depends on the command: v0.1 `audit` returns an **audit report**; the
+planned v0.2 `review`/CI also return an audit report, while `fix` will return a
+**complete revised copy** with the original untouched.
 
 - a terminal summary;
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
@@ -139,7 +144,7 @@ document can be used: does the plan have an owner, does the decision memo ask fo
 a decision, does the proposal include risks and trade-offs, is the conclusion
 supported.
 
-## Why not a humanizer or a one-click rewriter
+## Why not a humanizer or a blind overwriter
 
 | | Generic rewriter | Doc-Harness |
 |---|---|---|
@@ -164,8 +169,8 @@ cases, or experience.
 - Documentation teams auditing AI-generated drafts;
 - Engineering teams that want document checks in CI.
 
-**Not for**: marketing copy, creative writing, detector evasion, or one-click
-full-document generation.
+**Not for**: marketing copy, creative writing, detector evasion, or people who
+want to overwrite without review and sign-off.
 
 ## What works today, and what does not
 
@@ -241,7 +246,8 @@ rules (plan, required content, writing quality, readability)
   ▼
 audit report (problem + location + reason + suggestion)
   │
-  └─ major rework: rewrite proposal → human approval
+  └─ major rework: rewrite proposal (L3) → human approval;
+     planned v0.2 `fix`: revised copy + diff, `--in-place` explicit
 ```
 
 - Local-first: no network, no LLM in v0.1, no source edits in v0.1.
@@ -252,7 +258,8 @@ audit report (problem + location + reason + suggestion)
 
 1. **Facts are never rewritten.** v0.1 extracts a fact ledger and flags
    candidates; full automatic fact checking is v0.2.
-2. **Fix bad arguments, don't polish them.** Propose a rewrite; do not hide the problem.
+2. **Fix bad arguments, don't polish them.** Produce a revised copy or proposal;
+   do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
 4. **Report first, don't silently overwrite.** `diff` ships read-only; the
