@@ -19,6 +19,8 @@ Format: Keep a Changelog; versioning: SemVer.
   metadata; `scripts/check_rules.py`.
 - Six pilot benchmark cases (`benchmark/public/manifest.json`) with a
   reproducible runner.
+- Ten synthetic source/rewrite diff pairs (`benchmark/diff`) with a
+  manifest-driven regression test; see `benchmark/diff/README.md`.
 
 ### Changed
 
