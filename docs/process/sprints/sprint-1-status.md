@@ -4,9 +4,9 @@
 
 # Sprint 1 status: contracts v0.2 + ledger-lite + CI
 
-Date: 2026-11-05
-Baseline: `origin/main` @ `b95b0bc` (includes #69 fixture trigger coverage,
-#70 merge-guardian policy/signoff, #72 README alignment, and #74 outline negative).
+Date: 2026-11-07
+Baseline: `origin/main` @ `03a95b9` (includes #72/#74, #77 diff pairs,
+#78/#80-#84 benchmark docs, #75 QM policy, and #31 sign-off trust).
 
 ## Exit gate
 
@@ -18,17 +18,17 @@ cases; license status explicit.
 |---|---|---|
 | RFC-0001 accepted | **PENDING (human)** | `docs/rfcs/0001-contract-v2.md` says "accepted for Sprint 1", but no sign-off record exists yet. |
 | Schema v2 generated | PASS | `schema/v2/audit-report.schema.json`, `schema_version` 2.0.0; export produces no diff; compat check passes. |
-| Contract/golden/CI gates green | PASS | Local: contract 10, audit 201, root 17 tests; ruff/format/mypy/lint-imports clean. Remote: main CI gate green at the baseline. |
+| Contract/golden/CI gates green | PASS | Local: contract 10, audit 201, root 27 tests; ruff/format/mypy/lint-imports clean. Remote: main CI gate green at the baseline. |
 | Ledger fixtures 30/30 | **PENDING (human)** | 56 fixtures exist; the suite asserts `>= 30`; 9 files have explicit expected-extraction assertions. The 30-case matrix is merged in `docs/reference/ledger-30-case-matrix.md` (#68, supersedes #62); its Expected column is still `TBD` and needs human confirmation. |
 | Stable rule IDs | PASS | 39 active rules, unique IDs; `scripts/check_rules.py` exits 0; registry lookup + fixture metadata. |
 | 6 pilot cases | PASS | `benchmark/public/manifest.json`: 6 `pilot: true`; `benchmark/run.py` reports pilot 6/6. |
 | License status explicit | PASS | `LICENSE`, `LICENSE-docs`, `docs/process/LICENSE-INVENTORY.md`; `check_licenses --require-deps` and `check_privacy --public` pass. |
 
-## Coverage and performance (measured 2026-11-05)
+## Coverage and performance (measured 2026-11-06)
 
 - Contracts coverage: 97% (gate 90%).
-- Audit coverage: 91% (gate 85%).
-- Perf gate: audit 50,044 chars in 0.34 s (budget 5 s).
+- Audit coverage: 92% (gate 85%).
+- Perf gate: audit 50,044 chars in 0.41 s (budget 5 s).
 
 ## Open decisions before closing
 
@@ -38,10 +38,13 @@ cases; license status explicit.
 2. Confirm the 30-case ledger matrix Expected column (merged matrix); then the
    `>= 30` assertion can become a table-driven test.
 3. Documentation PRs that describe shipped behavior are merged
-   (#60/#63/#65/#66/#67/#68); no action.
+   (#60/#63/#65/#66/#67/#68, #72, #77/#78, #80-#84); no action.
 4. Rule-fixture review items: #69 added trigger coverage and bumped the seven
    rule versions to 1.1.0; #74 made the outline negative a finished proposal.
    No remaining action.
+5. QM policy (#75) is merged and the nightly -> QM auto-merge loop is
+   operational. The release checklist and draft release notes are pending in
+   #79 for human sign-off.
 
 ## Boundaries
 
