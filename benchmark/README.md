@@ -6,6 +6,8 @@
 - `private/manifest.local.json`：本地私有 seed，**不提交**（见 `.gitignore`）；不进入 CI、日志或发布物。
 - 公开用例必须带 `license` 和 `provenance`；`scripts/check_licenses.py` 会在 CI 校验。
 - `run.py`：批量审计，输出 JSON 报告到 `benchmark/reports/`（不提交）。
+- `diff/`：10 组 source/rewrite 合成对（5 clean / 5 mutated），用于受保护事实漂移回归；见
+  [diff/README.md](diff/README.md)。
 
 ```bash
 # public：1 个 smoke + 6 个 pilot
