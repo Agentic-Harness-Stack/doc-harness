@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic source-vs-rewrite pairs for protected-fact drift regression. Chinese technical text; no PII.",
+  "cases": [
+    {
+      "id": "case-01",
+      "source": "cases/case-01-source.md",
+      "rewrite": "cases/case-01-rewrite.md",
+      "expected": "clean",
+      "protected_fact": null
+    },
+    {
+      "id": "case-02",
+      "source": "cases/case-02-source.md",
+      "rewrite": "cases/case-02-rewrite.md",
+      "expected": "clean",
+      "protected_fact": null
+    },
+    {
+      "id": "case-03",
+      "source": "cases/case-03-source.md",
+      "rewrite": "cases/case-03-rewrite.md",
+      "expected": "clean",
+      "protected_fact": null
+    },
+    {
+      "id": "case-04",
+      "source": "cases/case-04-source.md",
+      "rewrite": "cases/case-04-rewrite.md",
+      "expected": "clean",
+      "protected_fact": null
+    },
+    {
+      "id": "case-05",
+      "source": "cases/case-05-source.md",
+      "rewrite": "cases/case-05-rewrite.md",
+      "expected": "clean",
+      "protected_fact": null
+    },
+    {
+      "id": "case-06",
+      "source": "cases/case-06-source.md",
+      "rewrite": "cases/case-06-rewrite.md",
+      "expected": "drift",
+      "protected_fact": "percentage",
+      "expected_finding": {
+        "kind": "fact_lost",
+        "fact_type": "percentage",
+        "severity": "P0"
+      }
+    },
+    {
+      "id": "case-07",
+      "source": "cases/case-07-source.md",
+      "rewrite": "cases/case-07-rewrite.md",
+      "expected": "drift",
+      "protected_fact": "date",
+      "expected_finding": {
+        "kind": "fact_lost",
+        "fact_type": "date",
+        "severity": "P0"
+      }
+    },
+    {
+      "id": "case-08",
+      "source": "cases/case-08-source.md",
+      "rewrite": "cases/case-08-rewrite.md",
+      "expected": "drift",
+      "protected_fact": "unit",
+      "expected_finding": {
+        "kind": "unit_mismatch",
+        "fact_type": "number",
+        "severity": "P0"
+      }
+    },
+    {
+      "id": "case-09",
+      "source": "cases/case-09-source.md",
+      "rewrite": "cases/case-09-rewrite.md",
+      "expected": "drift",
+      "protected_fact": "negation",
+      "expected_finding": {
+        "kind": "fact_lost",
+        "fact_type": "negation",
+        "severity": "P0"
+      }
+    },
+    {
+      "id": "case-10",
+      "source": "cases/case-10-source.md",
+      "rewrite": "cases/case-10-rewrite.md",
+      "expected": "drift",
+      "protected_fact": "roadmap_dependency_marker",
+      "expected_finding": {
+        "kind": "roadmap_marker_lost",
+        "fact_type": "roadmap",
+        "severity": "P1"
+      }
+    }
+  ]
+}
