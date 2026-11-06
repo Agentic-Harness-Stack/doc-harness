@@ -213,6 +213,16 @@ What this table does **not** show:
 - It does not show length, genre or adversarial robustness beyond these six
   short slices.
 
+### Diff regression pairs (separate suite)
+
+`benchmark/diff/` is a separate regression suite for source-vs-rewrite
+protected-fact drift: 10 synthetic pairs, 5 clean and 5 mutated (percentage,
+date, unit, negation, roadmap dependency marker), with a manifest and the
+`tests/test_diff_pairs.py` test. It is **not** part of the 30-case suite or the
+300-case frozen set, and it produces no quality, precision, or recall metric; it
+only proves that the diff path catches the listed mutations. Details:
+[benchmark/diff/README.md](../../benchmark/diff/README.md).
+
 ## 7. Public, private, license and provenance
 
 **Public cases** (`benchmark/public/`):
