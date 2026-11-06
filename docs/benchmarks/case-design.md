@@ -252,7 +252,7 @@ What this table does **not** show:
 
 - Case text: CC-BY-4.0.
 - Runner, manifest and scripts: Apache-2.0.
-- No third-party case text is included in this change.
+- No third-party case text is included in this pilot.
 
 ## 8. Harness interface
 
