@@ -12,10 +12,19 @@ harness plumbing. It is not the frozen evaluation set. The final claim-bearing
 set remains the 300-case frozen test set described in
 [methodology](methodology.md), with three blind annotators and adjudication.
 
-The 6 public pilots in this change are reduced-length slices (roughly 0.5k-0.9k
+The 6 public pilots are reduced-length slices (roughly 0.5k-0.9k
 chars), not the 2k/10k/50k final tiers. They prove that the manifest, runner,
 matching and reporting path work end to end. They do not measure length effects,
 per-genre quality or generalization.
+
+The repository also contains `benchmark/diff/`, a separate regression suite for
+source-vs-rewrite protected-fact drift: 10 synthetic pairs, 5 clean and 5 mutated
+(percentage, date, unit, negation, roadmap dependency marker), with a manifest
+and the `tests/test_diff_pairs.py` test. It is **not** part of the 30-case suite
+or the 300-case frozen set, and it produces no quality, precision, or recall
+metric; the clean pairs assert zero hard drift and the mutated pairs assert the
+listed hard-drift finding. Details:
+[benchmark/diff/README.md](../../benchmark/diff/README.md).
 
 ## 2. 30-case matrix
 
@@ -243,7 +252,7 @@ What this table does **not** show:
 
 - Case text: CC-BY-4.0.
 - Runner, manifest and scripts: Apache-2.0.
-- No third-party case text is included in this change.
+- No third-party case text is included in this pilot.
 
 ## 8. Harness interface
 
