@@ -12,6 +12,8 @@ No dates. Status is evidence-driven.
 - Ledger-lite (`ledger`, `audit --ledger`) with spans; `diff` for
   source-vs-rewrite protected-fact drift.
 - Synthetic public smoke suite + 6 pilot benchmark cases.
+- 10 synthetic source/rewrite diff pairs (`benchmark/diff`) as regression
+  coverage for protected-fact drift.
 - CI, tests, governance baseline.
 
 ## Next (v0.2.0-beta): walking skeleton
