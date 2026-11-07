@@ -171,15 +171,27 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path) -> None:
     for index, (before, after) in enumerate(zip(source_texts, candidate_texts, strict=True)):
         if before == after:
             continue
-        paragraph = RevisionParagraph.from_paragraph(source_doc.paragraphs[index])
+        source_paragraph = source_doc.paragraphs[index]
+        if source_paragraph._p.xpath(".//w:hyperlink | .//w:fldSimple | .//w:bookmarkStart | .//w:ins | .//w:del"):
+            raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains hyperlinks, fields, bookmarks, or revisions")
+        if len(source_paragraph.runs) > 1:
+            raise ApplyError("E_DOCX_STRUCTURE", "paragraph has multiple runs; formatting would be lost")
+        style = source_paragraph.runs[0].style if source_paragraph.runs else None
+        paragraph = RevisionParagraph.from_paragraph(source_paragraph)
         if before:
             paragraph.add_tracked_deletion(0, len(before), author="Doc-Harness")
         if after:
-            paragraph.add_tracked_insertion(after, author="Doc-Harness")
+            paragraph.add_tracked_insertion(after, style=style, author="Doc-Harness")
+    target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(suffix=".docx", dir=target.parent)
     os.close(fd)
     try:
         source_doc.save(temporary)
+        check = RevisionDocument(temporary)
+        check.accept_all()
+        accepted = "\n".join(paragraph.text for paragraph in check.paragraphs)
+        if accepted != "\n".join(candidate_texts):
+            raise ApplyError("E_WRITE_FAILED", "accepted DOCX text does not match the candidate")
         os.replace(temporary, target)
     except BaseException:
         with contextlib.suppress(OSError):
@@ -300,6 +312,8 @@ def apply_rewrite(
         raise ApplyError("E_DRAFT_TAMPERED", "candidate does not match its recorded hash")
     if suffix == ".docx":
         _apply_docx_tracked(source_path, candidate_bytes, target)
+        if _sha_file(source_path) != source_sha:
+            raise ApplyError("E_SOURCE_MUTATED", "source changed during DOCX apply")
         output_sha = _sha_file(target)
         record = ApplyRecord(
             record_id="AR-"

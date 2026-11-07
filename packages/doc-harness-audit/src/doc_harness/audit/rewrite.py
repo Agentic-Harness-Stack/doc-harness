@@ -8,8 +8,10 @@ a plan, applies it in memory, and verifies protected facts and claim evidence.
 from __future__ import annotations
 
 import base64
+import contextlib
 import difflib
 import hashlib
+import os
 import re
 import tempfile
 from pathlib import Path
@@ -336,7 +338,14 @@ def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> Rew
     source_path = Path(source_path)
     candidate_bytes = Path(candidate_path).read_bytes()
     if Path(candidate_path).suffix.lower() == ".docx":
-        candidate_text, _ = extract(candidate_path)
+        fd, candidate_copy = tempfile.mkstemp(suffix=".docx")
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(candidate_bytes)
+            candidate_text, _ = extract(candidate_copy)
+        finally:
+            with contextlib.suppress(OSError):
+                os.unlink(candidate_copy)
     else:
         candidate_text = candidate_bytes.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     source_text, source_blocks = extract(source_path)
