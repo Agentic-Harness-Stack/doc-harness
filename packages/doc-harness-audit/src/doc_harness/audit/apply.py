@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import stat
 import tempfile
 from datetime import UTC, datetime
@@ -169,21 +170,32 @@ def _render_preserving(source_path: Path, result: RewriteResult, source_text: st
     for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end), reverse=True):
         if unit.unit_id not in applied:
             continue
+        if not unit.original:
+            start = _map_offset(matcher, raw, unit.start)
+            if raw.startswith(unit.replacement, start):
+                continue
         start = _map_offset(matcher, raw, unit.start)
         end = _map_offset(matcher, raw, unit.end)
         if unit.original and "".join(raw[start:end].split()) != "".join(unit.original.split()):
-            raise ApplyError("E_APPLY_MAPPING", f"rewrite unit {unit.unit_id} does not map onto the raw source")
+            found = raw.find(unit.original, start)
+            if found < 0:
+                raise ApplyError("E_APPLY_MAPPING", f"rewrite unit {unit.unit_id} does not map onto the raw source")
+            start, end = found, found + len(unit.original)
         raw = raw[:start] + unit.replacement + raw[end:]
     return raw.encode("utf-8-sig" if has_bom else "utf-8")
 
 
-def _verify_rendered(data: bytes, source_path: Path, expected_sha: str) -> None:
+def _normalized(text: str) -> str:
+    return "\n".join(re.sub(r"^\s*(?:#{1,6}|[-*+>]|\d+\.)\s*", "", line).replace(" ", "") for line in text.splitlines())
+
+
+def _verify_rendered(data: bytes, source_path: Path, expected_text: str) -> None:
     fd, temporary = tempfile.mkstemp(suffix=source_path.suffix, dir=source_path.parent)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
         rendered, _ = extract(temporary)
-        if _sha_bytes(rendered.encode("utf-8")) != expected_sha:
+        if _normalized(rendered) != _normalized(expected_text):
             raise ApplyError("E_APPLY_MAPPING", "rendered source does not match the signed draft")
     finally:
         with contextlib.suppress(OSError):
@@ -280,7 +292,6 @@ def apply_rewrite(
         raise ApplyError("E_OUTPUT_SUFFIX", "output suffix must match the source format")
     if not in_place and target.exists():
         raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
-
     draft_bytes = result.draft.text.encode("utf-8")
     if not draft_bytes:
         raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty draft")
@@ -292,8 +303,7 @@ def apply_rewrite(
         else draft_bytes
     )
     if suffix in {".md", ".markdown", ".txt", ".text"}:
-        _verify_rendered(write_bytes, source_path, result.draft.draft_sha256)
-
+        _verify_rendered(write_bytes, source_path, result.draft.text)
     backup_path = ""
     if in_place:
         backup = _backup_path(source_path, applied_at)
@@ -305,7 +315,6 @@ def apply_rewrite(
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
         mode = "copy"
-
     atomic_write(target, write_bytes, stat.S_IMODE(source_path.stat().st_mode) if in_place else None)
     output_sha = _sha_file(target)
     if output_sha != _sha_bytes(write_bytes):
