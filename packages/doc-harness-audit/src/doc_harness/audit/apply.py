@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -168,11 +169,11 @@ def atomic_write(path: Path, data: bytes, *, preserve_from: Path | None = None) 
             handle.flush()
             os.fsync(handle.fileno())
         if preserve_from is not None:
-            stat = preserve_from.stat()
-            os.chmod(temporary, stat.st_mode)
+            source_stat = preserve_from.stat()
+            os.chmod(temporary, stat.S_IMODE(source_stat.st_mode))
             if hasattr(os, "chown"):
                 with contextlib.suppress(OSError):
-                    os.chown(temporary, stat.st_uid, stat.st_gid)
+                    os.chown(temporary, source_stat.st_uid, source_stat.st_gid)
             listxattr = getattr(os, "listxattr", None)
             getxattr = getattr(os, "getxattr", None)
             setxattr = getattr(os, "setxattr", None)
@@ -182,11 +183,12 @@ def atomic_write(path: Path, data: bytes, *, preserve_from: Path | None = None) 
                         setxattr(temporary, name, getxattr(preserve_from, name))
         os.replace(temporary, path)
         if hasattr(os, "O_DIRECTORY"):
-            dir_fd = os.open(path.parent, os.O_DIRECTORY)
-            try:
-                os.fsync(dir_fd)
-            finally:
-                os.close(dir_fd)
+            with contextlib.suppress(OSError):
+                dir_fd = os.open(path.parent, os.O_DIRECTORY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(temporary)
@@ -284,7 +286,7 @@ def apply_rewrite(
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
         mode = "copy"
-    atomic_write(target, write_bytes, preserve_from=source_path)
+    atomic_write(target, write_bytes, preserve_from=source_path if in_place else None)
     output_sha = _sha_file(target)
     if output_sha != _sha_bytes(write_bytes):
         raise ApplyError("E_WRITE_FAILED", "written output does not match the draft")
