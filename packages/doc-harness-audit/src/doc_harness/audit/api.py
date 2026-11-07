@@ -1,5 +1,6 @@
 """Public API for Doc-Harness Audit."""
 
+from .apply import ApplyError, apply_rewrite
 from .claims import build_claim_graph
 from .diff import DiffItem, DiffReport, diff_documents, render_diff_markdown, write_diff
 from .engine import audit, write_report
@@ -14,8 +15,10 @@ from .rewrite import (
 )
 
 __all__ = [
+    "ApplyError",
     "DiffItem",
     "DiffReport",
+    "apply_rewrite",
     "audit",
     "build_claim_graph",
     "build_fact_graph",

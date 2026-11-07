@@ -1,8 +1,10 @@
 """Doc-Harness Audit."""
 
 from .api import (
+    ApplyError,
     DiffItem,
     DiffReport,
+    apply_rewrite,
     audit,
     build_claim_graph,
     build_fact_graph,
@@ -24,9 +26,11 @@ from .api import (
 __version__ = "0.1.0"
 
 __all__ = [
+    "ApplyError",
     "DiffItem",
     "DiffReport",
     "__version__",
+    "apply_rewrite",
     "audit",
     "build_claim_graph",
     "build_fact_graph",
