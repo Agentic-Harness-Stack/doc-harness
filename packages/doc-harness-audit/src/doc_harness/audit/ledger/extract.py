@@ -20,15 +20,15 @@ from doc_harness.contracts import DocumentInfo, Fact, FactLedger, FactType, Sour
 from ..ingest import extract
 
 _NUM = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
-_NUM_RE = re.compile(rf"(?<![\w.]){_NUM}")
+_NUM_RE = re.compile(rf"(?<![\w.])({_NUM})(万|亿)?")
 _RANGE_RE = re.compile(
     rf"(?P<a>{_NUM})\s*(?:-|–|—|~|～|至|到)\s*(?P<b>{_NUM})\s*(?P<unit>[A-Za-z%％/·]+|[\u4e00-\u9fff]{{1,6}})?"
 )
 _DATE_RES = [
-    re.compile(r"\d{4}\s*[-/年]\s*\d{1,2}\s*[-/月]\s*\d{1,2}\s*日?"),
+    re.compile(r"\d{4}\s*[-/年.]\s*\d{1,2}\s*[-/月.]\s*\d{1,2}\s*[日号]?"),
     re.compile(r"\d{4}\s*[-/]\s*\d{1,2}(?![-/]\d)"),
     re.compile(r"\d{4}\s*年(?:\s*\d{1,2}\s*月)?"),
-    re.compile(r"(?<!\d)\d{1,2}\s*月\s*\d{1,2}\s*日"),
+    re.compile(r"(?<!\d)\d{1,2}\s*月\s*\d{1,2}\s*[日号]"),
     re.compile(r"(?<!\d)\d{1,2}\s*月(?!\d)"),
     re.compile(r"(?:Q[1-4]|第?[一二三四1-4]\s*季度)", re.IGNORECASE),
 ]
@@ -36,18 +36,67 @@ _RELATIVE_DATE_RE = re.compile(
     r"今天|昨天|前天|明天|后天|本周|上周|下周|本月|上月|下月|今年|去年|明年|"
     r"本季度|上季度|下季度|近期|最近|目前|当前|未来|年底|年末|月底|月初|上半年|下半年|年内"
 )
+_UNIT_TOKENS = [
+    "请求/分钟",
+    "请求/秒",
+    "摄氏度",
+    "百分点",
+    "Mbps",
+    "Gbps",
+    "Kbps",
+    "QPS",
+    "TPS",
+    "bpm",
+    "万元",
+    "亿元",
+    "美元",
+    "分钟",
+    "小时",
+    "公里",
+    "千米",
+    "KB",
+    "MB",
+    "GB",
+    "TB",
+    "ms",
+    "min",
+    "kg",
+    "℃",
+    "元",
+    "个",
+    "人",
+    "台",
+    "次",
+    "项",
+    "条",
+    "家",
+    "米",
+    "B",
+    "s",
+    "h",
+    "天",
+    "周",
+    "月",
+    "年",
+    "秒",
+    "g",
+    "%",
+    "％",
+    "‰",
+]
 _UNIT_RE = re.compile(
-    r"(?:%|％|‰|百分点|倍|个|人|台|次|项|条|家|"
-    r"请求/秒|请求/分钟|次/秒|QPS|TPS|ms|s|min|h|天|周|月|年|"
-    r"KB|MB|GB|TB|B|Gbps|Mbps|Kbps|bpm|元|万元|亿元|美元|"
-    r"秒|分钟|小时|公里|千米|米|kg|g|℃|摄氏度)"
+    r"(?:" + "|".join(re.escape(token) for token in sorted(_UNIT_TOKENS, key=len, reverse=True)) + r")"
+    r"(?![A-Za-z\u4e00-\u9fff])"
 )
 _NEG_RE = re.compile(
     r"并非不重要|不是没有问题|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不|"
-    r"并非|不是|尚未|未能|未|没有|不得|不能|不会|不应|不支持|不允许|禁止|无需|无须|不再"
+    r"并非|不是|尚未|未能|未|没有|不得|不能|不会|不应|不支持|不允许|禁止|无需|无须|不再|"
+    r"不可|不需要|不应该|不用"
 )
 _NEG_DOUBLE_RE = re.compile(r"并非不|不是没有|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不")
-_MODAL_RE = re.compile(r"必须|应当|应该|需要|可以|可能|建议|拟|计划|预计|有望|或将|禁止|允许")
+_MODAL_RE = re.compile(
+    r"不需要|不应该|不建议|不可|不得|禁止|不允许|无需|无须|不必|不用|必须|必需|应当|应该|需要|建议|推荐|可以|允许|可能|预计|有望|或将|宜|可|须"
+)
 _COND_RE = re.compile(
     r"(?:如果|若|除非|一旦)[^，。；\n]{1,60}|当[^，。；\n]{1,30}时|"
     r"在[^，。；\n]{1,30}情况下|前提是[^，。；\n]{1,40}"
@@ -137,9 +186,20 @@ def _source_fact(
 
 
 def _canonical_date(raw: str) -> str:
-    value = raw.strip().replace("年", "-").replace("月", "-").replace("日", "").replace("/", "-")
+    value = (
+        raw.strip()
+        .replace("年", "-")
+        .replace("月", "-")
+        .replace("日", "")
+        .replace("号", "")
+        .replace("/", "-")
+        .replace(".", "-")
+    )
     value = re.sub(r"\s+", "", value)
-    return value.strip("-")
+    stripped = value.strip("-")
+    if re.fullmatch(r"\d{1,2}", stripped) and "月" in raw:
+        return f"M{int(stripped):02d}"
+    return stripped
 
 
 def _extract_dates(text: str, section: str, path: list[str]) -> tuple[list[Fact], list[tuple[int, int]]]:
@@ -218,9 +278,9 @@ def _extract_numbers(text: str, section: str, path: list[str], consumed: list[tu
         unit = unit_match.group(0) if unit_match else ""
         unit_start = end + len(tail) - len(tail.lstrip())
         unit_end = unit_start + len(unit)
-        if unit in {"%", "％"}:
+        if unit in {"%", "％", "‰"}:
             fact_type = cast(FactType, "percentage")
-            normalized = f"{raw}%"
+            normalized = f"{raw}{unit or '%'}"
         else:
             fact_type = cast(FactType, "number")
             normalized = f"{raw} {unit}".strip()
@@ -268,6 +328,8 @@ def _extract_markers(text: str, section: str, path: list[str]) -> list[Fact]:
                 note = "double negation: scope needs a human check"
             if fact_type == "condition":
                 note = "condition attachment needs a human check"
+            left, right = _sentence_bounds(text, start, end)
+            context = re.sub(r"\s+", " ", text[left:right]).strip()
             facts.append(
                 Fact(
                     fact_id=_fact_id(fact_type, f"{label}:{raw}", start, end, raw),
@@ -277,6 +339,7 @@ def _extract_markers(text: str, section: str, path: list[str]) -> list[Fact]:
                     span=_make_span(text, start, end, section, path),
                     source=_source_from_sentence(text, start, end),
                     note=note,
+                    context=context,
                 )
             )
     return facts

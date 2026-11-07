@@ -79,6 +79,24 @@ _UNIT_ALIASES: dict[str, tuple[str, str, Decimal]] = {
     "元": ("CNY", "money", Decimal("1")),
     "美元": ("USD", "money", Decimal("1")),
     "usd": ("USD", "money", Decimal("1")),
+    "mb/s": ("MB/s", "data_rate", Decimal("1")),
+    "gb/s": ("GB/s", "data_rate", Decimal("1")),
+    "公里": ("km", "length", Decimal("1")),
+    "千米": ("km", "length", Decimal("1")),
+    "米": ("m", "length", Decimal("1")),
+    "kg": ("kg", "mass", Decimal("1")),
+    "g": ("g", "mass", Decimal("1")),
+    "℃": ("C", "temperature", Decimal("1")),
+    "摄氏度": ("C", "temperature", Decimal("1")),
+    "个": ("count", "count", Decimal("1")),
+    "人": ("person", "count", Decimal("1")),
+    "台": ("unit", "count", Decimal("1")),
+    "次": ("time_count", "count", Decimal("1")),
+    "项": ("item", "count", Decimal("1")),
+    "条": ("entry", "count", Decimal("1")),
+    "家": ("org", "count", Decimal("1")),
+    "bpm": ("bpm", "rate", Decimal("1")),
+    "百分点": ("pp", "percent_point", Decimal("1")),
 }
 _ASCII_UNIT_RE = re.compile(r"^[A-Za-z/]+$")
 
@@ -126,8 +144,11 @@ _CONDITION_RE = re.compile(
     r"在[^，。；\n]{1,30}情况下|前提是[^，。；\n]{1,40}"
 )
 _DATE_RE = re.compile(r"^(?P<year>\d{4})(?:-(?P<month>\d{1,2}))?(?:-(?P<day>\d{1,2}))?$")
-_QUARTER_RE = re.compile(r"^(?:Q|第?)(?P<q>[1-4一二三四])(?:季度)?$", re.IGNORECASE)
-_MONTH_DAY_RE = re.compile(r"^(?P<month>\d{1,2})-?(?P<day>\d{1,2})$")
+_QUARTER_RE = re.compile(
+    r"^(?:Q(?P<q>[1-4])|第?(?P<qc>[一二三四1-4])季度)$",
+    re.IGNORECASE,
+)
+_MONTH_DAY_RE = re.compile(r"^(?P<month>\d{1,2})-(?P<day>\d{1,2})$")
 
 
 @dataclass(frozen=True)
@@ -144,6 +165,7 @@ class NormalizedFact:
     source: str = ""
     text: str = ""
     quote_hash: str = ""
+    context: str = ""
 
 
 def _space(text: str) -> str:
@@ -240,10 +262,12 @@ def _canonical_date(normalized: str) -> str:
             return f"{year:04d}"
         except ValueError:
             return f"invalid:{normalized}"
+    if re.fullmatch(r"M\d{2}", value):
+        return value
     quarter = _QUARTER_RE.match(value)
     if quarter:
         mapping = {"一": 1, "二": 2, "三": 3, "四": 4}
-        token = quarter.group("q")
+        token = quarter.group("q") or quarter.group("qc")
         q = int(token) if token.isdigit() else mapping.get(token, 0)
         return f"Q{q}" if 1 <= q <= 4 else f"invalid:{normalized}"
     month_day = _MONTH_DAY_RE.match(value)
@@ -313,9 +337,13 @@ def _normalized_value(fact: Fact) -> tuple[str, str, str, bool, str, str, str]:
     elif fact.type == "negation":
         polarity = True
         value = _space(fact.normalized or fact.text)
+        if fact.context:
+            value = f"{value}|{_space(fact.context)}"
     elif fact.type == "modality":
         modality = _modality(fact.text or fact.normalized) or _space(fact.normalized)
         value = modality
+        if fact.context:
+            value = f"{value}|{_space(fact.context)}"
     elif fact.type == "condition":
         match = _CONDITION_RE.search(fact.text or fact.normalized)
         condition = _space(match.group(0) if match else fact.normalized)
@@ -334,6 +362,7 @@ def _normalized_value(fact: Fact) -> tuple[str, str, str, bool, str, str, str]:
 
 def normalize_fact(fact: Fact) -> NormalizedFact:
     value, unit, dimension, polarity, modality, condition, source = _normalized_value(fact)
+    context = _space(fact.context)
     key = "\x1f".join(
         [
             fact.type,
@@ -344,6 +373,7 @@ def normalize_fact(fact: Fact) -> NormalizedFact:
             modality,
             condition,
             source,
+            context,
         ]
     )
     return NormalizedFact(
@@ -359,6 +389,7 @@ def normalize_fact(fact: Fact) -> NormalizedFact:
         source=source,
         text=fact.text,
         quote_hash=fact.span.quote_hash,
+        context=context,
     )
 
 
@@ -385,6 +416,8 @@ def _numeric_equivalent(a: NormalizedFact, b: NormalizedFact) -> bool:
 def equivalent(left: NormalizedFact, right: NormalizedFact) -> bool:
     if left.type != right.type:
         return False
+    if left.source != right.source:
+        return False
     if left.type in {"number", "percentage", "unit"}:
         return _numeric_equivalent(left, right)
     if left.type == "range":
@@ -396,6 +429,8 @@ def equivalent(left: NormalizedFact, right: NormalizedFact) -> bool:
     if left.type == "negation":
         return left.polarity == right.polarity and left.value == right.value
     if left.type == "modality":
+        if left.context != right.context:
+            return False
         if left.modality in _MODAL_RANK and right.modality in _MODAL_RANK:
             return _MODAL_RANK[left.modality] == _MODAL_RANK[right.modality]
         return left.modality == right.modality

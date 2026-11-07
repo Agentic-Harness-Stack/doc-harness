@@ -45,6 +45,7 @@ class Fact(BaseModel):
     source: Source = Field(default_factory=Source)
     protected: bool = True
     note: str = ""
+    context: str = ""
 
 
 class FactLedger(BaseModel):
