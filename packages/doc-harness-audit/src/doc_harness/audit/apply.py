@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextlib
-import difflib
 import hashlib
 import hmac
 import json
@@ -148,62 +147,6 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
-def _map_offset(matcher: difflib.SequenceMatcher[str], raw: str, offset: int) -> int:
-    for tag, i1, i2, j1, _j2 in matcher.get_opcodes():
-        if i1 <= offset <= i2 and tag == "equal":
-            return j1 + (offset - i1)
-        if i1 <= offset <= i2:
-            return j1
-    return len(raw)
-
-
-def _render_preserving(source_path: Path, result: RewriteResult, source_text: str) -> bytes:
-    raw_bytes = source_path.read_bytes()
-    has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
-    try:
-        raw = raw_bytes.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ApplyError("E_APPLY_ENCODING", "source is not valid UTF-8") from exc
-    applied = set(result.draft.applied_unit_ids)
-    matcher = difflib.SequenceMatcher(None, source_text, raw, autojunk=False)
-    for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end), reverse=True):
-        if unit.unit_id not in applied:
-            continue
-        if not unit.original:
-            start = _map_offset(matcher, raw, unit.start)
-            if raw.startswith(unit.replacement, start):
-                continue
-        start = _map_offset(matcher, raw, unit.start)
-        end = _map_offset(matcher, raw, unit.end)
-        if unit.original:
-            found = raw.find(unit.original, start)
-            if found >= 0:
-                start, end = found, found + len(unit.original)
-        raw = raw[:start] + unit.replacement + raw[end:]
-    return raw.encode("utf-8-sig" if has_bom else "utf-8")
-
-
-def _verify_rendered(data: bytes, source_path: Path, expected_text: str) -> None:
-    rendered_path = _temp_text(data, source_path.suffix, source_path.parent)
-    draft_path = _temp_text(expected_text.encode("utf-8"), source_path.suffix, source_path.parent)
-    try:
-        rendered, _ = extract(rendered_path)
-        draft, _ = extract(draft_path)
-        if rendered != draft:
-            raise ApplyError("E_APPLY_MAPPING", "rendered source does not match the signed draft")
-    finally:
-        for path in (rendered_path, draft_path):
-            with contextlib.suppress(OSError):
-                os.unlink(path)
-
-
-def _temp_text(data: bytes, suffix: str, parent: Path) -> Path:
-    fd, name = tempfile.mkstemp(suffix=suffix, dir=parent)
-    with os.fdopen(fd, "wb") as handle:
-        handle.write(data)
-    return Path(name)
-
-
 def _backup_path(source: Path, stamp: str) -> Path:
     safe_stamp = stamp.replace(":", "").replace("+", "_")
     candidate = source.with_name(f"{source.stem}.bak-{safe_stamp}{source.suffix}")
@@ -291,13 +234,22 @@ def apply_rewrite(
         raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty draft")
     if _sha_bytes(draft_bytes) != result.draft.draft_sha256:
         raise ApplyError("E_DRAFT_TAMPERED", "draft text does not match its recorded hash")
-    write_bytes = (
-        _render_preserving(source_path, result, source_text)
-        if suffix in {".md", ".markdown", ".txt", ".text"}
-        else draft_bytes
-    )
+    write_bytes = draft_bytes
     if suffix in {".md", ".markdown", ".txt", ".text"}:
-        _verify_rendered(write_bytes, source_path, result.draft.text)
+        raw_bytes = source_path.read_bytes()
+        try:
+            raw_text = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ApplyError("E_APPLY_ENCODING", "source is not valid UTF-8") from exc
+        if raw_text.replace("\r\n", "\n").replace("\r", "\n") != source_text:
+            raise ApplyError(
+                "E_APPLY_STRUCTURE",
+                "format-preserving apply pending (#101); source structure would be lost",
+            )
+        newline = b"\r\n" if b"\r\n" in raw_bytes else b"\n"
+        write_bytes = write_bytes.replace(b"\n", newline)
+        if raw_bytes.startswith(b"\xef\xbb\xbf"):
+            write_bytes = b"\xef\xbb\xbf" + write_bytes
     backup_path = ""
     if in_place:
         backup = _backup_path(source_path, applied_at)
