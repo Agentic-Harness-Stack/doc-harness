@@ -335,7 +335,10 @@ def reconstruct_mismatch(source_text: str, draft_text: str, plan: RewritePlan) -
 def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> RewriteResult:
     source_path = Path(source_path)
     candidate_bytes = Path(candidate_path).read_bytes()
-    candidate_text = candidate_bytes.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    if Path(candidate_path).suffix.lower() == ".docx":
+        candidate_text, _ = extract(candidate_path)
+    else:
+        candidate_text = candidate_bytes.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     source_text, source_blocks = extract(source_path)
     plan = build_rewrite_plan(source_path, candidate_text, text=source_text, blocks=source_blocks)
     draft = execute_plan(source_text, plan)

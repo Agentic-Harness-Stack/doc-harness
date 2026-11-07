@@ -152,6 +152,41 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
+def _apply_docx_tracked(source: Path, candidate: bytes, target: Path) -> None:
+    from io import BytesIO
+
+    from docx import Document
+    from docx_revisions import RevisionDocument, RevisionParagraph
+
+    source_doc = RevisionDocument(str(source))
+    if source_doc.document.tables:
+        raise ApplyError("E_DOCX_TABLE_UNSUPPORTED", "DOCX tables are not supported by the Track Changes adapter")
+    candidate_doc = Document(BytesIO(candidate))
+    if candidate_doc.tables:
+        raise ApplyError("E_DOCX_TABLE_UNSUPPORTED", "DOCX tables are not supported by the Track Changes adapter")
+    source_texts = [paragraph.text for paragraph in source_doc.paragraphs]
+    candidate_texts = [paragraph.text for paragraph in candidate_doc.paragraphs]
+    if len(source_texts) != len(candidate_texts):
+        raise ApplyError("E_DOCX_STRUCTURE", "paragraph structure changed; Track Changes would be ambiguous")
+    for index, (before, after) in enumerate(zip(source_texts, candidate_texts, strict=True)):
+        if before == after:
+            continue
+        paragraph = RevisionParagraph.from_paragraph(source_doc.paragraphs[index])
+        if before:
+            paragraph.add_tracked_deletion(0, len(before), author="Doc-Harness")
+        if after:
+            paragraph.add_tracked_insertion(after, author="Doc-Harness")
+    fd, temporary = tempfile.mkstemp(suffix=".docx", dir=target.parent)
+    os.close(fd)
+    try:
+        source_doc.save(temporary)
+        os.replace(temporary, target)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+
+
 def _format_group(suffix: str) -> str:
     return {".markdown": ".md", ".text": ".txt", ".htm": ".html"}.get(suffix, suffix)
 
@@ -233,11 +268,8 @@ def apply_rewrite(
     applied_at = _now()
     _check_signoff(signoff, result)
     suffix = source_path.suffix.lower()
-    if suffix == ".docx":
-        raise ApplyError(
-            "E_DOCX_TRACK_CHANGES_PENDING",
-            "DOCX apply requires the Track Changes adapter (tracked separately); no file was written",
-        )
+    if suffix == ".docx" and in_place:
+        raise ApplyError("E_DOCX_IN_PLACE", "DOCX Track Changes writes a copy, not the source")
     if _format_group(result.candidate_suffix) != _format_group(suffix) and result.candidate_b64:
         raise ApplyError("E_CANDIDATE_FORMAT", "candidate format must match the source")
     if suffix in {".html", ".htm"}:
@@ -266,6 +298,25 @@ def apply_rewrite(
         raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty candidate")
     if _sha_bytes(candidate_bytes) != result.candidate_sha256:
         raise ApplyError("E_DRAFT_TAMPERED", "candidate does not match its recorded hash")
+    if suffix == ".docx":
+        _apply_docx_tracked(source_path, candidate_bytes, target)
+        output_sha = _sha_file(target)
+        record = ApplyRecord(
+            record_id="AR-"
+            + hashlib.sha256(
+                f"{source_sha}|{result.draft.draft_sha256}|{result.candidate_sha256}|copy|{target}|{signoff.signoff_id}".encode()
+            ).hexdigest()[:16],
+            source_path=str(source_path),
+            output_path=str(target),
+            source_sha256=source_sha,
+            draft_sha256=result.draft.draft_sha256,
+            candidate_sha256=result.candidate_sha256,
+            mode="copy",
+            applied_unit_ids=list(result.draft.applied_unit_ids),
+            signoff_id=signoff.signoff_id,
+            applied_at=applied_at,
+        )
+        return ApplyResult(record=record, source_byte_unchanged=True, output_sha256=output_sha)
     write_bytes = candidate_bytes
     backup_path = ""
     if in_place:

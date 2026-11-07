@@ -265,6 +265,7 @@ version = "0.1.0"
 source = { editable = "packages/doc-harness-audit" }
 dependencies = [
     { name = "doc-harness-contracts" },
+    { name = "docx-revisions" },
     { name = "pydantic" },
     { name = "python-docx" },
 ]
@@ -272,6 +273,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "doc-harness-contracts", editable = "packages/doc-harness-contracts" },
+    { name = "docx-revisions", specifier = ">=0.1.5" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "python-docx", specifier = ">=1.0" },
 ]
@@ -286,6 +288,19 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = ">=2.7" }]
+
+[[package]]
+name = "docx-revisions"
+version = "0.1.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "lxml" },
+    { name = "python-docx" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ba/fd/4ef9a41a2ed36399a81598cb4a534bb73c782410615871cbcc03ee2e2cc2/docx_revisions-0.1.5.tar.gz", hash = "sha256:b567eb521d8bc51eb87fe5b94227cf5a8f28fdbf97b18d3e58d393652fdac793", size = 324174, upload-time = "2026-04-14T17:49:30.407Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/f8/d425260cade4d519f32bb3822dbcc01c9e7dc94b22dbeb742f4f5578a468/docx_revisions-0.1.5-py3-none-any.whl", hash = "sha256:1f369c5eabbaea450c8214c6ad9de66514e65ff517c6d74db6a15da7c1c8b790", size = 18305, upload-time = "2026-04-14T17:49:29.053Z" },
+]
 
 [[package]]
 name = "grimp"
