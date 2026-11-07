@@ -51,7 +51,7 @@ class Fact(BaseModel):
 class FactLedger(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: str = "1.0.0"
+    schema_version: str = "1.1.0"
     ledger_id: str
     created_at: str
     document: DocumentInfo

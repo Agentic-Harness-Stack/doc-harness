@@ -97,12 +97,28 @@ _UNIT_ALIASES: dict[str, tuple[str, str, Decimal]] = {
     "家": ("org", "count", Decimal("1")),
     "bpm": ("bpm", "rate", Decimal("1")),
     "百分点": ("pp", "percent_point", Decimal("1")),
+    "次/秒": ("次/秒", "rate", Decimal("1")),
+    "次/分钟": ("次/分钟", "rate", Decimal("1")),
+    "毫米": ("mm", "length", Decimal("0.001")),
+    "厘米": ("cm", "length", Decimal("0.01")),
+    "纳米": ("nm", "length", Decimal("0.000000001")),
+    "平方米": ("m2", "area", Decimal("1")),
+    "立方米": ("m3", "volume", Decimal("1")),
+    "个月": ("month", "calendar", Decimal("1")),
+    "晚": ("晚", "time", Decimal("1")),
+    "倍": ("x", "ratio", Decimal("1")),
 }
 _ASCII_UNIT_RE = re.compile(r"^[A-Za-z/]+$")
 
 _MODAL_CUES: tuple[tuple[str, str, int], ...] = tuple(
     sorted(
         [
+            ("不推荐", "not_required", 1),
+            ("非必须", "not_required", 1),
+            ("不禁止", "permitted", 3),
+            ("不得不", "required", 5),
+            ("计划", "uncertain", 6),
+            ("拟", "uncertain", 6),
             ("禁止", "prohibited", 0),
             ("不得", "prohibited", 0),
             ("不可", "prohibited", 0),
@@ -227,6 +243,8 @@ def _unit_from_text(text: str) -> tuple[str, str, Decimal]:
     for alias, info in sorted(_UNIT_ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
         if _ASCII_UNIT_RE.match(alias):
             pattern = re.compile(rf"(?<![A-Za-z]){re.escape(alias)}(?![A-Za-z])\s*$", re.IGNORECASE)
+        elif len(alias) == 1 and re.match(r"[\u4e00-\u9fff]", alias):
+            pattern = re.compile(rf"(?<![\u4e00-\u9fff]){re.escape(alias)}\s*$")
         else:
             pattern = re.compile(rf"{re.escape(alias)}\s*$")
         if pattern.search(value):
@@ -237,6 +255,9 @@ def _unit_from_text(text: str) -> tuple[str, str, Decimal]:
         return ("‰", "percent", Decimal("0.1"))
     if value.endswith("倍"):
         return ("x", "ratio", Decimal("1"))
+    trailing = re.search(r"([A-Za-z%‰/·]+|[\u4e00-\u9fff]{1,6})\s*$", value)
+    if trailing:
+        return (trailing.group(1), "unknown", Decimal("1"))
     return ("", "", Decimal("1"))
 
 
@@ -290,9 +311,12 @@ def _modality(text: str) -> str:
 def _normalized_value(fact: Fact) -> tuple[str, str, str, bool, str, str, str]:
     """Return value, unit, dimension, polarity, modality, condition, source."""
     text = fact.text or fact.normalized
-    unit, dimension, _ = _unit_from_text(text)
-    if not unit:
-        unit, dimension, _ = _unit_from_text(fact.normalized)
+    unit = ""
+    dimension = ""
+    if fact.type in {"number", "percentage", "range", "unit"}:
+        unit, dimension, _ = _unit_from_text(text)
+        if not unit:
+            unit, dimension, _ = _unit_from_text(fact.normalized)
     modality = ""
     condition = ""
     source = ""
@@ -350,7 +374,8 @@ def _normalized_value(fact: Fact) -> tuple[str, str, str, bool, str, str, str]:
         value = condition
     elif fact.type == "source":
         if fact.source and fact.source.kind not in ("", "none"):
-            source = f"{fact.source.kind}:{fact.source.locator}"
+            locator = fact.source.locator.strip()
+            source = f"{fact.source.kind}:{locator or _space(fact.text or fact.normalized)}"
             value = source
         else:
             value = _space(fact.normalized)
@@ -416,7 +441,7 @@ def _numeric_equivalent(a: NormalizedFact, b: NormalizedFact) -> bool:
 def equivalent(left: NormalizedFact, right: NormalizedFact) -> bool:
     if left.type != right.type:
         return False
-    if left.source != right.source:
+    if left.source != right.source and left.type in {"negation", "modality", "condition", "source"}:
         return False
     if left.type in {"number", "percentage", "unit"}:
         return _numeric_equivalent(left, right)

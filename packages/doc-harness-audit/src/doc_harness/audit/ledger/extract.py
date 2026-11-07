@@ -20,7 +20,7 @@ from doc_harness.contracts import DocumentInfo, Fact, FactLedger, FactType, Sour
 from ..ingest import extract
 
 _NUM = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
-_NUM_RE = re.compile(rf"(?<![\w.])({_NUM})(万|亿)?")
+_NUM_RE = re.compile(rf"(?<![A-Za-z0-9_.])({_NUM})(万|亿)?")
 _RANGE_RE = re.compile(
     rf"(?P<a>{_NUM})\s*(?:-|–|—|~|～|至|到)\s*(?P<b>{_NUM})\s*(?P<unit>[A-Za-z%％/·]+|[\u4e00-\u9fff]{{1,6}})?"
 )
@@ -37,6 +37,17 @@ _RELATIVE_DATE_RE = re.compile(
     r"本季度|上季度|下季度|近期|最近|目前|当前|未来|年底|年末|月底|月初|上半年|下半年|年内"
 )
 _UNIT_TOKENS = [
+    "次/分钟",
+    "次/秒",
+    "平方米",
+    "立方米",
+    "毫米",
+    "厘米",
+    "纳米",
+    "毫秒",
+    "个月",
+    "倍",
+    "晚",
     "请求/分钟",
     "请求/秒",
     "摄氏度",
@@ -84,18 +95,20 @@ _UNIT_TOKENS = [
     "％",
     "‰",
 ]
+_UNIT_RIGHT = r"(?![素品])(?![A-Za-z])"
 _UNIT_RE = re.compile(
-    r"(?:" + "|".join(re.escape(token) for token in sorted(_UNIT_TOKENS, key=len, reverse=True)) + r")"
-    r"(?![A-Za-z0-9])"
+    r"(?:" + "|".join(re.escape(token) for token in sorted(_UNIT_TOKENS, key=len, reverse=True)) + r")" + _UNIT_RIGHT
 )
 _NEG_RE = re.compile(
-    r"并非不重要|不是没有问题|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不|"
+    r"不禁止|不推荐|非必须|并非不重要|不是没有问题|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不|"
     r"并非|不是|尚未|未能|未|没有|不得|不能|不会|不应|不支持|不允许|禁止|无需|无须|不再|"
     r"不可|不需要|不应该|不用"
 )
 _NEG_DOUBLE_RE = re.compile(r"并非不|不是没有|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不")
 _MODAL_RE = re.compile(
-    r"不需要|不应该|不建议|不可|不得|禁止|不允许|无需|无须|不必|不用|必须|必需|应当|应该|需要|建议|推荐|可以|允许|可能|预计|有望|或将|宜|可|须"
+    r"不推荐|非必须|不禁止|不得不|不建议|不需要|不应该|不可|不得|禁止|不允许|无需|无须|不必|不用|"
+    r"(?<![不非未无没])(?:必须|必需|应当|应该|需要|建议|推荐|可以|允许|可能|预计|有望|或将|计划)|"
+    r"(?<![\u4e00-\u9fff])(?:宜|可|须|拟)"
 )
 _COND_RE = re.compile(
     r"(?:如果|若|除非|一旦)[^，。；\n]{1,60}|当[^，。；\n]{1,30}时|"
