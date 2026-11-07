@@ -128,6 +128,23 @@ Sources/Anchored: the main table's columns apply. Rule IDs: NUM=`DH-FACT-NUM-001
 
 Sources/Anchored: the main table's columns apply. Rule IDs: DATE=`DH-FACT-DATE-001`, NUM=`DH-FACT-NUM-001`.
 
+## Nightly proposal: NEG family (2026-11-07)
+
+> Proposal only; not a gate result. Evidence at `e8d0b48`.
+> Current facts/hits match the main table; this section records expected behavior.
+> Recorded proposals; not accepted; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `negation.md` | NEG (three negation cues) | 3 (negation=3) | `DH-FACT-NEG-001` | none; matches. |
+| `neg-pos-01.md` | NEG (`并非不重要`) | 1 (negation=1) | `DH-FACT-NEG-001` | none; matches. |
+| `neg-pos-02.md` | NEG (`不是没有问题`) | 1 (negation=1) | `DH-FACT-NEG-001` | none; matches. |
+| `neg-01.md` | negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | `DH-FACT-NUM-001` x2 | decision required: one NUM hit is the heading ordinal `1`, the other is the body `项` value. |
+| `neg-02.md` | negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | `DH-FACT-NUM-001` x2 | decision required: one NUM hit is the heading ordinal `2`, the other is the body `项` value. |
+| `neg-neg-01.md` | negative NEG intent; no hits | 1 (negation=1) | none | none; matches. |
+
+Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001`, NUM=`DH-FACT-NUM-001`.
+
 ## Observations to review (not verdicts)
 
 - Several "negative" fixtures still emit a **different** family's rule
