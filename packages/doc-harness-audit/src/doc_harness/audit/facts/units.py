@@ -59,6 +59,8 @@ _UNIT_ALIASES: dict[str, tuple[str, str, Decimal]] = {
     "kbps": ("Kbps", "data_rate", Decimal("1")),
     "mb/s": ("MB/s", "data_rate", Decimal("1")),
     "gb/s": ("GB/s", "data_rate", Decimal("1")),
+    "kb/s": ("KB/s", "data_rate", Decimal("1")),
+    "tb/s": ("TB/s", "data_rate", Decimal("1")),
     "qps": ("qps", "rate", Decimal("1")),
     "tps": ("tps", "rate", Decimal("1")),
     "rpm": ("rpm", "rate", Decimal("1")),
@@ -117,7 +119,14 @@ def _unit_pattern(token: str) -> str:
 
 
 _UNIT_PATTERNS = tuple(
-    (token, info, re.compile(_unit_pattern(token)))
+    (
+        token,
+        info,
+        re.compile(
+            _unit_pattern(token),
+            re.IGNORECASE if len(token) > 1 else 0,
+        ),
+    )
     for token, info in sorted(_UNIT_ALIASES.items(), key=lambda item: len(item[0]), reverse=True)
 )
 
@@ -295,6 +304,9 @@ def modality(text: str) -> str:
 
 
 def modality_cue(text: str) -> tuple[str, str]:
+    double = re.search(r"不得不|不能不|不可不", text)
+    if double:
+        return (double.group(0), "required")
     for cue, name, _ in _MODAL_CUES:
         if cue in text:
             return cue, name

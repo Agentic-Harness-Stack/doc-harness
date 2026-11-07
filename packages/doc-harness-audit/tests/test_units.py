@@ -5,6 +5,7 @@ from doc_harness.audit.facts.units import (
     conditions,
     metric_from_context,
     modality,
+    modality_cue,
     negation,
     parse_number,
     source_from_context,
@@ -83,3 +84,15 @@ def test_per_mille_and_mass_units() -> None:
     assert unit_from_prefix("kg")[:2] == ("kg", "mass")
     assert unit_from_prefix("g")[:2] == ("g", "mass")
     assert unit_from_prefix("MB/s")[:2] == ("MB/s", "data_rate")
+
+
+def test_uppercase_units_and_double_negation_cue() -> None:
+    assert unit_from_prefix("RPM")[:2] == ("rpm", "rate")
+    assert unit_from_prefix("MS")[:2] == ("ms", "time")
+    assert unit_from_prefix("MIN")[:2] == ("min", "time")
+    assert unit_from_prefix("BPM")[:2] == ("bpm", "rate")
+    assert unit_from_prefix("MBps")[:2] == ("Mbps", "data_rate")
+    assert unit_from_prefix("MB/S")[:2] == ("MB/s", "data_rate")
+    assert unit_from_prefix("KB/s")[:2] == ("KB/s", "data_rate")
+    assert modality_cue("不能不备份")[1] == "required"
+    assert modality_cue("不可不备份")[1] == "required"
