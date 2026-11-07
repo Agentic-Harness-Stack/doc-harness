@@ -19,6 +19,8 @@ class SignoffRecord(_Strict):
     principal: str
     decision: SignoffDecision
     draft_sha256: str
+    source_sha256: str = ""
+    verification_sha256: str = ""
     scope: list[str] = Field(default_factory=list)
     signed_at: str = ""
     expires_at: str = ""

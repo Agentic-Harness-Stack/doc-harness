@@ -7,10 +7,6 @@ Format: Keep a Changelog; versioning: SemVer.
 
 ### Added
 
-- `doc-harness signoff` and `doc-harness apply`: HMAC-SHA256 authenticated
-  sign-off bound to the draft and source; copy by default, explicit `--in-place`
-  with a verified backup and atomic replace. DOCX apply fails closed pending
-  Track Changes (#98).
 - `doc-harness diff`: read-only source-vs-rewrite drift for protected facts
   (numbers, percentages, dates, units, ranges, negations, modalities,
   conditions, sources) and roadmap markers.
@@ -32,8 +28,6 @@ Format: Keep a Changelog; versioning: SemVer.
   `not_applicable`; it does not verify truth.
 - Schema generation and compatibility checks run in CI; Windows and Linux test
   lanes are both configured.
-- Apply output suffixes must match the source; JSON/report outputs cannot
-  overwrite the source or the applied copy.
 
 ## [0.1.0-alpha] - 2026-11-02
 

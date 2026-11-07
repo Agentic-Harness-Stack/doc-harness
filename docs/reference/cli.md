@@ -5,12 +5,6 @@ doc-harness --version
 doc-harness audit <file> [options]
 doc-harness ledger <file> [options]
 doc-harness diff <source> <rewrite> [options]
-doc-harness facts <file> [options]
-doc-harness claims <file> [options]
-doc-harness review <file> [options]
-doc-harness rewrite <source> --candidate <file> [options]
-doc-harness signoff --draft-sha256 <sha> --principal <id> --expires-at <rfc3339> --out <file>
-doc-harness apply <source> --candidate <file> --signoff <file> [options]
 ```
 
 ## audit options
@@ -70,46 +64,23 @@ scope, messages, and design constraints.
 | Code | Meaning |
 |---:|---|
 | 0 | audit: pass / warn; ledger: extracted; diff: no hard drift |
-| 1 | audit: fail without a required sign-off; diff: hard drift (P0/P1); rewrite: blocked draft; apply: rejected or invalid sign-off |
+| 1 | audit: fail without a required sign-off; diff: hard drift (P0/P1) |
 | 2 | input error, including `E_INPUT_NOT_FOUND`, `E_UNSUPPORTED_FORMAT`, and `E_FORMAT_READ_ONLY` |
 | 4 | internal error |
 | 5 | audit: fail with a required sign-off, or `needs_human` |
 
-## Read-only graph and review commands
-
-`facts` writes the Fact v2 slot graph; `claims` writes the claim/evidence graph;
-`review` combines audit, facts, and claims. All three accept `--json PATH` and
-never write the source.
-
-`rewrite SOURCE --candidate FILE` verifies an externally produced rewrite,
-returns a plan plus in-memory draft, and reports fact/claim drift. It accepts
-`--json PATH` and `--markdown PATH`; it never writes the source. Exit `1` means
-the draft is blocked by verification.
-
-## Signed apply
-
-`apply` writes only after rewrite verification passes and the sign-off verifies
-against the exact draft hash, source text hash, and expiry. The sign-off is
-HMAC-SHA256 authenticated with `DOC_HARNESS_SIGNOFF_KEY`; no unsigned JSON is
-accepted. `signoff` creates that record and refuses to run without the key.
-
-| Option | Meaning |
-|---|---|
-| `--candidate PATH` | external rewrite to verify before apply |
-| `--signoff PATH` | authenticated `SignoffRecord` JSON |
-| `--output PATH` | copy destination; default `<name>.fixed<suffix>` |
-| `--in-place` | explicit source write; requires a verified backup and cannot be combined with `--output` |
-| `--json PATH` | write the `ApplyResult`; must not alias an input or the output |
-
-The default is a copy: the source must remain byte-identical. In-place apply
-creates a `<name>.bak-<timestamp><suffix>` backup, verifies it, then atomically
-replaces the source. DOCX apply fails closed with
-`E_DOCX_TRACK_CHANGES_PENDING` until the Track Changes adapter ships; see #98.
-Output suffixes must match the source, so a Markdown draft cannot be written as
-`.docx` or `.pdf`.
-
 ## Planned (v0.2)
 
-`benchmark`, `mcp` subcommands; HTML/SARIF output; `--fail-on`; DOCX Track
-Changes apply (#98). CI `check` uses the `review` behavior: audit only, no source
-writes.
+`benchmark`, `mcp` subcommands; HTML/SARIF output; `--fail-on`.
+
+Planned rewrite commands follow the command-level defaults in D12:
+
+| Command | Default output | Writes source? |
+|---|---|---|
+| `review` | audit findings only | no |
+| `rewrite` | proposal/redline | no |
+| `fix` | complete revised copy + diff + change summary + fact-drift report | no; original unchanged |
+| `fix --in-place` | explicit apply after confirmation + backup | yes; L2/L3 require a signed apply |
+| `diff` | read-only fact-drift report | no |
+
+CI `check` uses the `review` behavior: audit only, no source writes.

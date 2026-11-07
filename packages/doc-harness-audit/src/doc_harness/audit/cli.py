@@ -145,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
 
     signoff_parser = sub.add_parser("signoff", help="用预共享密钥签署草案哈希（HMAC-SHA256）")
     signoff_parser.add_argument("--draft-sha256", required=True)
+    signoff_parser.add_argument("--source-sha256", required=True)
+    signoff_parser.add_argument("--verification-sha256", required=True)
     signoff_parser.add_argument("--principal", required=True)
     signoff_parser.add_argument("--decision", choices=["approved", "rejected"], default="approved")
     signoff_parser.add_argument("--scope", action="append", default=[])
@@ -352,6 +354,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             record = sign_signoff(
                 draft_sha256=args.draft_sha256,
+                source_sha256=args.source_sha256,
+                verification_sha256=args.verification_sha256,
                 principal=args.principal,
                 decision=args.decision,
                 scope=args.scope,
@@ -371,7 +375,8 @@ def main(argv: list[str] | None = None) -> int:
             if not path.exists():
                 print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
                 return 2
-        protected = [args.source, args.candidate, args.signoff, args.output]
+        default_output = args.source.with_name(f"{args.source.stem}.fixed{args.source.suffix}")
+        protected = [args.source, args.candidate, args.signoff, args.output, default_output]
         if args.json and any(path is not None and args.json.resolve() == path.resolve() for path in protected):
             print("error[E_OUTPUT_CONFLICT]: --json must not overwrite an input or the output", file=sys.stderr)
             return 2
