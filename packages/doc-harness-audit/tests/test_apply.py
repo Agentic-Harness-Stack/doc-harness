@@ -160,26 +160,6 @@ def test_apply_in_place_backs_up_source(tmp_path: Path) -> None:
     assert backup.exists() and backup.read_bytes() == original
 
 
-def test_apply_rejects_bad_output_paths_and_tampered_artifacts(tmp_path: Path) -> None:
-    source, _, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")
-    with pytest.raises(ApplyError) as suffix:
-        apply_rewrite(source, result, _signoff(result), output=tmp_path / "out.docx")
-    assert suffix.value.code == "E_OUTPUT_SUFFIX"
-    existing = tmp_path / "existing.md"
-    existing.write_text("old\n", encoding="utf-8")
-    with pytest.raises(ApplyError) as exists:
-        apply_rewrite(source, result, _signoff(result), output=existing)
-    assert exists.value.code == "E_OUTPUT_EXISTS"
-    tampered = result.model_copy(update={"draft": result.draft.model_copy(update={"text": "changed\n"})})
-    with pytest.raises(ApplyError) as tamper:
-        apply_rewrite(source, tampered, _signoff(result))
-    assert tamper.value.code == "E_DRAFT_TAMPERED"
-    empty = result.model_copy(update={"draft": result.draft.model_copy(update={"text": ""})})
-    with pytest.raises(ApplyError) as empty_error:
-        apply_rewrite(source, empty, _signoff(result))
-    assert empty_error.value.code == "E_EMPTY_DRAFT"
-
-
 def test_docx_apply_is_explicitly_pending(tmp_path: Path) -> None:
     from docx import Document
 

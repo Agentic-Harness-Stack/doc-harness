@@ -20,6 +20,7 @@ from doc_harness.contracts import (
     ApplyResult,
     DocHarnessError,
     RewriteResult,
+    RewriteVerification,
     SignoffDecision,
     SignoffRecord,
 )
@@ -59,7 +60,7 @@ def _key(value: str | None = None) -> bytes:
     return secret.encode("utf-8")
 
 
-def verification_digest(verification) -> str:
+def verification_digest(verification: RewriteVerification) -> str:
     data = verification.model_dump(mode="json")
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return _sha_bytes(canonical.encode("utf-8"))
@@ -160,26 +161,30 @@ def _map_offset(source_text: str, raw: str, offset: int) -> int:
 def _render_preserving(source_path: Path, result: RewriteResult, source_text: str) -> bytes:
     raw_bytes = source_path.read_bytes()
     has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
-    raw = raw_bytes.decode("utf-8-sig")
-    cursor = 0
+    raw = raw_bytes.decode("utf-8-sig", errors="ignore")
     applied = set(result.draft.applied_unit_ids)
-    for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end)):
+    for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end), reverse=True):
         if unit.unit_id not in applied:
             continue
-        if not unit.original:
-            index = _map_offset(source_text, raw, unit.start)
-            raw = raw[:index] + unit.replacement + raw[index:]
-            cursor = index + len(unit.replacement)
-            continue
-        index = raw.find(unit.original, cursor)
-        if index < 0:
-            raise ApplyError(
-                "E_APPLY_MAPPING",
-                f"rewrite unit {unit.unit_id} does not map onto the raw source",
-            )
-        raw = raw[:index] + unit.replacement + raw[index + len(unit.original) :]
-        cursor = index + len(unit.replacement)
+        start = _map_offset(source_text, raw, unit.start)
+        end = _map_offset(source_text, raw, unit.end)
+        if unit.original and raw[start:end] != unit.original:
+            raise ApplyError("E_APPLY_MAPPING", f"rewrite unit {unit.unit_id} does not map onto the raw source")
+        raw = raw[:start] + unit.replacement + raw[end:]
     return raw.encode("utf-8-sig" if has_bom else "utf-8")
+
+
+def _verify_rendered(data: bytes, source_path: Path, expected_sha: str) -> None:
+    fd, temporary = tempfile.mkstemp(suffix=source_path.suffix, dir=source_path.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        rendered, _ = extract(temporary)
+        if _sha_bytes(rendered.encode("utf-8")) != expected_sha:
+            raise ApplyError("E_APPLY_MAPPING", "rendered source does not match the signed draft")
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
 
 
 def _format_group(suffix: str) -> str:
@@ -198,6 +203,10 @@ def _backup_path(source: Path, stamp: str) -> Path:
         candidate = source.with_name(f"{source.stem}.bak-{safe_stamp}-{index}{source.suffix}")
         index += 1
     return candidate
+
+
+def atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:
+    _atomic_write(path, data, mode)
 
 
 def _atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:

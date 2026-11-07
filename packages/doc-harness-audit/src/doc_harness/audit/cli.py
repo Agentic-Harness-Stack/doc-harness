@@ -22,7 +22,7 @@ from .api import (
     write_ledger,
     write_report,
 )
-from .apply import ApplyError, apply_rewrite, sign_signoff
+from .apply import ApplyError, apply_rewrite, atomic_write, sign_signoff
 from .diff import DiffReport, render_diff_markdown
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
@@ -374,8 +374,11 @@ def main(argv: list[str] | None = None) -> int:
         except ApplyError as exc:
             print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
             return 2
+        if args.out.exists():
+            print(f"error[E_OUTPUT_EXISTS]: {args.out}", file=sys.stderr)
+            return 2
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(record.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        atomic_write(args.out, (record.model_dump_json(indent=2) + "\n").encode("utf-8"))
         print(record.signoff_id)
         return 0
     if args.cmd == "apply":
