@@ -152,7 +152,7 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
-def _apply_docx_tracked(source: Path, candidate: bytes, target: Path) -> None:
+def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha: str) -> None:
     from io import BytesIO
 
     from docx import Document
@@ -172,10 +172,25 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path) -> None:
         if before == after:
             continue
         source_paragraph = source_doc.paragraphs[index]
-        if source_paragraph._p.xpath(".//w:hyperlink | .//w:fldSimple | .//w:bookmarkStart | .//w:ins | .//w:del"):
-            raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains hyperlinks, fields, bookmarks, or revisions")
-        if len(source_paragraph.runs) > 1:
-            raise ApplyError("E_DOCX_STRUCTURE", "paragraph has multiple runs; formatting would be lost")
+        if source_paragraph._p.xpath(
+            ".//w:hyperlink | .//w:fldSimple | .//w:fldChar | .//w:instrText | .//w:sdt | "
+            ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
+            ".//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
+        ):
+            raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains complex fields, bookmarks, or revisions")
+        styles = {
+            (
+                run.style.name if run.style else "",
+                run.font.name,
+                str(run.font.size),
+                run.bold,
+                run.italic,
+                run.underline,
+            )
+            for run in source_paragraph.runs
+        }
+        if len(styles) > 1:
+            raise ApplyError("E_DOCX_STRUCTURE", "paragraph runs have mixed formatting")
         style = source_paragraph.runs[0].style if source_paragraph.runs else None
         paragraph = RevisionParagraph.from_paragraph(source_paragraph)
         if before:
@@ -187,6 +202,8 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path) -> None:
     os.close(fd)
     try:
         source_doc.save(temporary)
+        if _sha_file(source) != source_sha:
+            raise ApplyError("E_SOURCE_MUTATED", "source changed during DOCX apply")
         check = RevisionDocument(temporary)
         check.accept_all()
         accepted = "\n".join(paragraph.text for paragraph in check.paragraphs)
@@ -311,9 +328,7 @@ def apply_rewrite(
     if _sha_bytes(candidate_bytes) != result.candidate_sha256:
         raise ApplyError("E_DRAFT_TAMPERED", "candidate does not match its recorded hash")
     if suffix == ".docx":
-        _apply_docx_tracked(source_path, candidate_bytes, target)
-        if _sha_file(source_path) != source_sha:
-            raise ApplyError("E_SOURCE_MUTATED", "source changed during DOCX apply")
+        _apply_docx_tracked(source_path, candidate_bytes, target, source_sha)
         output_sha = _sha_file(target)
         record = ApplyRecord(
             record_id="AR-"
