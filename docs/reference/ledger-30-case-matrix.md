@@ -67,6 +67,84 @@ the baseline SHA, not an expected verdict.
 | SRC | `src-02.md` | negative | TBD | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
 | SRC | `src-neg-01.md` | negative | TBD | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
 
+## Nightly proposal: NUM family (2026-11-07)
+
+> Proposal only; not a gate result. PR base: `1b06a1f`; refreshed base: `87760cc`; evidence checked at `37860a6`.
+> Generator: `build_ledger(path)` + `evaluate_ledger_rules(ledger, text=...)`.
+> Expected values below are derived from each fixture's text, independently of
+> the "Facts now" column; the current column is shown only to locate divergences.
+> All rows are proposals. **decision required** marks rows whose expected value is contested; they are recorded as proposals, not accepted; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `num-01.md` | percentage 35% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | NUM | none. |
+| `num-02.md` | number 1200 + `请求/秒`; NUM hit | 2 (number=1, unit=1) | NUM | none. |
+| `num-03.md` | percentage 18% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | NUM | none. |
+| `num-neg-01.md` | number 120 + `ms` + url source; NUM **decision required** | 3 (number=1, source=1, unit=1) | none | Current no-hit comes from `_rule_num` skipping a number with a usable source. The text still has a unit-bearing value; whether the negative intent or the source skip is correct is recorded as decision-required; humans may override. |
+| `num-neg-02.md` | date `去年`, number 0.1, unit `个百分点`, document source; NUM **decision required**; DATE **decision required** | 4 (date=1, number=1, source=1, unit=1); unit fact is `个`, not `个百分点` | DATE | The ledger `_UNIT_RE` matches `个` at offset 0 of the tail `个百分点`, so the unit fact is `个`; `unit_from_prefix("个百分点")` is a separate path and returns empty. This is a real expected-vs-current unit divergence. A baseline exists (`较去年` matches `_BASELINE_RE`), but the usable-source skip in `_rule_num` skips every sourced `number` fact; the `_has_baseline` check only affects `percentage`/`range`. Whether skipping a sourced number with a baseline is intended is recorded as decision-required; humans may override. The DATE hit is a separate extractor effect. |
+| `num-neg-03.md` | date `去年`, percentage 18%, `%` unit; document source (`中国信通院`), attribution source fact also present; NUM **decision required**; DATE **decision required** | 4 (date=1, percentage=1, source=1, unit=1) | DATE | The value is bound to a `document` source with locator `中国信通院`; `_usable_source` is false for `attribution`, so the document binding (plus the `较去年` baseline) is the discriminator, not attribution alone. This is recorded as decision-required; humans may override. |
+
+Sources/Anchored: the main table's columns apply; this proposal proposes
+Expected values as recorded proposals; not accepted; humans may override;
+this is not a gate result.
+Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
+
+> Unit verification (2026-11-07): `build_ledger("inline.md", text="较去年提升 0.1 个百分点（来源：中国信通院报告）。")`
+> emits number `0.1 个` and unit `个`; `unit_from_prefix("个百分点")` returns empty.
+> The Kilo static-review claim that `百分点` wins is not reproduced; A7 reproduced the same current output (`个`). This note is evidence for the recorded divergence, not a gate result.
+
+## Nightly proposal: UNIT family (2026-11-07)
+
+> Proposal only; not a gate result. Evidence at `e561e70`.
+> The main table's `Current hits` are already correct; this section records
+> expected behavior and divergences. Expected values are recorded proposals;
+> not accepted; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `unit-pos-01.md` | NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | `DH-FACT-NUM-001`, `DH-FACT-UNIT-001` | none; matches. |
+| `unit-pos-02.md` | NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | `DH-FACT-NUM-001`, `DH-FACT-UNIT-001` | none; matches. |
+| `unit-pos-03.md` | NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | `DH-FACT-NUM-001`, `DH-FACT-UNIT-001` | none; matches. |
+| `unit-01.md` | number + unit `毫秒` expected from text; current emits no unit fact | 2 (number=2) | `DH-FACT-NUM-001` | decision required: unit-extraction gap vs negative intent; NUM is a different family. |
+| `unit-02.md` | number + unit `毫秒` expected from text; current emits no unit fact | 2 (number=2) | `DH-FACT-NUM-001` | decision required: same gap. |
+| `units.md` | no UNIT (two different metrics) | 4 (number=2, unit=2) | `DH-FACT-NUM-001` | none. |
+
+Sources/Anchored: the main table's columns apply. Rule IDs: NUM=`DH-FACT-NUM-001`, UNIT=`DH-FACT-UNIT-001`.
+
+## Nightly proposal: DATE family (2026-11-07)
+
+> Proposal only; not a gate result. Evidence at `fc3f16f`.
+> Current facts/hits match the main table; this section records expected behavior.
+> Recorded proposals; not accepted; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `dates.md` | DATE (relative `近期` + absolute `2026-03-15`) | 4 (date=2, modality=2) | `DH-FACT-DATE-001` | DATE hit on `近期` only; `2026-03-15` is precise and unflagged. |
+| `date-pos-01.md` | DATE (`3月15日`) | 2 (date=1, modality=1) | `DH-FACT-DATE-001` | none; matches. |
+| `date-pos-02.md` | DATE (`Q3`) | 2 (date=1, modality=1) | `DH-FACT-DATE-001` | none; matches. |
+| `date-01.md` | negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | `DH-FACT-NUM-001` | decision required: NUM-001 fires on the heading ordinal `1`, not a body claim; NUM is a different family. |
+| `date-02.md` | negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | `DH-FACT-NUM-001` | decision required: NUM-001 fires on the heading ordinal `2`, not a body claim; NUM is a different family. |
+| `date-neg-01.md` | negative DATE intent; no DATE hit | 2 (date=1, modality=1) | none | none; matches. |
+
+Sources/Anchored: the main table's columns apply. Rule IDs: DATE=`DH-FACT-DATE-001`, NUM=`DH-FACT-NUM-001`.
+
+## Nightly proposal: NEG family (2026-11-07)
+
+> Proposal only; not a gate result. Evidence at `e8d0b48`.
+> Current facts/hits match the main table; this section records expected behavior.
+> Recorded proposals; not accepted; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `negation.md` | NEG (three negation cues) | 3 (negation=3) | `DH-FACT-NEG-001` | none; matches. |
+| `neg-pos-01.md` | NEG (`并非不重要`) | 1 (negation=1) | `DH-FACT-NEG-001` | none; matches. |
+| `neg-pos-02.md` | NEG (`不是没有问题`) | 1 (negation=1) | `DH-FACT-NEG-001` | none; matches. |
+| `neg-01.md` | negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | `DH-FACT-NUM-001` x2 | decision required: one NUM hit is the heading ordinal `1`, the other is the body `项` value. |
+| `neg-02.md` | negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | `DH-FACT-NUM-001` x2 | decision required: one NUM hit is the heading ordinal `2`, the other is the body `项` value. |
+| `neg-neg-01.md` | negative NEG intent; no hits | 1 (negation=1) | none | none; matches. |
+
+Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001`, NUM=`DH-FACT-NUM-001`.
+
 ## Observations to review (not verdicts)
 
 - Several "negative" fixtures still emit a **different** family's rule

@@ -11,6 +11,8 @@ from doc_harness.audit.facts.units import (
     source_from_context,
     unit_from_prefix,
 )
+from doc_harness.audit.ledger.extract import build_ledger
+from doc_harness.audit.ledger.rules import _parse_unit
 
 
 def test_number_magnitudes_and_chinese_numerals() -> None:
@@ -30,6 +32,16 @@ def test_units_are_anchored_and_ambiguity_is_conservative() -> None:
     assert unit_from_prefix("MB")[:2] == ("MB", "data")
     assert unit_from_prefix("Mbps")[:2] == ("Mbps", "data_rate")
     assert unit_from_prefix("requests")[:2] == ("", "")
+    assert unit_from_prefix("km/h")[:2] == ("km/h", "speed")
+
+
+def test_kmh_survives_ledger_path() -> None:
+    ledger = build_ledger("inline.md", text="速度为 60 km/h。")
+    units = [fact for fact in ledger.facts if fact.type == "unit"]
+    assert any(fact.normalized == "km/h" for fact in units)
+    number = next(fact for fact in ledger.facts if fact.type == "number")
+    assert number.normalized == "60 km/h"
+    assert _parse_unit(number) == "km/h"
 
 
 def test_dates_month_only_and_quarters_do_not_collide() -> None:

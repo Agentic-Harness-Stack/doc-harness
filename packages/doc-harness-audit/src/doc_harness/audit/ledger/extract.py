@@ -38,7 +38,7 @@ _RELATIVE_DATE_RE = re.compile(
 )
 _UNIT_RE = re.compile(
     r"(?:%|％|‰|百分点|倍|个|人|台|次|项|条|家|"
-    r"请求/秒|请求/分钟|次/秒|QPS|TPS|ms|s|min|h|天|周|月|年|"
+    r"请求/秒|请求/分钟|次/秒|km/h|QPS|TPS|ms|s|min|h|天|周|月|年|"
     r"KB|MB|GB|TB|B|Gbps|Mbps|Kbps|bpm|元|万元|亿元|美元|"
     r"秒|分钟|小时|公里|千米|米|kg|g|℃|摄氏度)"
 )
