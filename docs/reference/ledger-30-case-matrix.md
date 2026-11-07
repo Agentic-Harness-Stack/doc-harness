@@ -81,11 +81,12 @@ the baseline SHA, not an expected verdict.
 | `num-02.md` | number 1200 + `请求/秒`; NUM hit | 2 (number=1, unit=1) | NUM | none. |
 | `num-03.md` | percentage 18% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | NUM | none. |
 | `num-neg-01.md` | number 120 + `ms` + url source; NUM **decision required** | 3 (number=1, source=1, unit=1) | none | Current no-hit comes from `_rule_num` skipping a number with a usable source. The text still has a unit-bearing value; whether the negative intent or the source skip is correct needs human confirmation. |
-| `num-neg-02.md` | date `去年`, number 0.1, unit `个百分点`, attribution source; NUM **decision required**; DATE **decision required** | 4 (date=1, number=1, source=1, unit=1) | DATE | Current DATE hit is a side effect of the date extractor, not a validated NUM-negative expectation. Confirm whether DATE should fire. |
+| `num-neg-02.md` | date `去年`, number 0.1, unit `个百分点`, document source; NUM **decision required**; DATE **decision required** | 4 (date=1, number=1, source=1, unit=1); unit fact is `0.1 个` | DATE | Source is `document` (not attribution). `_UNIT_RE` matches `个` before `百分点`, so the only unit fact is `个`; this is a recorded divergence. The DATE hit is a side effect of the date extractor, not a validated NUM-negative expectation; confirm whether DATE should fire. |
 | `num-neg-03.md` | date `去年`, percentage 18%, `%` unit, attribution source; NUM **decision required**; DATE **decision required** | 4 (date=1, percentage=1, source=1, unit=1) | DATE | Same surface shape as `num-01/03` except for the source; current no-NUM is the source-skip side effect. Name the discriminator (usable source + baseline) and confirm it is intended. |
 
-Sources/Anchored: the main table's columns apply; this proposal only fills the
-Expected column and records divergences.
+Sources/Anchored: the main table's columns apply; this proposal proposes
+Expected values pending human acceptance and records divergences.
+
 ## Observations to review (not verdicts)
 
 - Several "negative" fixtures still emit a **different** family's rule
