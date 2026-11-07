@@ -167,6 +167,8 @@ def _rewrite_fact_key(fact) -> tuple[Any, ...]:
         value = parse_number(fact.value)
         if value is None:
             return (fact.kind, fact.value, fact.unit, fact.dimension)
+        if fact.kind == "percentage":
+            return (fact.kind, fact.dimension, decimal_text(value), fact.polarity, fact.modality)
         if fact.dimension in {"time", "data"}:
             _, _, factor = unit_from_prefix(fact.unit)
             return (fact.kind, fact.dimension, decimal_text(value * factor), fact.polarity, fact.modality)
@@ -195,7 +197,7 @@ def _rewrite_fact_key(fact) -> tuple[Any, ...]:
                 if token in {"目前", "当前", "现在", "如今"}
                 else "near"
                 if token in {"近期", "最近"}
-                else "other"
+                else token
             )
             return (fact.kind, "relative", group)
         return (fact.kind, fact.value)
@@ -204,7 +206,8 @@ def _rewrite_fact_key(fact) -> tuple[Any, ...]:
     if fact.kind == "modality":
         return (fact.kind, fact.modality)
     if fact.kind == "condition":
-        return (fact.kind, tuple(fact.conditions))
+        normalized = tuple(re.sub(r"[，,。；;：:\s]+", "", condition) for condition in fact.conditions)
+        return (fact.kind, normalized)
     if fact.kind == "source":
         return (fact.kind, fact.value)
     return (fact.kind, fact.value)
@@ -233,6 +236,11 @@ def verify_rewrite(
     draft_path = Path("draft.md")
     draft_facts = build_fact_graph(draft_path, text=draft_extracted, blocks=draft_blocks)
     draft_claims = build_claim_graph(draft_path, text=draft_extracted, blocks=draft_blocks, fact_graph=draft_facts)
+
+    executed = execute_plan(source_text, plan)
+    if rejected_units is None:
+        rejected_units = executed.rejected_units
+    reconstruction_mismatch = executed.text != draft_text
 
     source_keys = {_rewrite_fact_key(fact) for fact in source_facts.facts}
     draft_keys = {_rewrite_fact_key(fact) for fact in draft_facts.facts}
@@ -292,17 +300,14 @@ def verify_rewrite(
         reasons.append(f"claim evidence lost: {len(claim_drifts)}")
     if rejected_units:
         reasons.append(f"rejected units: {len(rejected_units)}")
+    if reconstruction_mismatch:
+        reasons.append("draft does not match the executable plan")
     if over_editing > OVER_EDIT_WARN:
         reasons.append(f"over-editing: {over_editing:.2%}")
     if new_claims:
         reasons.append(f"new unsupported claims: {len(new_claims)}")
     verdict: Literal["pass", "warn", "fail"]
-    if (
-        fact_drifts
-        or claim_drifts
-        or rejected_units
-        or (plan.units and reconstruct_mismatch(source_text, draft_text, plan))
-    ):
+    if fact_drifts or claim_drifts or rejected_units or reconstruction_mismatch:
         verdict = "fail"
     elif over_editing > OVER_EDIT_FAIL or new_claims:
         verdict = "fail" if over_editing > OVER_EDIT_FAIL else "warn"

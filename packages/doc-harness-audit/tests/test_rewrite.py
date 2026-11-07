@@ -142,3 +142,28 @@ def test_rejected_units_block_verification(tmp_path: Path) -> None:
     verification = verify_rewrite(source_path, draft.text, plan, rejected_units=draft.rejected_units)
     assert verification.blocked
     assert "rejected units" in " ".join(verification.reasons)
+
+
+def test_relative_date_percent_and_condition_edges(tmp_path: Path) -> None:
+    relative, _, _ = _run(tmp_path, "今天上线。\n", "昨天上线。\n")
+    assert relative.verification.blocked
+
+    percent, _, _ = _run(tmp_path, "增长 35%。\n", "增长 350‰。\n")
+    assert not percent.verification.blocked
+
+    condition, _, _ = _run(tmp_path, "如果失败，回滚。\n", "如果失败, 回滚。\n")
+    assert not condition.verification.blocked
+
+
+def test_verify_rewrite_derives_rejected_units_by_default(tmp_path: Path) -> None:
+    source_path = _write(tmp_path, "source.md", "abcdef\n")
+    fact_graph = build_fact_graph(source_path)
+    plan = RewritePlan(
+        plan_id="RP-default-rejected",
+        document=fact_graph.document,
+        units=[RewriteUnit(unit_id="bad", level="L3", start=0, end=2, original="XX", replacement="YY")],
+    )
+    draft = execute_plan("abcdef\n", plan)
+    verification = verify_rewrite(source_path, draft.text, plan)
+    assert verification.blocked
+    assert "rejected units" in " ".join(verification.reasons)
