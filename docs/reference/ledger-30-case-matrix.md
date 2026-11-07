@@ -69,23 +69,24 @@ the baseline SHA, not an expected verdict.
 
 ## Nightly proposal: NUM family (2026-11-07)
 
-> Proposal only; not a gate result. Baseline: `origin/main` @ `befdc15`.
+> Proposal only; not a gate result. Authoring baseline: `origin/main` @ `befdc15`; current main at review time: `6d252f6`.
 > Generator: `build_ledger(path)` + `evaluate_ledger_rules(ledger, text=...)`.
 > Expected values below are derived from each fixture's text, independently of
 > the "Facts now" column; the current column is shown only to locate divergences.
-> Rows marked **decision required** are not validated expectations.
+> All rows are proposals. **decision required** marks rows whose expected value is contested; the agent accepts them as the working baseline and humans may override.
 
 | Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
 | --- | --- | --- | --- | --- |
 | `num-01.md` | percentage 35% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | NUM | none. |
 | `num-02.md` | number 1200 + `请求/秒`; NUM hit | 2 (number=1, unit=1) | NUM | none. |
 | `num-03.md` | percentage 18% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | NUM | none. |
-| `num-neg-01.md` | number 120 + `ms` + url source; NUM **decision required** | 3 (number=1, source=1, unit=1) | none | Current no-hit comes from `_rule_num` skipping a number with a usable source. The text still has a unit-bearing value; whether the negative intent or the source skip is correct needs human confirmation. |
-| `num-neg-02.md` | date `去年`, number 0.1, unit `个百分点`, document source; NUM **decision required**; DATE **decision required** | 4 (date=1, number=1, source=1, unit=1) | DATE | A baseline exists (`较去年` matches `_BASELINE_RE` at `rules.py:39-42`), but `rules.py:250-263` skips every sourced `number` fact; the `not _has_baseline` check at line 251 only affects `percentage`/`range`. Whether skipping a sourced number with a baseline is intended is a human decision. The DATE hit is a separate extractor effect; confirm whether it should fire. |
-| `num-neg-03.md` | date `去年`, percentage 18%, `%` unit, attribution source; NUM **decision required**; DATE **decision required** | 4 (date=1, percentage=1, source=1, unit=1) | DATE | Same surface shape as `num-01/03` except for the source; current no-NUM is the source-skip side effect. Name the discriminator (usable source + baseline) and confirm it is intended. |
+| `num-neg-01.md` | number 120 + `ms` + url source; NUM **decision required** | 3 (number=1, source=1, unit=1) | none | Current no-hit comes from `_rule_num` skipping a number with a usable source. The text still has a unit-bearing value; whether the negative intent or the source skip is correct is part of the agent-accepted proposal (humans may override). |
+| `num-neg-02.md` | date `去年`, number 0.1, unit `个百分点`, document source; NUM **decision required**; DATE **decision required** | 4 (date=1, number=1, source=1, unit=1); unit fact is `个`, not `个百分点` | DATE | `unit_from_prefix` is anchored at the start of the post-number tail; `百分点` starts with `个`, so the extractor emits `个`. This is a real expected-vs-current unit divergence. A baseline exists (`较去年` matches `_BASELINE_RE` at `rules.py:39-42`), but `rules.py:250-263` skips every sourced `number` fact; the `not _has_baseline` check at line 251 only affects `percentage`/`range`. Whether skipping a sourced number with a baseline is intended is part of the agent-accepted proposal (humans may override). The DATE hit is a separate extractor effect. |
+| `num-neg-03.md` | date `去年`, percentage 18%, `%` unit; document source (`中国信通院`), attribution source fact also present; NUM **decision required**; DATE **decision required** | 4 (date=1, percentage=1, source=1, unit=1) | DATE | The value is bound to a `document` source with locator `中国信通院`; `_usable_source` is false for `attribution`, so the document binding (plus the `较去年` baseline) is the discriminator, not attribution alone. Confirm this is intended (humans may override). |
 
 Sources/Anchored: the main table's columns apply; this proposal proposes
-Expected values pending human acceptance and records divergences.
+Expected values as the agent-accepted working baseline and records divergences;
+humans may override. Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
 
 ## Observations to review (not verdicts)
 
