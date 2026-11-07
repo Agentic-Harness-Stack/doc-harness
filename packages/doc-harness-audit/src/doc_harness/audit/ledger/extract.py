@@ -86,7 +86,7 @@ _UNIT_TOKENS = [
 ]
 _UNIT_RE = re.compile(
     r"(?:" + "|".join(re.escape(token) for token in sorted(_UNIT_TOKENS, key=len, reverse=True)) + r")"
-    r"(?![A-Za-z\u4e00-\u9fff])"
+    r"(?![A-Za-z0-9])"
 )
 _NEG_RE = re.compile(
     r"并非不重要|不是没有问题|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不|"
