@@ -1,1 +1,11 @@
-* @ralf003
+# Ownership for notifications and future CODEOWNERS review.
+# The agent review gate, not CODEOWNERS approval, is the merge gate (policy v7).
+* @Agentic-Harness-Stack/maintainers
+
+/packages/doc-harness-contracts/ @Agentic-Harness-Stack/maintainers
+/schema/ @Agentic-Harness-Stack/maintainers
+/.github/ @Agentic-Harness-Stack/maintainers
+/docs/process/ @Agentic-Harness-Stack/maintainers
+/GOVERNANCE.md @Agentic-Harness-Stack/maintainers
+/LICENSE @Agentic-Harness-Stack/maintainers
+/LICENSE-docs @Agentic-Harness-Stack/maintainers

@@ -1,67 +1,113 @@
-# Quality Manager (policy v3)
+# Operating model: agent review gate (policy v7)
 
-Status: active by Owner instruction, 2026-11-07. Supersedes v2.
-The Quality Manager (QM) is an independent role: authors open PRs, the QM runs
-A6/A7 review plus the **Kilo CRITICAL/WARNING hard gate** on the exact head SHA,
-and merges only when every gate passes. The human does not participate in routine
-nightly merges.
+Status: active, 2026-11-07. Supersedes Merge Guardian v1 and Quality Manager
+v2/v5/v6. Precedence: `GOVERNANCE.md` > `WORKING-AGREEMENTS.md` > this file >
+`REVIEW.md`/`CI.md`/`PR-ISSUE-SOP.md`/`WORKING-DISCIPLINE.md`. This file is the canonical merge policy;
+other process documents must defer to it for approval, review evidence, and merge
+method.
 
-## Scope
+## Decision
 
-- Repository: `Agentic-Harness-Stack/doc-harness`, base `main`.
-- Regular PRs: QM review + merge, no human in the loop.
-- High-risk/governance PRs: QM comments “needs human sign-off” and never merges.
-- The QM never writes code, never pushes `main`, and never force-pushes.
+- **No per-PR human approval is required.** The merge gate is an independent
+  agent review plus deterministic CI.
+- The human owner keeps `hold`/veto, policy sign-off, and incident authority; the
+  owner does not approve routine PRs.
+- Removing human approval is not removing approval. Every merge needs a valid
+  `review-record: v1` bound to the exact head SHA.
 
-## Eligibility (all required)
+## Independence
 
-1. PR is open, not draft, base `main`, head from this repository (not a fork).
-2. No `hold` label; `DOC_HARNESS_MERGE_PAUSE=1` is not set.
-3. Changed files do not include `GOVERNANCE.md`, `LICENSE*`, `docs/process/**`,
-   `docs/adr/**`, or `.github/**`.
-4. Size: `additions + deletions <= 400`; if the PR has the `size:justified`
-   label, allow up to `<= 800` (the repository's pr-size hard cap).
-5. Latest check per name: `CI gate`, `dco`, `privacy`, `license`, `pr-title`,
-   `pr-size`, and every `test (...)` matrix job are `success` (skipped/neutral
-   count as success). No failing, pending, or cancelled check.
-6. Hard review gate on the same head SHA:
-   - The latest `<!-- kilo-review -->` comment refers to this head (matching
-     “current HEAD (`<sha>`)”, or created after the head commit). Missing/stale
-     review means wait.
-   - Its `Status` is `No Issues Found`, **or** `Issues Found` with
-     **CRITICAL = 0 and WARNING = 0**. SUGGESTIONs may remain but are recorded.
-   - **A6 `qa-verifier` PASS** (full gate run in a clean worktree) and
-     **A7 `code-reviewer` PASS** (no P0/P1).
-7. GitHub reports `mergeable: true`.
+- Author session and reviewer session must differ.
+- `qa-verifier` (A6) and `code-reviewer` (A7) are independent read-only roles;
+  neither edits the PR.
+- Kilo Code Review is an external required check. A successful check run is not
+  evidence that `CRITICAL=0`/`WARNING=0`; the review record must state both.
+- The Quality Manager (QM) merges; it does not author the same PR. If the QM
+  runs under the same GitHub login as an agent author, its review record must
+  name distinct sessions and say `reviewer_kind: agent`; it never counts as a
+  human approval.
 
-## Merge
+## Review record v1
 
-- Squash only, pinned to the head SHA:
-  `PUT /pulls/{n}/merge {"merge_method":"squash","sha":"<head>"}`.
-- After merge, post one audit comment: policy v3, head SHA, `CI gate` result,
-  Kilo CRITICAL/WARNING counts, A6 PASS, A7 PASS (with P2 list), squash.
-- Maximum 1 merge per run (A6/A7 are heavy). Any 403/405/409 is reported, not
-  retried. If the head moves during review, the run is abandoned.
+The QM posts this as a PR review/comment on the exact head. Missing, stale,
+malformed, or contradictory records block merge.
 
-## Audit, pause, rollback
+```text
+review-record: v1
+reviewer: <role/session>
+reviewer_login: <github login>
+reviewer_session: <session id>
+reviewer_kind: agent | human
+author: <github login>
+author_session: <session id>
+head_sha: <exact head SHA>
+verdict: APPROVE | REQUEST_CHANGES | COMMENT
+a6: PASS | FAIL
+a7: PASS | FAIL
+kilo_critical: <int>
+kilo_warning: <int>
+scope: <files/areas reviewed>
+not_reviewed: <explicit exclusions>
+evidence: <commands + results, review report path>
+blocking: <count and links>
+```
 
+`APPROVE` requires `blocking: 0`, `a6: PASS`, `a7: PASS`, `kilo_critical: 0`,
+`kilo_warning: 0` (or a dated owner waiver linked in `blocking` for a specific
+warning). A6 and A7 evidence may be carried in the same record; the reviewer
+session must differ from the author. Only `APPROVE` authorizes merge. `COMMENT`
+is never approval.
+
+## Risk tiers
+
+| Tier | Examples | Review requirement |
+|---|---|---|
+| R0 low | docs, synthetic fixtures, tests-only | independent review with A6+A7 evidence + CI |
+| R1 code | audit/CLI/contracts consumers | independent review with A6+A7 evidence |
+| R2 high | `packages/doc-harness-contracts/`, `schema/`, `.github/`, `docs/process/`, release/license/security, L3, breaking changes | independent review with A6+A7 evidence + owner policy sign-off + rollback plan |
+
+R2 does not require a human per-PR approval. It requires an owner-approved policy
+decision recorded once, plus the automated gate. If a change is irreversible or
+outside the approved policy, stop and request an owner decision.
+
+## Merge gate
+
+All conditions are required:
+
+1. PR is open, not draft, base `main`, from this repository.
+2. No `hold` label; `DOC_HARNESS_MERGE_PAUSE=1` is unset.
+3. Latest exact-head checks pass: `CI gate`, `Kilo Code Review`, DCO, PR title,
+   privacy, license, size, and every test leg. The QM applies the review-record
+   checks manually until the #108 `review-gate` workflow is live.
+4. `review-record: v1` is valid for the head, with `APPROVE` and `blocking: 0`.
+5. GitHub `mergeable=true` / `mergeable_state=clean`.
+6. Size is within the 800-line hard gate; 400–800 needs `size:justified` with a
+   split rationale. This policy may merge those PRs.
+7. R2 paths have a current owner policy sign-off and rollback note.
+
+Use the repository's configured merge method, pinned to the head SHA. The current
+repository allows **rebase merges only**; the QM must use `rebase` until the
+repository setting and this policy are changed together. Squash is not a valid
+current instruction. Never force-push, bypass checks, or merge an active edit.
+
+After merge: verify main CI on the merge SHA, confirm branch deletion, and post
+one audit comment with policy version, head, checks, review record, A6/A7, Kilo
+counts, and merge SHA.
+
+## Automation and audit
+
+- `review-gate` validates the review record on the PR head. Until it is deployed,
+  the QM must apply the same checks manually and post the record (follow-up #108).
+- `commit-lint` checks every commit because rebase merge preserves commit
+  messages; PR-title validation alone is insufficient.
 - Audit log: `%TEMP%\kilo\dh-quality\<UTC date>.md` plus the PR comment.
-- Pause one PR: add `hold`. Pause all: set `DOC_HARNESS_MERGE_PAUSE=1`.
-- Rollback: disable the `main-protection` ruleset (id 26587270), set
-  `allow_auto_merge=false`, and delete the QM cron task wku_1b3b7c0f2001csKdmLEsOh0vRt.
+- Pause one PR with `hold`; pause all with `DOC_HARNESS_MERGE_PAUSE=1`.
+- Maximum one merge per QM run. Any 403/405/409 is reported, not retried.
+- Rollback: pause QM, disable the `main-protection` ruleset if necessary, record
+  the incident and re-enable protection the same day. Never rewrite `main`.
 
-## Human boundary
+## Change control
 
-- The human is out of the nightly loop for routine authoring, review, and merge.
-- The human only handles governance/high-risk sign-offs (`decision:human`) and
-  reads the 07:00 digest. Overnight work continues in the gate-exempt prep lane
-  while a human decision is pending.
-
-## Authority
-
-- Owner instruction, 2026-11-07: authors auto-open PRs; the QM reviews with
-  Kilo CRITICAL/WARNING + A6/A7 and merges regular PRs; the human only signs
-  high-risk/governance items.
-- Owner instruction, 2026-11-06: v2 adopted the QM role and A6/A7 review.
-- The Owner may revoke or change this policy at any time; the QM must stop when
-  paused.
+Changes to this policy need an R2 review, an owner instruction/sign-off record,
+and a linked issue. A policy change without a sign-off record is a process bug,
+not an authorization to merge.

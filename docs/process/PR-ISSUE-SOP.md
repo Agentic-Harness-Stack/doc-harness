@@ -4,15 +4,16 @@ Status: v1 operational runbook, active after merge. Owner: @ralf003; date:
 2026-11-02. It implements the existing rules; it does not create approval
 authority.
 
-**Precedence:** `GOVERNANCE.md` > `docs/process/WORKING-AGREEMENTS.md` >
-`docs/process/REVIEW.md` > `docs/process/CI.md` > this runbook. If this document
+**Precedence:** `GOVERNANCE.md` > `WORKING-AGREEMENTS.md` >
+`MERGE-GUARDIAN.md` > `REVIEW.md` > `CI.md` > this runbook >
+`WORKING-DISCIPLINE.md`. If this document
 conflicts with a governing document, the governing document wins and this
 runbook is wrong.
 
 **Automation limit:** the gate may merge regular PRs and close issues only when
-this runbook says so. It must never automate high-risk or governance changes;
-those require the human approvals in section 3.5. Agent review is never human
-sign-off.
+this runbook says so. It must never automate R2/governance changes without the
+an independent review with A6/A7 evidence and owner policy sign-off in section 3.5. Agent review is
+the approval gate; it is not a human signature where law requires one.
 
 ## 0. Invariants
 
@@ -60,7 +61,7 @@ if no row matches, do not merge and report the ambiguity.
 | 7 | DCO missing on a non-merge commit | `status:blocked` | Comment `git commit -s --amend` or rebase with sign-off | No |
 | 8 | No valid review record for the exact head, including malformed/contradictory records and a valid `COMMENT` with `blocking: 0` | `status:needs-review` | Run a read-only `qa-verifier` review and post its record | No |
 | 9 | Review record is `REQUEST_CHANGES`, or is `COMMENT` with `blocking: > 0` | `status:changes-requested` | Comment the blocking findings | No |
-| 10 | High-risk and the required human approvals are missing | `status:blocked` | Comment the missing approvals; leave open | No |
+| 10 | R2 change and the required independent review with A6/A7 evidence AND owner policy sign-off are missing | `status:blocked` | Comment the missing reviews/sign-off; leave open | No |
 | 11 | All gates pass, valid `APPROVE` record with `blocking: 0` | `status:ready-to-merge` | Merge per section 4 | Yes |
 | 12 | None of the above | `status:blocked` | Report the ambiguity; do not act | No |
 
@@ -87,9 +88,9 @@ The latest workflow run for the head SHA must have these jobs successful:
 The matrix is exactly: Ubuntu 3.11/3.12/3.13 and Windows 3.11/3.13 (five legs).
 Do not wait for a nonexistent Windows 3.12 leg.
 
-`CI gate` is the aggregation check. Branch protection is unavailable on the
-current private free-plan repository (API 403), so these checks are enforced by
-this gate, not by GitHub.
+`CI gate` is the aggregation check. The active `main-protection` ruleset requires
+`CI gate` and `Kilo Code Review`; `review-gate` and `commit-lint` are added when
+#108 lands. The repository currently allows rebase merges only.
 
 ### 3.2 Local checks
 
@@ -149,12 +150,16 @@ Record schema:
 
 ```text
 review-record: v1
-reviewer: <name/session, not the author session>
+reviewer: <role/session>
 reviewer_login: <github login of the reviewer>
-reviewer_session: <reviewer session id; required for the same-login exception>
+reviewer_session: <reviewer session id>
+reviewer_kind: agent | human
 author: <github login>
-author_session: <author session id; required for the same-login exception>
-solo_maintainer_exception: same-login-independent-session | none
+author_session: <author session id>
+a6: PASS | FAIL
+a7: PASS | FAIL
+kilo_critical: <int>
+kilo_warning: <int>
 diff_hash: <diff sha256; required for a rebase-only refresh>
 signed_head_sha: <parent head; required for an administrative signoff commit>
 head_sha: <exact head SHA>
@@ -171,14 +176,14 @@ case; the extra fields are extensions required only for the exceptions below.
 Independence rule:
 
 - Default: `reviewer_login` must differ from `author`; the gate verifies the
-  comment author login via the GitHub API. Session fields are optional here.
-- Solo-maintainer exception: the same GitHub login is allowed only when
-  `reviewer_session != author_session`, the record states
-  `solo_maintainer_exception: same-login-independent-session`, and the comment
-  was posted by that login. This is trust-based; it is an agent review, never a
-  human approval.
+  comment author login via the GitHub API.
+- Agent QM exception: the same GitHub login is allowed only when
+  `reviewer_session != author_session`, `reviewer_kind: agent`, and the record
+  is posted by that login. This is an agent review, never a human approval.
 - Same login without distinct session fields, or the same session as the author,
   is treated as `status:needs-review` (not silently accepted).
+- `APPROVE` requires `blocking: 0`, `a6: PASS`, `a7: PASS`,
+  `kilo_critical: 0`, and `kilo_warning: 0` (or a dated owner waiver link).
 
 Exceptions to "new head invalidates the record", matching
 `WORKING-AGREEMENTS.md`:
@@ -196,14 +201,17 @@ parser/MCP/network/LLM/credentials, release/license, benchmark methodology,
 vendored code, security, governance.
 
 Map these to `risk:contract`, `risk:license`, `risk:privacy`, `security`, and the
-paths `_vendor/`, `schema/`, `.github/workflows/`, and release/signing files.
+paths `packages/doc-harness-contracts/`, `schema/`, `.github/`, `docs/process/`,
+`packages/doc-harness-audit/src/doc_harness/audit/_vendor/**`, and release/signing
+files.
 When uncertain, treat the change as high-risk.
 
-High-risk requires two human approvers outside the author, including at least one
-maintainer and one external expert. Governance changes use the solo-maintainer
-bootstrap: one maintainer + independent review record + a 7-day public comment
-period + a record in `docs/process/signoffs/`; the record must state that the
-two-human rule is deferred. Agent review is never human approval.
+R2 changes require an independent review with A6/A7 evidence plus an
+owner policy sign-off and rollback note in `docs/process/signoffs/`. There is no
+per-PR human approval requirement; the owner may still `hold`/veto. L3 execution
+and legally required release/license approvals remain separate, recorded
+decisions. Governance changes need an owner instruction and sign-off; the owner
+may waive the 7-day comment period explicitly.
 
 ## 4. Merge protocol
 
@@ -211,14 +219,16 @@ Merge only when the table says `status:ready-to-merge` and all of these are true
 
 - non-draft, mergeable clean;
 - all GitHub and local gates pass;
-- a valid `APPROVE` record for the exact head, with `blocking: 0`;
+- a valid `APPROVE` record for the exact head, with `blocking: 0`, A6/A7 PASS,
+  and Kilo C/W=0;
 - `scripts/check_pr_size.py` reports a pass (`size:justified`/`size:bootstrap`
   are applied where required);
 - no unresolved blocking review comment.
 
 Hard prohibitions: no admin bypass, no force-push, no direct push to `main`, no
-merge during an active author edit. Use a squash merge (the repository rejects
-merge/rebase merges). The commit message must include the review evidence and:
+merge during an active author edit. Use the repository's configured merge method
+(currently **rebase**, pinned to the head SHA); squash is disabled. The merge
+message must include the review evidence and:
 
 ```text
 Signed-off-by: ralf003 <ralf003@users.noreply.github.com>
@@ -277,7 +287,7 @@ status label; a resolved issue retains `status:resolved`.
 | `status:blocked` | Mechanical/CI/human block; details in the comment |
 | `status:needs-review` | CI green; valid independent review record missing |
 | `status:changes-requested` | Review found blocking findings |
-| `status:ready-to-merge` | All gates pass; eligible for squash merge |
+| `status:ready-to-merge` | All gates pass; eligible for the configured merge |
 | `status:needs-triage` | Missing type/priority/size; use `needs-acceptance` for acceptance gaps |
 | `status:needs-acceptance` | Issue lacks testable acceptance criteria |
 | `status:stale` | No activity for 30+ days; not auto-closed |

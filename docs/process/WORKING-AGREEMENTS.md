@@ -3,7 +3,7 @@
 - Status: active
 - Owner: @ralf003
 - Scope: all human and agent contributors
-- Precedence: `GOVERNANCE.md` > this file > other habits
+- Precedence: `GOVERNANCE.md` > this file > `MERGE-GUARDIAN.md` > `REVIEW.md`/`CI.md`/`PR-ISSUE-SOP.md` > `WORKING-DISCIPLINE.md`
 
 ## 1. Non-negotiables
 
@@ -12,7 +12,7 @@
 - CI must be green before merge. Required checks cannot be skipped or bypassed.
 - Private documents, customer data, internal paths, and secrets never enter the repository.
 - A rule without a fixture, a false-positive note, and either a benchmark delta or an explicit no-public-case-change baseline is not mergeable.
-- L3 proposals are never applied automatically. High-risk changes need human sign-off.
+- L3 proposals are never applied automatically. R2 changes need an independent review with A6/A7 evidence and owner policy sign-off.
 
 ## 2. Branch and commit
 
@@ -40,48 +40,47 @@
 - `[WIP]` is not a substitute for Draft. A ready PR with `[WIP]` may be rejected.
 - Draft PRs idle for 21 days are closed; the issue stays.
 
-## 4. Review and sign-off
+## 4. Review and approval
 
-- Review SLA: P0 security/data leak 4 working hours (solo mode: next review window,
-  documented); rule/schema/engine 1 working day; docs/CI/misc 2 working days.
+- Review SLA: P0 security/data leak 4 working hours; rule/schema/engine 1
+  working day; docs/CI/misc 2 working days.
 - Review verdicts: `APPROVE`, `REQUEST_CHANGES`, `COMMENT`. `APPROVE` must include
-  the checklist and a "not reviewed" scope.
+  the checklist and an explicit "not reviewed" scope.
 - Blocking comments must be resolved before merge; authors cannot resolve their own
   blocking comments.
-- Two human approvals required for high-risk product changes: breaking schema,
-  L3/verdict semantics, P0 rule changes, parser/MCP/network/LLM/credentials,
-  release/license, benchmark methodology, vendored code. Governance changes use
-  §4.1 while the project has one maintainer.
-- Human sign-off required (cannot be delegated to an agent) for: applying L3 to a
-  real document, schema major changes, public release, license/provenance
-  conclusions, external benchmark/SOTA claims, security disclosure, governance changes.
+- **No per-PR human approval is required.** Every merge needs an independent
+  `review-record: v1` bound to the exact head, with `APPROVE`, `blocking: 0`,
+  A6 PASS, A7 PASS, and Kilo `CRITICAL=0`/`WARNING=0` (or a dated owner waiver).
+- Risk tiers:
+  - R0 docs/tests: independent review with A6+A7 evidence.
+  - R1 code: independent review with A6+A7 evidence.
+  - R2 contracts/schema/`.github/`/process/release/license/security/L3/breaking:
+    independent review with A6+A7 evidence + owner policy sign-off and rollback note.
+- The owner retains `hold`/veto, policy sign-off, and incident authority. That is
+  not a routine per-PR approval gate.
+- Human legal/company approval remains required where law or a release contract
+  demands it; record it in the release checklist, not as a blanket PR approval.
 - Sign-off records live in `docs/process/signoffs/YYYY-MM-DD-<slug>.md`.
+- `MERGE-GUARDIAN.md` implements this section; read it together with this section.
 
-### 4.1 Solo-maintainer bootstrap
+### 4.1 Agent review gate
 
-GitHub does not allow self-approval. Until a second human maintainer has write access:
+The solo-maintainer bootstrap is retired: the repository has two maintainers
+(`@ralf003`, `@jokemanfire`) and an active `main-protection` ruleset.
 
-- **Regular PRs:** one independent review record + green CI. The reviewer must use a
-  different session/identity and receives only the issue, diff, CI artifacts, and
-  acceptance commands. This is **not** human sign-off.
-- **High-risk product PRs** (schema breaking, L3, security, release, license):
-  two human approvers outside the author, including at least one external expert;
-  the sign-off must be **S1 or stronger** (signed commit/OIDC/enterprise trail).
-  S0 local records are intent only. If unavailable, the PR stays open.
-- **Governance changes** (this file, `GOVERNANCE.md`, `CODEOWNERS`, required checks):
-  one human maintainer + one independent review record + a 7-day public comment
-  period, recorded in `docs/process/signoffs/`. The record must state that the
-  two-human rule is deferred under this clause.
-- **Initial adoption:** PR #13 is the bootstrap decision itself. Record the signed
-  head SHA in `docs/process/signoffs/2026-11-02-bootstrap-governance.md`.
-  The 7-day comment period applies to subsequent governance changes, not to this
-  initial adoption.
-- **Administrative signoff commit:** a commit that only adds or updates a signoff
-  record does not invalidate the signoff for its parent head. The record must state
-  `signed_head_sha` and that the admin commit contains no substantive changes.
-- This bootstrap expires automatically when a second human maintainer is added; add
-  the date and the new approval rule to `GOVERNANCE.md` in the same PR.
-- An agent review is never a human approval and never satisfies a sign-off.
+- Regular PRs: independent agent review record + exact-head CI.
+- The QM may merge without a human approval when the review record and all gates
+  pass.
+- Author and reviewer sessions must differ. Same-login agent work must record
+  `reviewer_kind: agent` and distinct session IDs; it is never a human approval.
+- R2 changes need the owner policy sign-off in `docs/process/signoffs/`; do not
+  invent a per-PR human approval rule.
+- Governance changes to this file, `GOVERNANCE.md`, `CODEOWNERS`, or required
+  checks still need an owner instruction and sign-off record; the 7-day comment
+  period may be waived explicitly by the owner and the waiver recorded.
+- Administrative signoff commit: a commit that only adds/updates a signoff
+  record may keep the signoff for its parent `signed_head_sha`; the record must
+  state that no substantive change is present.
 
 ## 5. Agent collaboration
 
@@ -130,7 +129,7 @@ contract is frozen.
 
 **Serial:** contracts -> generated schema -> rules/engine -> CLI/docs; RFC -> schema
 -> migration -> release; required-check change -> branch protection -> merge; L3
-behavior -> human sign-off -> release; security review -> public release.
+behavior -> owner policy sign-off -> release; security review -> public release.
 
 **Hot files** (one open PR at a time, use `lock:<area>`): `packages/doc-harness-contracts/**`,
 `schema/**`, `.github/workflows/**`, `pyproject.toml`, `uv.lock`, `.github/CODEOWNERS`.
@@ -172,18 +171,17 @@ or applying L3 without sign-off.
 
 ## 9. Branch protection status
 
-GitHub branch protection/rulesets are unavailable on the current private free-plan
-repository (API 403). Until the repository moves to GitHub Pro/Team or becomes
-public:
+`main` uses the active ruleset `main-protection` (id `26587270`): PR required,
+strict required checks (`CI gate`, `Kilo Code Review`), 0 approvals, linear
+history, no force-push/deletion, no bypass. The repository currently allows
+**rebase merges only**; squash is disabled. See `BRANCH-PROTECTION.md`.
 
-- CI is advisory at the GitHub level; merge discipline is enforced by this document.
-- Merge only after green CI + independent review record + resolved blocking comments.
+- CI is enforced at the GitHub level for the configured checks.
+- Merge only after green exact-head CI + a valid `review-record: v1`.
 - Do not use admin bypass.
-- When protection becomes available, apply the settings in
-  `docs/process/BRANCH-PROTECTION.md` before the next release.
+- Add `review-gate` and `commit-lint` to the required checks when #108 lands.
 
 ## 10. Change log
 
-Changes to this file require a PR and two human reviews; while the project has one
-maintainer, §4.1 applies (one maintainer + independent review record + 7-day comment
-period). Record date, change, and approvers.
+Changes to this file are R2: an independent review with A6/A7 evidence, owner instruction,
+and a sign-off record. Record date, change, and policy version.
