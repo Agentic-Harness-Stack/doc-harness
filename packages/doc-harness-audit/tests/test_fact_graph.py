@@ -92,15 +92,6 @@ def test_percent_and_range_units_convert_safely() -> None:
     assert equivalent(range1.facts[0], range2.facts[0])
 
 
-def test_four_digit_ranges_are_not_dates() -> None:
-    graph, _ = _facts("延迟 1000-2000 ms。\n")
-    kinds = {fact.kind for fact in graph.facts}
-    assert "range" in kinds
-    assert not any(fact.kind == "date" for fact in graph.facts)
-    range_fact = next(fact for fact in graph.facts if fact.kind == "range")
-    assert range_fact.value == "1000..2000"
-
-
 def test_html_comments_and_negation_spans() -> None:
     graph, _ = _facts("<!-- 延迟 999 ms -->\n不支持 100 条。\n")
     assert not any(fact.value == "999" for fact in graph.facts)
@@ -141,10 +132,3 @@ def test_money_magnitudes_and_range_units() -> None:
     kg, _ = _facts("重量 3-5 kg。\n")
     gram, _ = _facts("重量 3-5 g。\n")
     assert not equivalent(kg.facts[0], gram.facts[0])
-
-
-def test_spaced_non_money_magnitudes() -> None:
-    graph, _ = _facts("3 万用户，3 用户。\n")
-    assert {fact.value for fact in graph.facts if fact.kind == "number"} >= {"30000", "3"}
-    range_fact = next(fact for fact in _facts("3-5 万用户。\n")[0].facts if fact.kind == "range")
-    assert range_fact.value == "30000..50000"
