@@ -153,6 +153,36 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
+def _run_fingerprint(run) -> tuple[object, ...]:
+    font = run.font
+    color = font.color.rgb if font.color is not None else None
+    size = font.size.pt if font.size is not None else None
+    return (
+        run.style.name if run.style else "",
+        font.bold,
+        font.italic,
+        font.underline,
+        font.name,
+        size,
+        str(color) if color else None,
+    )
+
+
+def _has_aux_content(document) -> bool:
+    for section in document.sections:
+        for part in (
+            section.header,
+            section.footer,
+            section.first_page_header,
+            section.first_page_footer,
+            section.even_page_header,
+            section.even_page_footer,
+        ):
+            if part.tables or any(paragraph.text.strip() for paragraph in part.paragraphs):
+                return True
+    return any("footnotes" in str(part.partname) for part in document.part.package.parts)
+
+
 def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha: str) -> None:
     from io import BytesIO
 
@@ -165,6 +195,8 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
     candidate_doc = Document(BytesIO(candidate))
     if candidate_doc.tables:
         raise ApplyError("E_DOCX_TABLE_UNSUPPORTED", "DOCX tables are not supported by the Track Changes adapter")
+    if _has_aux_content(source_doc.document) or _has_aux_content(candidate_doc):
+        raise ApplyError("E_DOCX_STRUCTURE", "headers, footers, or footnotes are not supported")
     source_texts = [paragraph.text for paragraph in source_doc.paragraphs]
     candidate_texts = [paragraph.text for paragraph in candidate_doc.paragraphs]
     if len(source_texts) != len(candidate_texts):
@@ -178,9 +210,12 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
             ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
             ".//w:commentReference | .//w:footnoteReference | .//w:endnoteReference | .//w:drawing | "
             ".//w:pict | .//w:smartTag | .//w:customXml | .//w:r/w:tab | .//w:br | .//w:cr | "
-            ".//w:sym | .//w:noBreakHyphen | .//w:object | .//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
+            ".//w:sym | .//w:noBreakHyphen | .//w:object | .//w:txbxContent | "
+            ".//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
         ):
             raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains complex fields, bookmarks, or revisions")
+        if len({_run_fingerprint(run) for run in source_paragraph.runs}) > 1:
+            raise ApplyError("E_DOCX_STRUCTURE", "paragraph runs have mixed formatting")
         source_run = source_paragraph.runs[0] if source_paragraph.runs else None
         style = source_run.style if source_run else None
         paragraph = RevisionParagraph.from_paragraph(source_paragraph)
