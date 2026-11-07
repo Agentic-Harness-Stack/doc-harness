@@ -132,3 +132,13 @@ def test_money_magnitudes_and_range_units() -> None:
     kg, _ = _facts("重量 3-5 kg。\n")
     gram, _ = _facts("重量 3-5 g。\n")
     assert not equivalent(kg.facts[0], gram.facts[0])
+
+def test_wan_users_and_plain_users_are_not_equivalent() -> None:
+    wan, _ = _facts("3 万用户。\n")
+    plain, _ = _facts("3 用户。\n")
+    assert not equivalent(wan.facts[0], plain.facts[0])
+
+
+def test_range_in_ms_preserves_unit() -> None:
+    graph, _ = _facts("范围 1000-2000 ms。\n")
+    assert any(fact.value == "1000..2000" and fact.unit == "ms" for fact in graph.facts)
