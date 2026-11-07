@@ -30,6 +30,7 @@ def test_units_are_anchored_and_ambiguity_is_conservative() -> None:
     assert unit_from_prefix("MB")[:2] == ("MB", "data")
     assert unit_from_prefix("Mbps")[:2] == ("Mbps", "data_rate")
     assert unit_from_prefix("requests")[:2] == ("", "")
+    assert unit_from_prefix("km/h")[:2] == ("km/h", "speed")
 
 
 def test_dates_month_only_and_quarters_do_not_collide() -> None:
