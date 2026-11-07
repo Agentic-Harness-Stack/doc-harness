@@ -177,13 +177,10 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
             ".//w:hyperlink | .//w:fldSimple | .//w:fldChar | .//w:instrText | .//w:sdt | "
             ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
             ".//w:commentReference | .//w:footnoteReference | .//w:endnoteReference | .//w:drawing | "
-            ".//w:pict | .//w:smartTag | .//w:customXml | .//w:tab | .//w:br | .//w:cr | "
+            ".//w:pict | .//w:smartTag | .//w:customXml | .//w:r/w:tab | .//w:br | .//w:cr | "
             ".//w:sym | .//w:noBreakHyphen | .//w:object | .//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
         ):
             raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains complex fields, bookmarks, or revisions")
-        run_properties = {run._r.rPr.xml if run._r.rPr is not None else "" for run in source_paragraph.runs}
-        if len(run_properties) > 1:
-            raise ApplyError("E_DOCX_STRUCTURE", "paragraph runs have mixed formatting")
         source_run = source_paragraph.runs[0] if source_paragraph.runs else None
         style = source_run.style if source_run else None
         paragraph = RevisionParagraph.from_paragraph(source_paragraph)
