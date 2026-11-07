@@ -97,6 +97,12 @@ _UNIT_ALIASES: dict[str, tuple[str, str, Decimal]] = {
     "家": ("org", "count", Decimal("1")),
     "bpm": ("bpm", "rate", Decimal("1")),
     "百分点": ("pp", "percent_point", Decimal("1")),
+    "人次": ("person_time", "count", Decimal("1")),
+    "万人次": ("person_time", "count", Decimal("10000")),
+    "平方毫米": ("mm2", "area", Decimal("0.000001")),
+    "平方厘米": ("cm2", "area", Decimal("0.0001")),
+    "立方厘米": ("cm3", "volume", Decimal("0.000001")),
+    "平方纳米": ("nm2", "area", Decimal("0.000000000000000001")),
     "次/秒": ("次/秒", "rate", Decimal("1")),
     "次/分钟": ("次/分钟", "rate", Decimal("1")),
     "毫米": ("mm", "length", Decimal("0.001")),
@@ -113,6 +119,9 @@ _ASCII_UNIT_RE = re.compile(r"^[A-Za-z/]+$")
 _MODAL_CUES: tuple[tuple[str, str, int], ...] = tuple(
     sorted(
         [
+            ("不是必须", "not_required", 1),
+            ("不太推荐", "not_required", 1),
+            ("没有推荐", "not_required", 1),
             ("不推荐", "not_required", 1),
             ("非必须", "not_required", 1),
             ("不禁止", "permitted", 3),
@@ -243,7 +252,7 @@ def _unit_from_text(text: str) -> tuple[str, str, Decimal]:
     for alias, info in sorted(_UNIT_ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
         if _ASCII_UNIT_RE.match(alias):
             pattern = re.compile(rf"(?<![A-Za-z]){re.escape(alias)}(?![A-Za-z])\s*$", re.IGNORECASE)
-        elif len(alias) == 1 and re.match(r"[\u4e00-\u9fff]", alias):
+        elif re.match(r"[\u4e00-\u9fff]", alias):
             pattern = re.compile(rf"(?<![\u4e00-\u9fff]){re.escape(alias)}\s*$")
         else:
             pattern = re.compile(rf"{re.escape(alias)}\s*$")
@@ -303,7 +312,10 @@ def _canonical_date(normalized: str) -> str:
 
 def _modality(text: str) -> str:
     for cue, name, _ in _MODAL_CUES:
-        if cue in text:
+        if len(cue) == 1 and re.match(r"[\u4e00-\u9fff]", cue):
+            if re.search(rf"(?<![\u4e00-\u9fff]){re.escape(cue)}(?!家|知|靠|见|行|能)", text):
+                return name
+        elif cue in text:
             return name
     return ""
 
