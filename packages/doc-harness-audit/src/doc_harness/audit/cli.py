@@ -21,7 +21,7 @@ from .api import (
     write_ledger,
     write_report,
 )
-from .apply import ApplyError, apply_rewrite
+from .apply import ApplyError, apply_rewrite, sign_signoff
 from .diff import DiffReport, render_diff_markdown
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
@@ -142,6 +142,16 @@ def main(argv: list[str] | None = None) -> int:
     apply_parser.add_argument("--output", type=Path, default=None, help="输出副本路径")
     apply_parser.add_argument("--in-place", action="store_true", help="显式原地写入（会先备份）")
     apply_parser.add_argument("--json", type=Path, default=None, help="写出 ApplyResult JSON")
+
+    signoff_parser = sub.add_parser("signoff", help="用预共享密钥签署草案哈希（HMAC-SHA256）")
+    signoff_parser.add_argument("--draft-sha256", required=True)
+    signoff_parser.add_argument("--principal", required=True)
+    signoff_parser.add_argument("--decision", choices=["approved", "rejected"], default="approved")
+    signoff_parser.add_argument("--scope", action="append", default=[])
+    signoff_parser.add_argument("--expires-at", required=True, help="RFC 3339，必须带时区")
+    signoff_parser.add_argument("--rationale", default="")
+    signoff_parser.add_argument("--key-id", default="default")
+    signoff_parser.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
 
     if args.cmd == "audit":
@@ -338,13 +348,32 @@ def main(argv: list[str] | None = None) -> int:
         if not args.json and not args.markdown:
             print(markdown, end="")
         return 1 if result.verification.blocked else 0
+    if args.cmd == "signoff":
+        try:
+            record = sign_signoff(
+                draft_sha256=args.draft_sha256,
+                principal=args.principal,
+                decision=args.decision,
+                scope=args.scope,
+                expires_at=args.expires_at,
+                rationale=args.rationale,
+                key_id=args.key_id,
+            )
+        except ApplyError as exc:
+            print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
+            return 2
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(record.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        print(record.signoff_id)
+        return 0
     if args.cmd == "apply":
         for path in (args.source, args.candidate, args.signoff):
             if not path.exists():
                 print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
                 return 2
-        if args.json and args.json.resolve() == args.source.resolve():
-            print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
+        protected = [args.source, args.candidate, args.signoff, args.output]
+        if args.json and any(path is not None and args.json.resolve() == path.resolve() for path in protected):
+            print("error[E_OUTPUT_CONFLICT]: --json must not overwrite an input or the output", file=sys.stderr)
             return 2
         format_code = _check_format(args.source)
         if format_code is not None:

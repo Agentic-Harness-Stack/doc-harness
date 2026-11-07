@@ -23,6 +23,9 @@ class SignoffRecord(_Strict):
     signed_at: str = ""
     expires_at: str = ""
     rationale: str = ""
+    algorithm: str = "hmac-sha256"
+    key_id: str = "default"
+    signature: str = ""
 
 
 class ApplyRecord(_Strict):

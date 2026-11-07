@@ -1,8 +1,13 @@
-"""Gated apply: a verified draft plus a signed record can write a copy."""
+"""Gated apply: a verified draft plus an authenticated sign-off can write a copy."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import hmac
+import json
+import os
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -13,10 +18,15 @@ from doc_harness.contracts import (
     ApplyResult,
     DocHarnessError,
     RewriteResult,
+    SignoffDecision,
     SignoffRecord,
 )
 
+from .ingest import extract
 from .ingest.formats import ensure_supported
+
+SIGNOFF_KEY_ENV = "DOC_HARNESS_SIGNOFF_KEY"
+SIGNOFF_ALGORITHM = "hmac-sha256"
 
 
 class ApplyError(DocHarnessError):
@@ -35,23 +45,89 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _check_signoff(signoff: SignoffRecord, result: RewriteResult, now: str) -> None:
+def _key(value: str | None = None) -> bytes:
+    secret = value if value is not None else os.environ.get(SIGNOFF_KEY_ENV)
+    if not secret:
+        raise ApplyError(
+            "E_SIGNOFF_KEY_MISSING",
+            f"sign-off key is missing; set {SIGNOFF_KEY_ENV}",
+        )
+    return secret.encode("utf-8")
+
+
+def _payload(signoff: SignoffRecord) -> bytes:
+    data = signoff.model_dump(mode="json", exclude={"signature"})
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _signature(signoff: SignoffRecord, key: str | None) -> str:
+    return hmac.new(_key(key), _payload(signoff), hashlib.sha256).hexdigest()
+
+
+def sign_signoff(
+    *,
+    draft_sha256: str,
+    principal: str,
+    expires_at: str,
+    decision: SignoffDecision = "approved",
+    scope: list[str] | None = None,
+    rationale: str = "",
+    key_id: str = "default",
+    signed_at: str | None = None,
+    key: str | None = None,
+) -> SignoffRecord:
+    record = SignoffRecord(
+        signoff_id="SO-"
+        + hashlib.sha256(
+            f"{principal}|{draft_sha256}|{decision}|{expires_at}|{signed_at or _now()}".encode()
+        ).hexdigest()[:16],
+        principal=principal,
+        decision=decision,
+        draft_sha256=draft_sha256,
+        scope=list(scope or []),
+        signed_at=signed_at or _now(),
+        expires_at=expires_at,
+        rationale=rationale,
+        algorithm=SIGNOFF_ALGORITHM,
+        key_id=key_id,
+    )
+    return record.model_copy(update={"signature": _signature(record, key)})
+
+
+def _parse_instant(value: str, field: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError) as exc:
+        raise ApplyError("E_SIGNOFF_INVALID", f"sign-off {field} is not RFC 3339") from exc
+    if parsed.tzinfo is None:
+        raise ApplyError("E_SIGNOFF_INVALID", f"sign-off {field} must include an offset")
+    return parsed
+
+
+def verify_signoff(signoff: SignoffRecord, *, key: str | None = None, now: str | None = None) -> None:
     if signoff.decision != "approved":
         raise ApplyError("E_SIGNOFF_REJECTED", "sign-off record is not approved")
+    if signoff.algorithm != SIGNOFF_ALGORITHM:
+        raise ApplyError("E_SIGNOFF_UNSUPPORTED", f"unsupported sign-off algorithm: {signoff.algorithm}")
+    if not signoff.signature:
+        raise ApplyError("E_SIGNOFF_UNSIGNED", "sign-off record has no signature")
+    expected = _signature(signoff, key)
+    if not hmac.compare_digest(expected, signoff.signature):
+        raise ApplyError("E_SIGNOFF_INVALID", "sign-off signature does not verify")
+    if not signoff.expires_at:
+        raise ApplyError("E_SIGNOFF_NO_EXPIRY", "sign-off must have an expiry")
+    if _parse_instant(now or _now(), "now") > _parse_instant(signoff.expires_at, "expiry"):
+        raise ApplyError("E_SIGNOFF_EXPIRED", "sign-off has expired")
+
+
+def _check_signoff(signoff: SignoffRecord, result: RewriteResult, now: str, key: str | None) -> None:
+    verify_signoff(signoff, now=now, key=key)
     if signoff.draft_sha256 != result.draft.draft_sha256:
         raise ApplyError(
             "E_SIGNOFF_MISMATCH",
             "sign-off does not match the verified draft",
             {"signoff_draft": signoff.draft_sha256, "draft": result.draft.draft_sha256},
         )
-    if signoff.expires_at:
-        try:
-            expires = datetime.fromisoformat(signoff.expires_at)
-            current = datetime.fromisoformat(now)
-        except ValueError as exc:
-            raise ApplyError("E_SIGNOFF_INVALID", "sign-off expiry is not RFC 3339") from exc
-        if current > expires:
-            raise ApplyError("E_SIGNOFF_EXPIRED", "sign-off has expired")
 
 
 def _backup_path(source: Path, stamp: str) -> Path:
@@ -64,6 +140,20 @@ def _backup_path(source: Path, stamp: str) -> Path:
     return candidate
 
 
+def _atomic_write(path: Path, data: bytes) -> None:
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+
+
 def apply_rewrite(
     source_path: str | Path,
     result: RewriteResult,
@@ -72,6 +162,7 @@ def apply_rewrite(
     output: str | Path | None = None,
     in_place: bool = False,
     now: str | None = None,
+    key: str | None = None,
 ) -> ApplyResult:
     source_path = Path(source_path)
     ensure_supported(source_path)
@@ -81,8 +172,16 @@ def apply_rewrite(
             "the draft is blocked by rewrite verification",
             {"reasons": result.verification.reasons},
         )
+    source_sha = _sha_file(source_path)
+    source_text, _ = extract(source_path)
+    if result.draft.source_sha256 != _sha_bytes(source_text.encode("utf-8")):
+        raise ApplyError(
+            "E_SOURCE_MISMATCH",
+            "the draft was verified against a different source",
+            {"source": source_sha, "draft_source": result.draft.source_sha256},
+        )
     applied_at = now or _now()
-    _check_signoff(signoff, result, applied_at)
+    _check_signoff(signoff, result, applied_at, key)
 
     suffix = source_path.suffix.lower()
     if suffix == ".docx":
@@ -94,17 +193,25 @@ def apply_rewrite(
     target = (
         Path(output) if output is not None else source_path.with_name(f"{source_path.stem}.fixed{source_path.suffix}")
     )
-    source_sha = _sha_file(source_path)
+    if in_place:
+        if output is not None and target.resolve() != source_path.resolve():
+            raise ApplyError("E_IN_PLACE_OUTPUT_CONFLICT", "--in-place cannot be combined with --output")
+        target = source_path
+    elif output is not None and target.resolve() == source_path.resolve():
+        raise ApplyError("E_IN_PLACE_REQUIRED", "writing the source requires explicit --in-place")
+    if target.suffix.lower() != suffix:
+        raise ApplyError("E_OUTPUT_SUFFIX", "output suffix must match the source format")
+    if not in_place and target.exists():
+        raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
+
     draft_bytes = result.draft.text.encode("utf-8")
     if not draft_bytes:
         raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty draft")
     if _sha_bytes(draft_bytes) != result.draft.draft_sha256:
         raise ApplyError("E_DRAFT_TAMPERED", "draft text does not match its recorded hash")
 
-    actual_in_place = in_place or target.resolve() == source_path.resolve()
     backup_path = ""
-    if actual_in_place:
-        target = source_path
+    if in_place:
         backup = _backup_path(source_path, applied_at)
         backup.write_bytes(source_path.read_bytes())
         if _sha_file(backup) != source_sha:
@@ -112,12 +219,10 @@ def apply_rewrite(
         backup_path = str(backup)
         mode = "in_place"
     else:
-        if target.exists():
-            raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
         mode = "copy"
 
-    target.write_bytes(draft_bytes)
+    _atomic_write(target, draft_bytes)
     output_sha = _sha_file(target)
     if output_sha != _sha_bytes(draft_bytes):
         raise ApplyError("E_WRITE_FAILED", "written output does not match the draft")
