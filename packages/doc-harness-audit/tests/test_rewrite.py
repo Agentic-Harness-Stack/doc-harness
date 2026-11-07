@@ -109,3 +109,36 @@ def test_plan_and_verification_helpers(tmp_path: Path) -> None:
     verification = verify_rewrite(source, draft.text, plan)
     assert verification.blocked
     assert plan.units
+
+
+def test_same_start_delete_insert_and_insertion_order(tmp_path: Path) -> None:
+    source_path = _write(tmp_path, "source.md", "abcdef\n")
+    fact_graph = build_fact_graph(source_path)
+    plan = RewritePlan(
+        plan_id="RP-order",
+        document=fact_graph.document,
+        units=[
+            RewriteUnit(unit_id="del", level="L1", start=2, end=4, original="cd", replacement=""),
+            RewriteUnit(unit_id="ins", level="L1", start=2, end=2, original="", replacement="Z"),
+            RewriteUnit(unit_id="one", level="L1", start=5, end=5, original="", replacement="1"),
+            RewriteUnit(unit_id="two", level="L1", start=5, end=5, original="", replacement="2"),
+        ],
+    )
+    assert execute_plan("abcdef\n", plan).text == "abZe12f\n"
+
+
+def test_rejected_units_block_verification(tmp_path: Path) -> None:
+    source_path = _write(tmp_path, "source.md", "abcdef\n")
+    fact_graph = build_fact_graph(source_path)
+    plan = RewritePlan(
+        plan_id="RP-rejected",
+        document=fact_graph.document,
+        units=[
+            RewriteUnit(unit_id="quote", level="L3", start=0, end=2, original="XX", replacement="YY"),
+            RewriteUnit(unit_id="oor", level="L3", start=99, end=100, original="z", replacement="w"),
+        ],
+    )
+    draft = execute_plan("abcdef\n", plan)
+    verification = verify_rewrite(source_path, draft.text, plan, rejected_units=draft.rejected_units)
+    assert verification.blocked
+    assert "rejected units" in " ".join(verification.reasons)

@@ -27,11 +27,14 @@ from doc_harness.contracts import (
 
 from .claims import build_claim_graph
 from .engine import audit
-from .facts import build_fact_graph, equivalent
+from .facts import build_fact_graph
+from .facts.units import decimal_text, parse_number, unit_from_prefix
 from .ingest import extract
 from .ingest.blocks import normalize_whitespace
 
 _LEVEL_RE = re.compile(r"[，。；：、,.!?;:]")
+OVER_EDIT_WARN = 0.05
+OVER_EDIT_FAIL = 0.35
 
 
 def _sha(text: str) -> str:
@@ -144,7 +147,7 @@ def execute_plan(source_text: str, plan: RewritePlan) -> RewriteDraft:
         last_end = unit.end
 
     draft = source_text
-    for unit in sorted(accepted, key=lambda item: item.start, reverse=True):
+    for unit in reversed(sorted(accepted, key=lambda item: (item.start, item.end))):
         draft = draft[: unit.start] + unit.replacement + draft[unit.end :]
         applied.append(unit.unit_id)
     return RewriteDraft(
@@ -158,30 +161,69 @@ def execute_plan(source_text: str, plan: RewritePlan) -> RewriteDraft:
     )
 
 
-def _fact_key(fact) -> tuple[Any, ...]:
-    return (
-        fact.kind,
-        fact.entity,
-        fact.metric,
-        fact.unit,
-        fact.dimension,
-        fact.value,
-        fact.time,
-        fact.polarity,
-        fact.modality,
-        tuple(fact.conditions),
-        fact.source,
-    )
+def _rewrite_fact_key(fact) -> tuple[Any, ...]:
+    """Match protected values while ignoring wording, heading, and context."""
+    if fact.kind in {"number", "percentage"}:
+        value = parse_number(fact.value)
+        if value is None:
+            return (fact.kind, fact.value, fact.unit, fact.dimension)
+        if fact.dimension in {"time", "data"}:
+            _, _, factor = unit_from_prefix(fact.unit)
+            return (fact.kind, fact.dimension, decimal_text(value * factor), fact.polarity, fact.modality)
+        return (fact.kind, fact.dimension, decimal_text(value), fact.unit, fact.polarity, fact.modality)
+    if fact.kind == "range":
+        parts = fact.value.split("..", 1)
+        if len(parts) != 2:
+            return (fact.kind, fact.value, fact.unit, fact.dimension)
+        _, _, factor = unit_from_prefix(fact.unit)
+        left = parse_number(parts[0])
+        right = parse_number(parts[1])
+        if left is None or right is None:
+            return (fact.kind, fact.value, fact.unit, fact.dimension)
+        return (
+            fact.kind,
+            fact.dimension,
+            decimal_text(left * factor),
+            decimal_text(right * factor),
+            fact.unit if fact.dimension not in {"time", "data"} else "",
+        )
+    if fact.kind == "date":
+        if fact.value.startswith("relative:"):
+            token = fact.value.split(":", 1)[1]
+            group = (
+                "current"
+                if token in {"目前", "当前", "现在", "如今"}
+                else "near"
+                if token in {"近期", "最近"}
+                else "other"
+            )
+            return (fact.kind, "relative", group)
+        return (fact.kind, fact.value)
+    if fact.kind == "negation":
+        return (fact.kind, fact.polarity, fact.modality)
+    if fact.kind == "modality":
+        return (fact.kind, fact.modality)
+    if fact.kind == "condition":
+        return (fact.kind, tuple(fact.conditions))
+    if fact.kind == "source":
+        return (fact.kind, fact.value)
+    return (fact.kind, fact.value)
 
 
 def _closest_draft_fact(source_fact, draft_facts):
     for fact in draft_facts:
-        if fact.kind == source_fact.kind and fact.metric == source_fact.metric and fact.entity == source_fact.entity:
+        if fact.kind == source_fact.kind:
             return fact
     return None
 
 
-def verify_rewrite(source_path: str | Path, draft_text: str, plan: RewritePlan) -> RewriteVerification:
+def verify_rewrite(
+    source_path: str | Path,
+    draft_text: str,
+    plan: RewritePlan,
+    *,
+    rejected_units: list[str] | None = None,
+) -> RewriteVerification:
     source_path = Path(source_path)
     source_text, source_blocks = extract(source_path)
     source_facts = build_fact_graph(source_path, text=source_text, blocks=source_blocks)
@@ -192,21 +234,13 @@ def verify_rewrite(source_path: str | Path, draft_text: str, plan: RewritePlan) 
     draft_facts = build_fact_graph(draft_path, text=draft_extracted, blocks=draft_blocks)
     draft_claims = build_claim_graph(draft_path, text=draft_extracted, blocks=draft_blocks, fact_graph=draft_facts)
 
-    used_draft: set[int] = set()
-    matched_source: set[str] = set()
+    source_keys = {_rewrite_fact_key(fact) for fact in source_facts.facts}
+    draft_keys = {_rewrite_fact_key(fact) for fact in draft_facts.facts}
+    draft_by_key = {_rewrite_fact_key(fact): fact for fact in draft_facts.facts}
     fact_drifts: list[FactDrift] = []
     for fact in source_facts.facts:
-        match_index = next(
-            (
-                index
-                for index, candidate in enumerate(draft_facts.facts)
-                if index not in used_draft and equivalent(fact, candidate)
-            ),
-            None,
-        )
-        if match_index is not None:
-            used_draft.add(match_index)
-            matched_source.add(fact.fact_id)
+        key = _rewrite_fact_key(fact)
+        if key in draft_keys:
             continue
         candidate = _closest_draft_fact(fact, draft_facts.facts)
         fact_drifts.append(
@@ -218,23 +252,24 @@ def verify_rewrite(source_path: str | Path, draft_text: str, plan: RewritePlan) 
                 reason="changed" if candidate else "missing",
             )
         )
-    for index, fact in enumerate(draft_facts.facts):
-        if index not in used_draft:
-            fact_drifts.append(
-                FactDrift(
-                    kind=fact.kind,
-                    fact_id=fact.fact_id,
-                    before="",
-                    after=fact.normalized,
-                    reason="added",
-                )
+    for key in draft_keys - source_keys:
+        fact = draft_by_key[key]
+        fact_drifts.append(
+            FactDrift(
+                kind=fact.kind,
+                fact_id=fact.fact_id,
+                before="",
+                after=fact.normalized,
+                reason="added",
             )
+        )
 
     claim_drifts: list[ClaimDrift] = []
     for claim in source_claims.claims:
         if not claim.fact_ids:
             continue
-        if not any(fact_id in matched_source for fact_id in claim.fact_ids):
+        source_claim_keys = {_rewrite_fact_key(fact) for fact in source_facts.facts if fact.fact_id in claim.fact_ids}
+        if not any(key in draft_keys for key in source_claim_keys):
             claim_drifts.append(
                 ClaimDrift(claim_id=claim.claim_id, reason="evidence lost", fact_ids=list(claim.fact_ids))
             )
@@ -255,14 +290,23 @@ def verify_rewrite(source_path: str | Path, draft_text: str, plan: RewritePlan) 
         reasons.append(f"protected fact drift: {len(fact_drifts)}")
     if claim_drifts:
         reasons.append(f"claim evidence lost: {len(claim_drifts)}")
-    if over_editing > 0.35:
+    if rejected_units:
+        reasons.append(f"rejected units: {len(rejected_units)}")
+    if over_editing > OVER_EDIT_WARN:
         reasons.append(f"over-editing: {over_editing:.2%}")
     if new_claims:
         reasons.append(f"new unsupported claims: {len(new_claims)}")
     verdict: Literal["pass", "warn", "fail"]
-    if fact_drifts or claim_drifts or (plan.units and reconstruct_mismatch(source_text, draft_text, plan)):
+    if (
+        fact_drifts
+        or claim_drifts
+        or rejected_units
+        or (plan.units and reconstruct_mismatch(source_text, draft_text, plan))
+    ):
         verdict = "fail"
-    elif over_editing > 0.35 or new_claims:
+    elif over_editing > OVER_EDIT_FAIL or new_claims:
+        verdict = "fail" if over_editing > OVER_EDIT_FAIL else "warn"
+    elif over_editing > OVER_EDIT_WARN:
         verdict = "warn"
     else:
         verdict = "pass"
@@ -287,7 +331,7 @@ def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> Rew
     source_text, source_blocks = extract(source_path)
     plan = build_rewrite_plan(source_path, candidate_text, text=source_text, blocks=source_blocks)
     draft = execute_plan(source_text, plan)
-    verification = verify_rewrite(source_path, draft.text, plan)
+    verification = verify_rewrite(source_path, draft.text, plan, rejected_units=draft.rejected_units)
     return RewriteResult(plan=plan, draft=draft, verification=verification)
 
 
