@@ -129,3 +129,37 @@ def test_html_comments_and_negation_spans() -> None:
     negation = next(fact for fact in graph.facts if fact.kind == "negation")
     assert negation.span.text
     assert "不支持" in negation.span.text
+
+
+def test_cjk_adjacent_numbers_and_metric_identity() -> None:
+    graph, _ = _facts("延迟1000ms，增长20%。\n")
+    assert any(fact.value == "1000" and fact.unit == "ms" for fact in graph.facts)
+    assert any(fact.value == "0.2" for fact in graph.facts)
+
+    p95, _ = _facts("P95 延迟 100 ms。\n")
+    p99, _ = _facts("P99 延迟 100 ms。\n")
+    assert not equivalent(p95.facts[0], p99.facts[0])
+
+    qps, _ = _facts("QPS 1000。\n")
+    tps, _ = _facts("TPS 1000。\n")
+    assert not equivalent(qps.facts[0], tps.facts[0])
+
+
+def test_money_magnitudes_and_range_units() -> None:
+    range_wan, _ = _facts("预算 3-5万元。\n")
+    range_yuan, _ = _facts("预算 3-5元。\n")
+    assert range_wan.facts[0].value == "30000..50000"
+    assert not equivalent(range_wan.facts[0], range_yuan.facts[0])
+
+    spaced_wan, _ = _facts("预算 3 万元。\n")
+    spaced_yuan, _ = _facts("预算 3 元。\n")
+    assert spaced_wan.facts[0].value == "30000"
+    assert not equivalent(spaced_wan.facts[0], spaced_yuan.facts[0])
+
+    mb, _ = _facts("吞吐 3-5 MB/s。\n")
+    gb, _ = _facts("吞吐 3-5 GB/s。\n")
+    assert not equivalent(mb.facts[0], gb.facts[0])
+
+    kg, _ = _facts("重量 3-5 kg。\n")
+    gram, _ = _facts("重量 3-5 g。\n")
+    assert not equivalent(kg.facts[0], gram.facts[0])

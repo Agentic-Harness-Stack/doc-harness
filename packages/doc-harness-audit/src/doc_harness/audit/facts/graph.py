@@ -36,9 +36,9 @@ from .units import (
 )
 
 _NUM = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
-_NUMBER_RE = re.compile(rf"(?<![\w.])(?P<num>{_NUM})(?P<mag>万|亿)?")
+_NUMBER_RE = re.compile(rf"(?<![A-Za-z0-9_.])(?P<num>{_NUM})(?P<mag>万|亿)?")
 _RANGE_RE = re.compile(
-    rf"(?<![\w.])(?P<a>{_NUM})(?P<amag>万|亿)?\s*(?:-|–|—|~|～|至|到)\s*(?P<b>{_NUM})(?P<bmag>万|亿)?"
+    rf"(?<![A-Za-z0-9_.])(?P<a>{_NUM})(?P<amag>万|亿)?\s*(?:-|–|—|~|～|至|到)\s*(?P<b>{_NUM})(?P<bmag>万|亿)?"
 )
 _DATE_PATTERNS = [
     re.compile(r"\d{4}\s*[-/年.]\s*(?:0?[1-9]|1[0-2])\s*[-/月.]\s*(?:0?[1-9]|[12]\d|3[01])\s*[日号]?"),
@@ -223,7 +223,10 @@ def _extract_sentence(
         b = parse_number(match.group("b") + b_mag)
         if a is None or b is None:
             continue
-        unit, dimension, _ = unit_from_prefix(sentence[end:])
+        unit, dimension, factor = unit_from_prefix(sentence[end:])
+        if dimension == "money" and factor != 1:
+            a *= factor
+            b *= factor
         value = f"{decimal_text(a)}..{decimal_text(b)}"
         metric, _ = metric_from_context(context, start)
         facts.append(
@@ -241,6 +244,10 @@ def _extract_sentence(
                 context=context,
                 source=source,
                 metric=metric,
+                entity=entity_from_context(context, start),
+                modality_value=cue_modality,
+                polarity_value=polarity,
+                conditions_value=sentence_conditions,
             )
         )
         consumed.append((start, end))
@@ -257,7 +264,9 @@ def _extract_sentence(
             unit, dimension = "CNY", "money"
             end += 1
         else:
-            unit, dimension, _ = unit_from_prefix(sentence[end:])
+            unit, dimension, factor = unit_from_prefix(sentence[end:])
+            if dimension == "money" and factor != 1 and not raw_number.endswith(("万", "亿")):
+                number *= factor
         metric, _ = metric_from_context(context, start)
         if unit in {"%", "‰"}:
             value = decimal_text(number / (100 if unit == "%" else 1000))
@@ -339,6 +348,8 @@ def _extract_sentence(
 
     for condition in conditions(sentence):
         start = sentence.find(condition)
+        if start < 0:
+            continue
         end = start + len(condition)
         facts.append(
             ProtectedFact(
@@ -383,15 +394,15 @@ def build_fact_graph(
     blocks: list[dict] | None = None,
 ) -> FactGraph:
     path = Path(path)
-    if text is None or blocks is None:
-        text, blocks = extract(path)
+    if text is None:
+        text, extracted_blocks = extract(path)
+        blocks = blocks or extracted_blocks
+    elif blocks is None:
+        _, blocks = extract(path)
     block_map = build_block_map(text, blocks)
     facts: list[ProtectedFact] = []
     for block in block_map.blocks:
         if not block.anchored or block.type in _SKIP_TYPES:
-            continue
-        stripped_block = block.text.strip()
-        if stripped_block.startswith("<!--") and stripped_block.endswith("-->"):
             continue
         section_text = " ".join(block.section_path).lower()
         if any(cue in section_text for cue in _SKIP_SECTIONS):
@@ -443,9 +454,13 @@ def build_fact_graph(
 def equivalent(left: ProtectedFact, right: ProtectedFact) -> bool:
     if left.kind != right.kind or left.source != right.source:
         return False
-    if left.entity != right.entity and left.entity and right.entity:
+    if left.entity != right.entity:
+        return False
+    if left.metric != right.metric:
         return False
     if left.modality != right.modality:
+        return False
+    if left.polarity != right.polarity or left.conditions != right.conditions:
         return False
     if left.kind in {"number", "percentage"}:
         if left.dimension != right.dimension:
@@ -465,6 +480,8 @@ def equivalent(left: ProtectedFact, right: ProtectedFact) -> bool:
         return abs(a - b) <= max(abs(a), abs(b), Decimal(1)) * Decimal("1e-9")
     if left.kind == "range":
         if left.dimension != right.dimension:
+            return False
+        if left.unit != right.unit and left.dimension not in {"time", "data"}:
             return False
         left_parts = left.value.split("..", 1)
         right_parts = right.value.split("..", 1)
