@@ -54,7 +54,7 @@ _RELATIVE_DATE_RE = re.compile(
 )
 _SENTENCE_RE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
 _SKIP_SECTIONS = ("评论", "批注", "comments", "revision", "修订记录")
-_SKIP_TYPES = {"heading", "code", "table", "table_row", "comment", "revision"}
+_SKIP_TYPES = {"heading", "code", "table", "table_row", "table_cell", "comment", "revision"}
 
 
 def _sentence_spans(text: str) -> list[tuple[int, int, str]]:
@@ -224,6 +224,11 @@ def _extract_sentence(
         if a is None or b is None:
             continue
         unit, dimension, factor = unit_from_prefix(sentence[end:])
+        magnitude = re.match(r"\s*(万|亿)", sentence[end:])
+        if magnitude and dimension != "money":
+            scale = Decimal("10000") if magnitude.group(1) == "万" else Decimal("100000000")
+            a *= scale
+            b *= scale
         if dimension == "money" and factor != 1:
             a *= factor
             b *= factor
@@ -265,6 +270,10 @@ def _extract_sentence(
             end += 1
         else:
             unit, dimension, factor = unit_from_prefix(sentence[end:])
+            magnitude = re.match(r"\s*(万|亿)", sentence[end:])
+            if magnitude and dimension != "money":
+                scale = Decimal("10000") if magnitude.group(1) == "万" else Decimal("100000000")
+                number *= scale
             if dimension == "money" and factor != 1 and not raw_number.endswith(("万", "亿")):
                 number *= factor
         metric, _ = metric_from_context(context, start)
