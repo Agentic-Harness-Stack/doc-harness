@@ -110,6 +110,7 @@ Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
 | `units.md` | no UNIT (two different metrics) | 4 (number=2, unit=2) | `DH-FACT-NUM-001` | none. |
 
 Sources/Anchored: the main table's columns apply. Rule IDs: NUM=`DH-FACT-NUM-001`, UNIT=`DH-FACT-UNIT-001`.
+
 ## Nightly proposal: DATE family (2026-11-07)
 
 > Proposal only; not a gate result. Evidence at `fc3f16f`.
@@ -118,11 +119,11 @@ Sources/Anchored: the main table's columns apply. Rule IDs: NUM=`DH-FACT-NUM-001
 
 | Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
 | --- | --- | --- | --- | --- |
-| `dates.md` | DATE (relative `近期` + absolute `2026-03-15`) | 4 (date=2, modality=2) | `DH-FACT-DATE-001` | none; matches. |
+| `dates.md` | DATE (relative `近期` + absolute `2026-03-15`) | 4 (date=2, modality=2) | `DH-FACT-DATE-001` | DATE hit on `近期` only; `2026-03-15` is precise and unflagged. |
 | `date-pos-01.md` | DATE (`3月15日`) | 2 (date=1, modality=1) | `DH-FACT-DATE-001` | none; matches. |
 | `date-pos-02.md` | DATE (`Q3`) | 2 (date=1, modality=1) | `DH-FACT-DATE-001` | none; matches. |
-| `date-01.md` | negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | `DH-FACT-NUM-001` | none; matches. |
-| `date-02.md` | negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | `DH-FACT-NUM-001` | none; matches. |
+| `date-01.md` | negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | `DH-FACT-NUM-001` | decision required: NUM-001 fires on the heading ordinal `1`, not a body claim; NUM is a different family. |
+| `date-02.md` | negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | `DH-FACT-NUM-001` | decision required: NUM-001 fires on the heading ordinal `2`, not a body claim; NUM is a different family. |
 | `date-neg-01.md` | negative DATE intent; no DATE hit | 2 (date=1, modality=1) | none | none; matches. |
 
 Sources/Anchored: the main table's columns apply. Rule IDs: DATE=`DH-FACT-DATE-001`, NUM=`DH-FACT-NUM-001`.
