@@ -29,7 +29,7 @@ from .ingest import extract
 from .ingest.formats import ensure_supported
 
 SIGNOFF_KEY_ENV = "DOC_HARNESS_SIGNOFF_KEY"
-SIGNOFF_ALGORITHM = "hmac-sha256"
+SIGNOFF_ALGORITHM = "hmac-sha256-v2"
 
 
 class ApplyError(DocHarnessError):
@@ -92,7 +92,7 @@ def sign_signoff(
     record = SignoffRecord(
         signoff_id="SO-"
         + hashlib.sha256(
-            f"{principal}|{draft_sha256}|{decision}|{expires_at}|{signed_at or _now()}".encode()
+            f"{principal}|{draft_sha256}|{candidate_sha256}|{decision}|{expires_at}|{signed_at or _now()}".encode()
         ).hexdigest()[:16],
         principal=principal,
         decision=decision,
@@ -233,15 +233,17 @@ def apply_rewrite(
     applied_at = _now()
     _check_signoff(signoff, result)
     suffix = source_path.suffix.lower()
-    if suffix in {".html", ".htm"}:
-        raise ApplyError(
-            "E_HTML_APPLY_PENDING",
-            "HTML apply needs markup verification; no file was written",
-        )
     if suffix == ".docx":
         raise ApplyError(
             "E_DOCX_TRACK_CHANGES_PENDING",
             "DOCX apply requires the Track Changes adapter (tracked separately); no file was written",
+        )
+    if _format_group(result.candidate_suffix) != _format_group(suffix):
+        raise ApplyError("E_CANDIDATE_FORMAT", "candidate format must match the source")
+    if suffix in {".html", ".htm"}:
+        raise ApplyError(
+            "E_HTML_APPLY_PENDING",
+            "HTML apply needs markup verification; no file was written",
         )
     target = (
         Path(output) if output is not None else source_path.with_name(f"{source_path.stem}.fixed{source_path.suffix}")
@@ -286,7 +288,7 @@ def apply_rewrite(
     record = ApplyRecord(
         record_id="AR-"
         + hashlib.sha256(
-            f"{source_sha}|{result.draft.draft_sha256}|{mode}|{target}|{signoff.signoff_id}".encode()
+            f"{source_sha}|{result.draft.draft_sha256}|{result.candidate_sha256}|{mode}|{target}|{signoff.signoff_id}".encode()
         ).hexdigest()[:16],
         source_path=str(source_path),
         output_path=str(target),

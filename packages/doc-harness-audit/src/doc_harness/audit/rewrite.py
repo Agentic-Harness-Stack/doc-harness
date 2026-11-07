@@ -347,6 +347,7 @@ def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> Rew
         verification_sha256=verification_digest(verification),
         candidate_b64=base64.b64encode(candidate_bytes).decode("ascii"),
         candidate_sha256=hashlib.sha256(candidate_bytes).hexdigest(),
+        candidate_suffix=Path(candidate_path).suffix.lower(),
     )
 
 
