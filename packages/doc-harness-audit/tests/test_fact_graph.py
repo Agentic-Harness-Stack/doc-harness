@@ -145,3 +145,12 @@ def test_wan_users_and_plain_users_are_not_equivalent() -> None:
 def test_range_in_ms_preserves_unit() -> None:
     graph, _ = _facts("范围 1000-2000 ms。\n")
     assert any(fact.value == "1000..2000" and fact.unit == "ms" for fact in graph.facts)
+
+
+def test_block_offsets_are_block_local_for_second_sentence() -> None:
+    text = "第一句。延迟 120 ms。\n"
+    graph, _ = _facts(text)
+    fact = next(item for item in graph.facts if item.kind == "number" and item.unit == "ms")
+    start = text.index("120")
+    assert fact.span.block_offset_start == start
+    assert fact.span.block_offset_end == start + 3
