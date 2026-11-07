@@ -28,6 +28,17 @@ from .issue import Issue
 from .l3 import L3Proposal
 from .ledger import Fact, FactLedger, FactType, Source, SourceKind
 from .report import AuditReport, load_report, upcast_v1, validate_report
+from .rewrite import (
+    ClaimDrift,
+    FactDrift,
+    RewriteDraft,
+    RewriteLevel,
+    RewritePlan,
+    RewriteResult,
+    RewriteUnit,
+    RewriteVerdict,
+    RewriteVerification,
+)
 from .version import CONTRACTS_VERSION, SCHEMA_VERSION
 
 __all__ = [
@@ -36,6 +47,7 @@ __all__ = [
     "Artifact",
     "AuditReport",
     "Claim",
+    "ClaimDrift",
     "ClaimGraph",
     "ClaimType",
     "Coverage",
@@ -49,6 +61,7 @@ __all__ = [
     "EvidenceLink",
     "EvidenceRelation",
     "Fact",
+    "FactDrift",
     "FactGraph",
     "FactKind",
     "FactLedger",
@@ -59,6 +72,13 @@ __all__ = [
     "Polarity",
     "Policy",
     "ProtectedFact",
+    "RewriteDraft",
+    "RewriteLevel",
+    "RewritePlan",
+    "RewriteResult",
+    "RewriteUnit",
+    "RewriteVerdict",
+    "RewriteVerification",
     "RunInfo",
     "Source",
     "SourceKind",
