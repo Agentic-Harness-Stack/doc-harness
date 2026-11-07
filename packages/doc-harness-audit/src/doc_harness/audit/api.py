@@ -1,5 +1,13 @@
 """Public API for Doc-Harness Audit."""
 
+from .apply import (
+    SIGNOFF_KEY_ENV,
+    ApplyError,
+    apply_rewrite,
+    sign_signoff,
+    verification_digest,
+    verify_signoff,
+)
 from .claims import build_claim_graph
 from .diff import DiffItem, DiffReport, diff_documents, render_diff_markdown, write_diff
 from .engine import audit, write_report
@@ -14,8 +22,11 @@ from .rewrite import (
 )
 
 __all__ = [
+    "SIGNOFF_KEY_ENV",
+    "ApplyError",
     "DiffItem",
     "DiffReport",
+    "apply_rewrite",
     "audit",
     "build_claim_graph",
     "build_fact_graph",
@@ -28,7 +39,10 @@ __all__ = [
     "render_ledger_markdown",
     "render_rewrite_markdown",
     "rewrite_document",
+    "sign_signoff",
+    "verification_digest",
     "verify_rewrite",
+    "verify_signoff",
     "write_diff",
     "write_ledger",
     "write_report",

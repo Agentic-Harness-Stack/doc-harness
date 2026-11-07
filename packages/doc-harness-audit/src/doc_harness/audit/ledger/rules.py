@@ -60,6 +60,7 @@ _UNIT_SCALE: dict[str, tuple[str, float]] = {
     "MB": ("size", 1_048_576.0),
     "GB": ("size", 1_073_741_824.0),
     "TB": ("size", 1_099_511_627_776.0),
+    "km/h": ("speed", 1.0),
     "请求/秒": ("rate", 1.0),
     "次/秒": ("rate", 1.0),
     "QPS": ("rate", 1.0),

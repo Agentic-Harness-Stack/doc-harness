@@ -1,5 +1,6 @@
 """Doc-Harness contracts."""
 
+from .apply import ApplyMode, ApplyRecord, ApplyResult, SignoffDecision, SignoffRecord
 from .claim import (
     Claim,
     ClaimGraph,
@@ -44,6 +45,9 @@ from .version import CONTRACTS_VERSION, SCHEMA_VERSION
 __all__ = [
     "CONTRACTS_VERSION",
     "SCHEMA_VERSION",
+    "ApplyMode",
+    "ApplyRecord",
+    "ApplyResult",
     "Artifact",
     "AuditReport",
     "Claim",
@@ -80,6 +84,8 @@ __all__ = [
     "RewriteVerdict",
     "RewriteVerification",
     "RunInfo",
+    "SignoffDecision",
+    "SignoffRecord",
     "Source",
     "SourceKind",
     "Span",
