@@ -5,14 +5,34 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 
 from . import __version__
-from .api import audit, build_ledger, diff_documents, write_diff, write_ledger, write_report
+from .api import (
+    audit,
+    build_claim_graph,
+    build_fact_graph,
+    build_ledger,
+    diff_documents,
+    render_rewrite_markdown,
+    rewrite_document,
+    write_diff,
+    write_ledger,
+    write_report,
+)
+from .apply import ApplyError, apply_rewrite, atomic_write, sign_signoff
 from .diff import DiffReport, render_diff_markdown
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
+
+
+def _same_file(left: Path, right: Path) -> bool:
+    try:
+        return os.path.samefile(left, right)
+    except OSError:
+        return left.resolve() == right.resolve()
 
 
 def _print_format_error(exc: FormatError) -> int:
@@ -104,6 +124,45 @@ def main(argv: list[str] | None = None) -> int:
     diff_parser.add_argument("--json", type=Path, default=None, help="写出 JSON 漂移报告")
     diff_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 漂移报告")
     diff_parser.add_argument("--format", choices=["json", "markdown"], default="markdown", help="stdout 格式")
+
+    facts_parser = sub.add_parser("facts", help="抽取 slot-complete 受保护事实（只读）")
+    facts_parser.add_argument("file", type=Path)
+    facts_parser.add_argument("--json", type=Path, default=None, help="写出 JSON fact graph")
+
+    claims_parser = sub.add_parser("claims", help="抽取 claim/evidence 图（只读）")
+    claims_parser.add_argument("file", type=Path)
+    claims_parser.add_argument("--json", type=Path, default=None, help="写出 JSON claim graph")
+
+    review_parser = sub.add_parser("review", help="只读 review：audit + facts + claims")
+    review_parser.add_argument("file", type=Path)
+    review_parser.add_argument("--json", type=Path, default=None, help="写出 JSON review")
+
+    rewrite_parser = sub.add_parser("rewrite", help="验证候选改写：plan + in-memory draft + fact/claim verification")
+    rewrite_parser.add_argument("source", type=Path)
+    rewrite_parser.add_argument("--candidate", type=Path, required=True, help="外部改写稿")
+    rewrite_parser.add_argument("--json", type=Path, default=None, help="写出 JSON result")
+    rewrite_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown result")
+
+    apply_parser = sub.add_parser("apply", help="签核后应用已验证草案：默认写副本，原地写入需显式 --in-place")
+    apply_parser.add_argument("source", type=Path)
+    apply_parser.add_argument("--candidate", type=Path, required=True, help="外部改写稿")
+    apply_parser.add_argument("--signoff", type=Path, required=True, help="SignoffRecord JSON")
+    apply_parser.add_argument("--output", type=Path, default=None, help="输出副本路径")
+    apply_parser.add_argument("--in-place", action="store_true", help="显式原地写入（会先备份）")
+    apply_parser.add_argument("--json", type=Path, default=None, help="写出 ApplyResult JSON")
+
+    signoff_parser = sub.add_parser("signoff", help="用预共享密钥签署草案哈希（HMAC-SHA256）")
+    signoff_parser.add_argument("--draft-sha256", required=True)
+    signoff_parser.add_argument("--source-sha256", required=True)
+    signoff_parser.add_argument("--verification-sha256", required=True)
+    signoff_parser.add_argument("--candidate-sha256", required=True)
+    signoff_parser.add_argument("--principal", required=True)
+    signoff_parser.add_argument("--decision", choices=["approved", "rejected"], default="approved")
+    signoff_parser.add_argument("--scope", action="append", default=[])
+    signoff_parser.add_argument("--expires-at", required=True, help="RFC 3339，必须带时区")
+    signoff_parser.add_argument("--rationale", default="")
+    signoff_parser.add_argument("--key-id", default="default")
+    signoff_parser.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
 
     if args.cmd == "audit":
@@ -190,6 +249,184 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(render_diff_markdown(diff_report), end="")
         return 1 if diff_report.has_hard_drift else 0
+    if args.cmd == "facts":
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
+        try:
+            graph = build_fact_graph(args.file)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_FACTS_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(graph.to_dict(), ensure_ascii=False, indent=2)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        else:
+            print(payload)
+        return 0
+    if args.cmd == "claims":
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
+        try:
+            claim_graph = build_claim_graph(args.file)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_CLAIMS_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(claim_graph.to_dict(), ensure_ascii=False, indent=2)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        else:
+            print(payload)
+        return 0
+    if args.cmd == "review":
+        if args.json and _same_file(args.json, args.file):
+            print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
+            return 2
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
+        try:
+            report = audit(args.file)
+            facts = build_fact_graph(args.file)
+            claims = build_claim_graph(args.file, fact_graph=facts)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_REVIEW_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(
+            {"audit": report, "facts": facts.to_dict(), "claims": claims.to_dict()},
+            ensure_ascii=False,
+            indent=2,
+        )
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        else:
+            print(payload)
+        return 0
+    if args.cmd == "rewrite":
+        for path in (args.source, args.candidate):
+            if not path.exists():
+                print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
+                return 2
+        for path in (args.source, args.candidate):
+            format_code = _check_format(path)
+            if format_code is not None:
+                return format_code
+        if args.json and _same_file(args.json, args.source):
+            print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
+            return 2
+        if args.markdown and _same_file(args.markdown, args.source):
+            print("error[E_OUTPUT_IS_SOURCE]: --markdown must not overwrite the source", file=sys.stderr)
+            return 2
+        try:
+            result = rewrite_document(args.source, args.candidate)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_REWRITE_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
+        markdown = render_rewrite_markdown(result)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        if args.markdown:
+            args.markdown.parent.mkdir(parents=True, exist_ok=True)
+            with args.markdown.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(markdown)
+        if not args.json and not args.markdown:
+            print(markdown, end="")
+        return 1 if result.verification.blocked else 0
+    if args.cmd == "signoff":
+        try:
+            record = sign_signoff(
+                draft_sha256=args.draft_sha256,
+                source_sha256=args.source_sha256,
+                verification_sha256=args.verification_sha256,
+                candidate_sha256=args.candidate_sha256,
+                principal=args.principal,
+                decision=args.decision,
+                scope=args.scope,
+                expires_at=args.expires_at,
+                rationale=args.rationale,
+                key_id=args.key_id,
+            )
+        except ApplyError as exc:
+            print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
+            return 2
+        if args.out.exists():
+            print(f"error[E_OUTPUT_EXISTS]: {args.out}", file=sys.stderr)
+            return 2
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(args.out, (record.model_dump_json(indent=2) + "\n").encode("utf-8"))
+        print(record.signoff_id)
+        return 0
+    if args.cmd == "apply":
+        for path in (args.source, args.candidate, args.signoff):
+            if not path.exists():
+                print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
+                return 2
+        default_output = args.source.with_name(f"{args.source.stem}.fixed{args.source.suffix}")
+        protected = [args.source, args.candidate, args.signoff, args.output, default_output]
+        if args.json and any(path is not None and _same_file(args.json, path) for path in protected):
+            print("error[E_OUTPUT_CONFLICT]: --json must not overwrite an input or the output", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.source)
+        if format_code is not None:
+            return format_code
+        format_code = _check_format(args.candidate)
+        if format_code is not None:
+            return format_code
+        try:
+            from doc_harness.contracts import SignoffRecord
+
+            signoff = SignoffRecord.model_validate_json(args.signoff.read_text(encoding="utf-8-sig"))
+            result = rewrite_document(args.source, args.candidate)
+            applied = apply_rewrite(
+                args.source,
+                result,
+                signoff,
+                output=args.output,
+                in_place=args.in_place,
+            )
+        except ApplyError as exc:
+            print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
+            return 1
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_APPLY_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(applied.to_dict(), ensure_ascii=False, indent=2)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        else:
+            print(payload)
+        return 0
     return 2
 
 
