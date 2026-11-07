@@ -177,7 +177,8 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
             ".//w:hyperlink | .//w:fldSimple | .//w:fldChar | .//w:instrText | .//w:sdt | "
             ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
             ".//w:commentReference | .//w:footnoteReference | .//w:endnoteReference | .//w:drawing | "
-            ".//w:pict | .//w:smartTag | .//w:customXml | .//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
+            ".//w:pict | .//w:smartTag | .//w:customXml | .//w:tab | .//w:br | .//w:cr | "
+            ".//w:sym | .//w:noBreakHyphen | .//w:object | .//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
         ):
             raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains complex fields, bookmarks, or revisions")
         run_properties = {run._r.rPr.xml if run._r.rPr is not None else "" for run in source_paragraph.runs}
@@ -192,7 +193,10 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
             insertion = paragraph.add_tracked_insertion(after, style=style, author="Doc-Harness")
             if source_run is not None and source_run._r.rPr is not None:
                 for inserted_run in insertion.runs:
-                    inserted_run._r.insert(0, copy.deepcopy(source_run._r.rPr))
+                    if inserted_run._r.rPr is None:
+                        inserted_run._r.insert(0, copy.deepcopy(source_run._r.rPr))
+                    else:
+                        inserted_run._r.replace(inserted_run._r.rPr, copy.deepcopy(source_run._r.rPr))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(suffix=".docx", dir=target.parent)
     os.close(fd)
