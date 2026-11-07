@@ -32,7 +32,8 @@
 ## Proposed 30 cases
 
 **TBD** is no longer used. **Expected** values are agent-recorded from the
-family proposals; humans may override. **Facts now** is machine output at the
+family proposals; humans may override. **decision required** marks a contested
+expected value that needs a policy decision; it is not a settled gate result. **Facts now** is machine output at the
 baseline SHA, not an expected verdict.
 
 > Expected values below are agent-recorded from the family proposals; humans may override; this is not a gate result.
@@ -54,8 +55,8 @@ baseline SHA, not an expected verdict.
 | UNIT | `unit-pos-01.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
 | UNIT | `unit-pos-02.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
 | UNIT | `unit-pos-03.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-01.md` | negative | agent: decision required: 毫秒 extraction gap vs negative intent | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
-| UNIT | `unit-02.md` | negative | agent: decision required: 毫秒 extraction gap vs negative intent | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-01.md` | negative | agent: expected number + unit `毫秒`; current emits no unit fact; decision required (extraction gap vs negative intent) | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-02.md` | negative | agent: expected number + unit `毫秒`; current emits no unit fact; decision required (extraction gap vs negative intent) | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
 | UNIT | `units.md` | negative | agent: no UNIT (two different metrics) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001 |
 | NEG | `negation.md` | positive | agent: NEG (three negation cues) | 3 (negation=3) | none | yes | DH-FACT-NEG-001 |
 | NEG | `neg-pos-01.md` | positive | agent: NEG (`并非不重要`) | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
@@ -153,7 +154,7 @@ Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001
 > Proposal only; not a gate result. Evidence at `8720b6b`.
 > Current facts/hits match the main table. This completes agent proposals for
 > all 30 rows when proposed; the main table now records them as agent values;
-humans may override.
+> humans may override.
 
 | Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
 | --- | --- | --- | --- | --- |
