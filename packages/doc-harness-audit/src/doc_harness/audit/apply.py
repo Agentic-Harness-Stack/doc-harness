@@ -161,7 +161,10 @@ def _map_offset(source_text: str, raw: str, offset: int) -> int:
 def _render_preserving(source_path: Path, result: RewriteResult, source_text: str) -> bytes:
     raw_bytes = source_path.read_bytes()
     has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
-    raw = raw_bytes.decode("utf-8-sig", errors="ignore")
+    try:
+        raw = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ApplyError("E_APPLY_ENCODING", "source is not valid UTF-8") from exc
     applied = set(result.draft.applied_unit_ids)
     for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end), reverse=True):
         if unit.unit_id not in applied:
@@ -295,6 +298,8 @@ def apply_rewrite(
         if suffix in {".md", ".markdown", ".txt", ".text"}
         else draft_bytes
     )
+    if suffix in {".md", ".markdown", ".txt", ".text"}:
+        _verify_rendered(write_bytes, source_path, result.draft.draft_sha256)
 
     backup_path = ""
     if in_place:
