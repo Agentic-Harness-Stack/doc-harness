@@ -34,38 +34,40 @@
 **TBD** = to be decided by the human reviewer. **Facts now** is machine output at
 the baseline SHA, not an expected verdict.
 
-| Family | Fixture | Intent | Expected (human) | Facts now | Sources now | Anchored | Current hits |
+> Expected values below are agent-recorded from the family proposals; humans may override; this is not a gate result.
+
+| Family | Fixture | Intent | Expected (agent; human may override) | Facts now | Sources now | Anchored | Current hits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NUM | `num-01.md` | positive | TBD | 2 (percentage=1, unit=1) | none | yes | DH-FACT-NUM-001 |
-| NUM | `num-02.md` | positive | TBD | 2 (number=1, unit=1) | none | yes | DH-FACT-NUM-001 |
-| NUM | `num-03.md` | positive | TBD | 2 (percentage=1, unit=1) | none | yes | DH-FACT-NUM-001 |
-| NUM | `num-neg-01.md` | negative | TBD | 3 (number=1, source=1, unit=1) | url | yes | - |
-| NUM | `num-neg-02.md` | negative | TBD | 4 (date=1, number=1, source=1, unit=1) | document | yes | DH-FACT-DATE-001 |
-| NUM | `num-neg-03.md` | negative | TBD | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
-| DATE | `dates.md` | positive | TBD | 4 (date=2, modality=2) | none | yes | DH-FACT-DATE-001 |
-| DATE | `date-pos-01.md` | positive | TBD | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
-| DATE | `date-pos-02.md` | positive | TBD | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
-| DATE | `date-01.md` | negative | TBD | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
-| DATE | `date-02.md` | negative | TBD | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
-| DATE | `date-neg-01.md` | negative | TBD | 2 (date=1, modality=1) | none | yes | - |
-| UNIT | `unit-pos-01.md` | positive | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-pos-02.md` | positive | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-pos-03.md` | positive | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-01.md` | negative | TBD | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
-| UNIT | `unit-02.md` | negative | TBD | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
-| UNIT | `units.md` | negative | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001 |
-| NEG | `negation.md` | positive | TBD | 3 (negation=3) | none | yes | DH-FACT-NEG-001 |
-| NEG | `neg-pos-01.md` | positive | TBD | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
-| NEG | `neg-pos-02.md` | positive | TBD | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
-| NEG | `neg-01.md` | negative | TBD | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
-| NEG | `neg-02.md` | negative | TBD | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
-| NEG | `neg-neg-01.md` | negative | TBD | 1 (negation=1) | none | yes | - |
-| SRC | `source.md` | positive | TBD | 5 (percentage=1, source=3, unit=1) | attribution, document, url, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
-| SRC | `src-pos-01.md` | positive | TBD | 4 (percentage=1, source=2, unit=1) | attribution, document, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
-| SRC | `src-pos-02.md` | positive | TBD | 1 (source=1) | vague | yes | DH-FACT-SRC-001 |
-| SRC | `src-01.md` | negative | TBD | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
-| SRC | `src-02.md` | negative | TBD | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
-| SRC | `src-neg-01.md` | negative | TBD | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
+| NUM | `num-01.md` | positive | agent: percentage 35% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NUM | `num-02.md` | positive | agent: number 1200 + `请求/秒`; NUM hit | 2 (number=1, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NUM | `num-03.md` | positive | agent: percentage 18% (+ `%` unit); NUM hit | 2 (percentage=1, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NUM | `num-neg-01.md` | negative | agent: number 120 + `ms` + url source; NUM **decision required** | 3 (number=1, source=1, unit=1) | url | yes | - |
+| NUM | `num-neg-02.md` | negative | agent: date `去年`, number 0.1, unit `个百分点`, document source; NUM **decision required**; DATE **decision required** | 4 (date=1, number=1, source=1, unit=1) | document | yes | DH-FACT-DATE-001 |
+| NUM | `num-neg-03.md` | negative | agent: date `去年`, percentage 18%, `%` unit; document source (`中国信通院`), attribution source fact also present; NUM **decision required**; DATE **decision required** | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
+| DATE | `dates.md` | positive | agent: DATE (relative `近期` + absolute `2026-03-15`) | 4 (date=2, modality=2) | none | yes | DH-FACT-DATE-001 |
+| DATE | `date-pos-01.md` | positive | agent: DATE (`3月15日`) | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
+| DATE | `date-pos-02.md` | positive | agent: DATE (`Q3`) | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
+| DATE | `date-01.md` | negative | agent: negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
+| DATE | `date-02.md` | negative | agent: negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
+| DATE | `date-neg-01.md` | negative | agent: negative DATE intent; no DATE hit | 2 (date=1, modality=1) | none | yes | - |
+| UNIT | `unit-pos-01.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-pos-02.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-pos-03.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-01.md` | negative | agent: number + unit `毫秒` expected from text; current emits no unit fact | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-02.md` | negative | agent: number + unit `毫秒` expected from text; current emits no unit fact | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `units.md` | negative | agent: no UNIT (two different metrics) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001 |
+| NEG | `negation.md` | positive | agent: NEG (three negation cues) | 3 (negation=3) | none | yes | DH-FACT-NEG-001 |
+| NEG | `neg-pos-01.md` | positive | agent: NEG (`并非不重要`) | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
+| NEG | `neg-pos-02.md` | positive | agent: NEG (`不是没有问题`) | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
+| NEG | `neg-01.md` | negative | agent: negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NEG | `neg-02.md` | negative | agent: negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NEG | `neg-neg-01.md` | negative | agent: negative NEG intent; no hits | 1 (negation=1) | none | yes | - |
+| SRC | `source.md` | positive | agent: SRC (attribution + vague + url; document is a source binding on the percentage, not a separate fact) + NUM | 5 (percentage=1, source=3, unit=1) | attribution, document, url, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
+| SRC | `src-pos-01.md` | positive | agent: SRC + NUM | 4 (percentage=1, source=2, unit=1) | attribution, document, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
+| SRC | `src-pos-02.md` | positive | agent: SRC (vague) | 1 (source=1) | vague | yes | DH-FACT-SRC-001 |
+| SRC | `src-01.md` | negative | agent: negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
+| SRC | `src-02.md` | negative | agent: negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
+| SRC | `src-neg-01.md` | negative | agent: negative SRC intent; no SRC hit; DATE tolerated | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
 
 ## Nightly proposal: NUM family (2026-11-07)
 
