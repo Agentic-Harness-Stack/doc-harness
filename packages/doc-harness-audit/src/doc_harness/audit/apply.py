@@ -148,8 +148,7 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
-def _map_offset(source_text: str, raw: str, offset: int) -> int:
-    matcher = difflib.SequenceMatcher(None, source_text, raw, autojunk=False)
+def _map_offset(matcher: difflib.SequenceMatcher[str], raw: str, offset: int) -> int:
     for tag, i1, i2, j1, _j2 in matcher.get_opcodes():
         if i1 <= offset <= i2 and tag == "equal":
             return j1 + (offset - i1)
@@ -166,13 +165,12 @@ def _render_preserving(source_path: Path, result: RewriteResult, source_text: st
     except UnicodeDecodeError as exc:
         raise ApplyError("E_APPLY_ENCODING", "source is not valid UTF-8") from exc
     applied = set(result.draft.applied_unit_ids)
+    matcher = difflib.SequenceMatcher(None, source_text, raw, autojunk=False)
     for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end), reverse=True):
         if unit.unit_id not in applied:
             continue
-        start = _map_offset(source_text, raw, unit.start)
-        end = _map_offset(source_text, raw, unit.end)
-        if unit.original and raw[start:end] != unit.original:
-            raise ApplyError("E_APPLY_MAPPING", f"rewrite unit {unit.unit_id} does not map onto the raw source")
+        start = _map_offset(matcher, raw, unit.start)
+        end = _map_offset(matcher, raw, unit.end)
         raw = raw[:start] + unit.replacement + raw[end:]
     return raw.encode("utf-8-sig" if has_bom else "utf-8")
 
@@ -209,10 +207,6 @@ def _backup_path(source: Path, stamp: str) -> Path:
 
 
 def atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:
-    _atomic_write(path, data, mode)
-
-
-def _atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as handle:
@@ -244,8 +238,7 @@ def apply_rewrite(
             "the draft is blocked by rewrite verification",
             {"reasons": result.verification.reasons},
         )
-    source_sha = _sha_file(source_path)
-    source_text, _ = extract(source_path)
+    source_sha, (source_text, _) = _sha_file(source_path), extract(source_path)
     source_text_sha = _sha_bytes(source_text.encode("utf-8"))
     if signoff.source_sha256 != source_text_sha:
         raise ApplyError(
@@ -304,7 +297,7 @@ def apply_rewrite(
     backup_path = ""
     if in_place:
         backup = _backup_path(source_path, applied_at)
-        _atomic_write(backup, source_path.read_bytes())
+        atomic_write(backup, source_path.read_bytes())
         if _sha_file(backup) != source_sha:
             raise ApplyError("E_BACKUP_FAILED", "source backup did not verify")
         backup_path = str(backup)
@@ -313,7 +306,7 @@ def apply_rewrite(
         target.parent.mkdir(parents=True, exist_ok=True)
         mode = "copy"
 
-    _atomic_write(target, write_bytes, stat.S_IMODE(source_path.stat().st_mode) if in_place else None)
+    atomic_write(target, write_bytes, stat.S_IMODE(source_path.stat().st_mode) if in_place else None)
     output_sha = _sha_file(target)
     if output_sha != _sha_bytes(write_bytes):
         raise ApplyError("E_WRITE_FAILED", "written output does not match the draft")

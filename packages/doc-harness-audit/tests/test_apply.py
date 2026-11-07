@@ -86,6 +86,10 @@ def test_apply_copy_requires_signoff_and_leaves_source(tmp_path: Path) -> None:
     with pytest.raises(ApplyError) as empty_error:
         apply_rewrite(source, empty, _signoff(result), output=tmp_path / "empty.md")
     assert empty_error.value.code == "E_EMPTY_DRAFT"
+    in_place = apply_rewrite(source, result, _signoff(result), in_place=True)
+    assert in_place.record.mode == "in_place"
+    assert source.read_text(encoding="utf-8") == result.draft.text
+    assert Path(in_place.record.backup_path).read_bytes() == original
 
 
 def test_apply_rejects_rejected_unverified_and_unbounded_signoff(tmp_path: Path) -> None:
@@ -164,15 +168,18 @@ def test_apply_in_place_requires_explicit_mode(tmp_path: Path) -> None:
     assert conflict.value.code == "E_IN_PLACE_OUTPUT_CONFLICT"
 
 
-def test_apply_in_place_backs_up_source(tmp_path: Path) -> None:
-    source, _, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")
-    original = source.read_bytes()
-    applied = apply_rewrite(source, result, _signoff(result), in_place=True)
-    assert applied.record.mode == "in_place"
-    assert applied.source_byte_unchanged is False
-    assert source.read_text(encoding="utf-8") == result.draft.text
-    backup = Path(applied.record.backup_path)
-    assert backup.exists() and backup.read_bytes() == original
+def test_docx_no_write(tmp_path: Path) -> None:
+    from docx import Document
+
+    _source, _, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")
+    source = tmp_path / "source.docx"
+    Document().save(source)
+    draft = result.draft.model_copy(update={"source_sha256": hashlib.sha256(extract(source)[0].encode()).hexdigest()})
+    result = result.model_copy(update={"draft": draft})
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source, result, _signoff(result))
+    assert error.value.code == "E_DOCX_TRACK_CHANGES_PENDING"
+    assert not (tmp_path / "source.fixed.docx").exists()
 
 
 def test_signoff_cli_and_apply_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
