@@ -133,9 +133,12 @@ def test_money_magnitudes_and_range_units() -> None:
     gram, _ = _facts("重量 3-5 g。\n")
     assert not equivalent(kg.facts[0], gram.facts[0])
 
+
 def test_wan_users_and_plain_users_are_not_equivalent() -> None:
     wan, _ = _facts("3 万用户。\n")
     plain, _ = _facts("3 用户。\n")
+    assert wan.facts[0].value == "30000"
+    assert plain.facts[0].value == "3"
     assert not equivalent(wan.facts[0], plain.facts[0])
 
 
