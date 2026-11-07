@@ -76,3 +76,10 @@ def test_source_metric_and_conditions_helpers() -> None:
     assert source_from_context("据某报告显示，增长 20%").startswith("attribution:")
     assert metric_from_context("P95 延迟为 200 ms", 10)[0] == "P95"
     assert conditions("如果流量翻倍，则需要扩容") == ["如果流量翻倍"]
+
+
+def test_per_mille_and_mass_units() -> None:
+    assert unit_from_prefix("‰")[:2] == ("‰", "percent")
+    assert unit_from_prefix("kg")[:2] == ("kg", "mass")
+    assert unit_from_prefix("g")[:2] == ("g", "mass")
+    assert unit_from_prefix("MB/s")[:2] == ("MB/s", "data_rate")
