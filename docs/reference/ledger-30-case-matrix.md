@@ -153,12 +153,12 @@ Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001
 
 | Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
 | --- | --- | --- | --- | --- |
-| `source.md` | SRC (attribution + vague + url) + NUM | 5 (percentage=1, source=3, unit=1) | `DH-FACT-NUM-001`, `DH-FACT-SRC-001` | none; matches. |
+| `source.md` | SRC (attribution + vague + url; document is a source binding on the percentage, not a separate fact) + NUM | 5 (percentage=1, source=3, unit=1) | `DH-FACT-NUM-001`, `DH-FACT-SRC-001` | none; matches. |
 | `src-pos-01.md` | SRC + NUM | 4 (percentage=1, source=2, unit=1) | `DH-FACT-NUM-001`, `DH-FACT-SRC-001` | none; matches. |
 | `src-pos-02.md` | SRC (vague) | 1 (source=1) | `DH-FACT-SRC-001` | none; matches. |
-| `src-01.md` | negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | `DH-FACT-NUM-001` | none; matches. |
-| `src-02.md` | negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | `DH-FACT-NUM-001` | none; matches. |
-| `src-neg-01.md` | negative SRC intent; no SRC hit; DATE tolerated | 4 (date=1, percentage=1, source=1, unit=1) | `DH-FACT-DATE-001` | none; matches. |
+| `src-01.md` | negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | `DH-FACT-NUM-001` | decision required: NUM-001 fires on the heading ordinal `来源 1`, not a body claim. |
+| `src-02.md` | negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | `DH-FACT-NUM-001` | decision required: NUM-001 fires on the heading ordinal `来源 2`, not a body claim. |
+| `src-neg-01.md` | negative SRC intent; no SRC hit; DATE tolerated | 4 (date=1, percentage=1, source=1, unit=1) | `DH-FACT-DATE-001` | decision required: DATE-001 is a different family hit; interpretation unresolved (see Observations). |
 
 Sources/Anchored: the main table's columns apply. Rule IDs: SRC=`DH-FACT-SRC-001`, NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
 
