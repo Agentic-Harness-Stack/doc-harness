@@ -89,7 +89,7 @@ Expected values as a working proposal accepted by agent review and records
 divergences; humans may override; this is not a gate result.
 Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
 
-> Unit verification (2026-11-07): `build_ledger("较去年提升 0.1 个百分点（来源：中国信通院报告）。")`
+> Unit verification (2026-11-07): `build_ledger("inline.md", text="较去年提升 0.1 个百分点（来源：中国信通院报告）。")`
 > emits number `0.1 个` and unit `个`; `unit_from_prefix("个百分点")` returns empty.
 > The Kilo static-review claim that `百分点` wins is not reproduced; A7 independently
 > confirmed `个`. This note is evidence for the recorded divergence, not a gate result.
