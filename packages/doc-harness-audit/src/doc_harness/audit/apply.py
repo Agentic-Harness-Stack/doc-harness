@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import copy
 import hashlib
 import hmac
 import json
@@ -175,28 +176,23 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
         if source_paragraph._p.xpath(
             ".//w:hyperlink | .//w:fldSimple | .//w:fldChar | .//w:instrText | .//w:sdt | "
             ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
-            ".//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
+            ".//w:commentReference | .//w:footnoteReference | .//w:endnoteReference | .//w:drawing | "
+            ".//w:pict | .//w:smartTag | .//w:customXml | .//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
         ):
             raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains complex fields, bookmarks, or revisions")
-        styles = {
-            (
-                run.style.name if run.style else "",
-                run.font.name,
-                str(run.font.size),
-                run.bold,
-                run.italic,
-                run.underline,
-            )
-            for run in source_paragraph.runs
-        }
-        if len(styles) > 1:
+        run_properties = {run._r.rPr.xml if run._r.rPr is not None else "" for run in source_paragraph.runs}
+        if len(run_properties) > 1:
             raise ApplyError("E_DOCX_STRUCTURE", "paragraph runs have mixed formatting")
-        style = source_paragraph.runs[0].style if source_paragraph.runs else None
+        source_run = source_paragraph.runs[0] if source_paragraph.runs else None
+        style = source_run.style if source_run else None
         paragraph = RevisionParagraph.from_paragraph(source_paragraph)
         if before:
             paragraph.add_tracked_deletion(0, len(before), author="Doc-Harness")
         if after:
-            paragraph.add_tracked_insertion(after, style=style, author="Doc-Harness")
+            insertion = paragraph.add_tracked_insertion(after, style=style, author="Doc-Harness")
+            if source_run is not None and source_run._r.rPr is not None:
+                for inserted_run in insertion.runs:
+                    inserted_run._r.insert(0, copy.deepcopy(source_run._r.rPr))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(suffix=".docx", dir=target.parent)
     os.close(fd)
