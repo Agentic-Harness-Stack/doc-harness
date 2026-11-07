@@ -147,6 +147,10 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
+def _format_group(suffix: str) -> str:
+    return {".markdown": ".md", ".text": ".txt", ".htm": ".html"}.get(suffix, suffix)
+
+
 def _backup_path(source: Path, stamp: str) -> Path:
     safe_stamp = stamp.replace(":", "").replace("+", "_")
     candidate = source.with_name(f"{source.stem}.bak-{safe_stamp}{source.suffix}")
@@ -225,7 +229,7 @@ def apply_rewrite(
         target = source_path
     elif output is not None and target.resolve() == source_path.resolve():
         raise ApplyError("E_IN_PLACE_REQUIRED", "writing the source requires explicit --in-place")
-    if target.suffix.lower() != suffix:
+    if _format_group(target.suffix.lower()) != _format_group(suffix):
         raise ApplyError("E_OUTPUT_SUFFIX", "output suffix must match the source format")
     if not in_place and target.exists():
         raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
@@ -247,6 +251,9 @@ def apply_rewrite(
                 "format-preserving apply pending (#101); source structure would be lost",
             )
         newline = b"\r\n" if b"\r\n" in raw_bytes else b"\n"
+        stripped = raw_bytes.replace(b"\r\n", b"") if newline == b"\r\n" else raw_bytes
+        if b"\r" in stripped or (newline == b"\r\n" and b"\n" in stripped) or b"\r" in write_bytes:
+            raise ApplyError("E_APPLY_STRUCTURE", "mixed newline styles are not supported")
         write_bytes = write_bytes.replace(b"\n", newline)
         if raw_bytes.startswith(b"\xef\xbb\xbf"):
             write_bytes = b"\xef\xbb\xbf" + write_bytes

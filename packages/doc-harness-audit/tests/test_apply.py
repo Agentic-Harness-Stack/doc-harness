@@ -161,6 +161,28 @@ def test_apply_in_place_requires_explicit_mode(tmp_path: Path) -> None:
     assert conflict.value.code == "E_IN_PLACE_OUTPUT_CONFLICT"
 
 
+def test_structure_loss_fails_closed(tmp_path: Path) -> None:
+    source = tmp_path / "source.md"
+    candidate = tmp_path / "candidate.md"
+    source.write_text("- 这是项目 QPS 为 1000，保持稳定。\n", encoding="utf-8")
+    candidate.write_text("- 这是项目系统 QPS 为 1000，保持稳定。\n", encoding="utf-8")
+    result = rewrite_document(source, candidate)
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source, result, _signoff(result))
+    assert error.value.code == "E_APPLY_STRUCTURE"
+    assert not (tmp_path / "source.fixed.md").exists()
+
+
+def test_crlf_is_preserved(tmp_path: Path) -> None:
+    source = tmp_path / "source.md"
+    candidate = tmp_path / "candidate.md"
+    source.write_bytes("QPS 为 1000。\r\n".encode())
+    candidate.write_text("系统 QPS 为 1000。\n", encoding="utf-8")
+    result = rewrite_document(source, candidate)
+    applied = apply_rewrite(source, result, _signoff(result))
+    assert Path(applied.record.output_path).read_bytes().endswith(b"\r\n")
+
+
 def test_docx_no_write(tmp_path: Path) -> None:
     from docx import Document
 
