@@ -85,8 +85,14 @@ the baseline SHA, not an expected verdict.
 | `num-neg-03.md` | date `去年`, percentage 18%, `%` unit; document source (`中国信通院`), attribution source fact also present; NUM **decision required**; DATE **decision required** | 4 (date=1, percentage=1, source=1, unit=1) | DATE | The value is bound to a `document` source with locator `中国信通院`; `_usable_source` is false for `attribution`, so the document binding (plus the `较去年` baseline) is the discriminator, not attribution alone. Confirm this is intended (humans may override). |
 
 Sources/Anchored: the main table's columns apply; this proposal proposes
-Expected values as the agent-accepted working baseline and records divergences;
-humans may override. Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
+Expected values as a working proposal accepted by agent review and records
+divergences; humans may override; this is not a gate result.
+Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
+
+> Unit verification (2026-11-07): `build_ledger("较去年提升 0.1 个百分点（来源：中国信通院报告）。")`
+> emits number `0.1 个` and unit `个`; `unit_from_prefix("个百分点")` returns empty.
+> The Kilo static-review claim that `百分点` wins is not reproduced; A7 independently
+> confirmed `个`. This note is evidence for the recorded divergence, not a gate result.
 
 ## Observations to review (not verdicts)
 
