@@ -80,6 +80,7 @@ class RewriteResult(_Strict):
     plan: RewritePlan
     draft: RewriteDraft
     verification: RewriteVerification
+    verification_sha256: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude_none=True)

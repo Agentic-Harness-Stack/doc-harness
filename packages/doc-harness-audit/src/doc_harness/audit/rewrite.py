@@ -25,6 +25,7 @@ from doc_harness.contracts import (
     RewriteVerification,
 )
 
+from .apply import verification_digest
 from .claims import build_claim_graph
 from .engine import audit
 from .facts import build_fact_graph
@@ -337,7 +338,9 @@ def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> Rew
     plan = build_rewrite_plan(source_path, candidate_text, text=source_text, blocks=source_blocks)
     draft = execute_plan(source_text, plan)
     verification = verify_rewrite(source_path, draft.text, plan, rejected_units=draft.rejected_units)
-    return RewriteResult(plan=plan, draft=draft, verification=verification)
+    return RewriteResult(
+        plan=plan, draft=draft, verification=verification, verification_sha256=verification_digest(verification)
+    )
 
 
 def render_rewrite_markdown(result: RewriteResult) -> str:
