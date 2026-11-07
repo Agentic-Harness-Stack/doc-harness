@@ -145,3 +145,15 @@ def test_cli_accepts_writable_formats(tmp_path: Path, capsys, suffix: str):
     code = cli.main(["audit", str(path)])
     assert code in {0, 1, 5}
     assert "E_UNSUPPORTED_FORMAT" not in capsys.readouterr().err
+
+
+def test_cli_facts_writes_fact_graph(tmp_path: Path):
+    doc = tmp_path / "doc.md"
+    doc.write_text("延迟 120 ms，增长 20%。\n", encoding="utf-8")
+    out = tmp_path / "facts.json"
+    code = cli.main(["facts", str(doc), "--json", str(out)])
+    assert code == 0
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["schema_version"] == "1.0.0"
+    assert any(fact["kind"] == "number" and fact["unit"] == "ms" for fact in data["facts"])
+    assert any(fact["kind"] == "percentage" for fact in data["facts"])
