@@ -6,11 +6,13 @@ import hashlib
 import re
 from decimal import Decimal
 from pathlib import Path
+from typing import cast
 
 from doc_harness.contracts import (
     DocumentInfo,
     FactGraph,
     FactKind,
+    Polarity,
     ProtectedFact,
     Span,
 )
@@ -22,9 +24,11 @@ from .units import (
     canonical_date,
     conditions,
     decimal_text,
+    entity_from_context,
     metric_from_context,
     modality_cue,
     negation,
+    negation_match,
     parse_number,
     source_from_context,
     space,
@@ -37,10 +41,10 @@ _RANGE_RE = re.compile(
     rf"(?<![\w.])(?P<a>{_NUM})(?P<amag>万|亿)?\s*(?:-|–|—|~|～|至|到)\s*(?P<b>{_NUM})(?P<bmag>万|亿)?"
 )
 _DATE_PATTERNS = [
-    re.compile(r"\d{4}\s*[-/年.]\s*\d{1,2}\s*[-/月.]\s*\d{1,2}\s*[日号]?"),
-    re.compile(r"\d{4}\s*[-/]\s*\d{1,2}(?![-/]\d)"),
-    re.compile(r"\d{4}\s*年(?:\s*\d{1,2}\s*月)?"),
-    re.compile(r"(?<!\d)\d{1,2}\s*月\s*\d{1,2}\s*[日号]"),
+    re.compile(r"\d{4}\s*[-/年.]\s*(?:0?[1-9]|1[0-2])\s*[-/月.]\s*(?:0?[1-9]|[12]\d|3[01])\s*[日号]?"),
+    re.compile(r"\d{4}\s*[-/]\s*(?:0?[1-9]|1[0-2])(?![0-9])(?![-/]\d)"),
+    re.compile(r"\d{4}\s*年(?:\s*(?:0?[1-9]|1[0-2])\s*月)?"),
+    re.compile(r"(?<!\d)(?:0?[1-9]|1[0-2])\s*月\s*(?:0?[1-9]|[12]\d|3[01])\s*[日号]"),
     re.compile(r"(?<!\d)\d{1,2}\s*月(?!\d)"),
     re.compile(r"(?:Q[1-4]|第?[一二三四1-4]\s*季度)", re.IGNORECASE),
 ]
@@ -50,7 +54,7 @@ _RELATIVE_DATE_RE = re.compile(
 )
 _SENTENCE_RE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
 _SKIP_SECTIONS = ("评论", "批注", "comments", "revision", "修订记录")
-_SKIP_TYPES = {"heading", "code", "table"}
+_SKIP_TYPES = {"heading", "code", "table", "table_row", "comment", "revision"}
 
 
 def _sentence_spans(text: str) -> list[tuple[int, int, str]]:
@@ -114,6 +118,10 @@ def _number_fact(
     context: str,
     source: str,
     metric: str,
+    entity: str = "",
+    modality_value: str = "",
+    polarity_value: str = "positive",
+    conditions_value: list[str] | None = None,
 ) -> ProtectedFact:
     normalized = f"{value} {unit}".strip() if unit else value
     return ProtectedFact(
@@ -124,11 +132,14 @@ def _number_fact(
         span=_span(block, sentence, local_start, local_end, start, end),
         section_path=list(block.section_path),
         context=context,
-        entity=block.section_path[-1] if block.section_path else "",
+        entity=entity or (block.section_path[-1] if block.section_path else ""),
         metric=metric,
         value=value,
         unit=unit,
         dimension=dimension,
+        polarity=cast(Polarity, polarity_value),
+        modality=modality_value,
+        conditions=conditions_value or [],
         source=source,
     )
 
@@ -143,6 +154,12 @@ def _extract_sentence(
 ) -> list[ProtectedFact]:
     facts: list[ProtectedFact] = []
     consumed: list[tuple[int, int]] = []
+    if sentence.strip().startswith("<!--") and "-->" in sentence:
+        return facts
+    cue, cue_modality = modality_cue(sentence)
+    negated, double = negation(sentence)
+    polarity = "positive" if double else "negative" if negated else "positive"
+    sentence_conditions = conditions(sentence)
 
     for pattern in _DATE_PATTERNS:
         for match in pattern.finditer(sentence):
@@ -160,10 +177,13 @@ def _extract_sentence(
                     span=_span(block, sentence, start, end, sentence_start + start, sentence_start + end),
                     section_path=list(block.section_path),
                     context=context,
-                    entity=block.section_path[-1] if block.section_path else "",
+                    entity=entity_from_context(context, start),
                     metric=metric,
                     value=value,
                     time=value,
+                    polarity=cast(Polarity, polarity),
+                    modality=cue_modality,
+                    conditions=sentence_conditions,
                     source=source,
                 )
             )
@@ -197,8 +217,10 @@ def _extract_sentence(
         start, end = match.span()
         if _overlaps(start, end, consumed):
             continue
-        a = parse_number(match.group("a") + (match.group("amag") or ""))
-        b = parse_number(match.group("b") + (match.group("bmag") or ""))
+        a_mag = match.group("amag") or match.group("bmag") or ""
+        b_mag = match.group("bmag") or match.group("amag") or ""
+        a = parse_number(match.group("a") + a_mag)
+        b = parse_number(match.group("b") + b_mag)
         if a is None or b is None:
             continue
         unit, dimension, _ = unit_from_prefix(sentence[end:])
@@ -260,11 +282,14 @@ def _extract_sentence(
                 context=context,
                 source=source,
                 metric=metric,
+                entity=entity_from_context(context, start),
+                modality_value=cue_modality,
+                polarity_value=polarity,
+                conditions_value=sentence_conditions,
             )
         )
         consumed.append((start, end))
 
-    cue, cue_modality = modality_cue(sentence)
     if cue:
         cue_match = re.search(re.escape(cue), sentence)
         if cue_match:
@@ -291,10 +316,11 @@ def _extract_sentence(
                 )
             )
 
-    negated, double = negation(sentence)
     if negated:
-        neg_match = re.search(r"不可|不需要|不应该|不得|禁止|未|没有|不应|不能|无需|不必", sentence)
-        start, end = neg_match.span() if neg_match else (0, 0)
+        neg_match = negation_match(sentence)
+        if neg_match is None:
+            return facts
+        start, end = neg_match.span()
         facts.append(
             ProtectedFact(
                 fact_id=_fact_id("negation", sentence, block.block_id, sentence_start + start, sentence_start + end),
@@ -364,10 +390,19 @@ def build_fact_graph(
     for block in block_map.blocks:
         if not block.anchored or block.type in _SKIP_TYPES:
             continue
+        stripped_block = block.text.strip()
+        if stripped_block.startswith("<!--") and stripped_block.endswith("-->"):
+            continue
         section_text = " ".join(block.section_path).lower()
         if any(cue in section_text for cue in _SKIP_SECTIONS):
             continue
-        for local_start, _local_end, sentence in _sentence_spans(block.text):
+        block_text = re.sub(
+            r"<!--.*?-->",
+            lambda match: " " * len(match.group(0)),
+            block.text,
+            flags=re.S,
+        )
+        for local_start, _local_end, sentence in _sentence_spans(block_text):
             context = space(sentence)
             source = source_from_context(context)
             facts.extend(
@@ -408,23 +443,45 @@ def build_fact_graph(
 def equivalent(left: ProtectedFact, right: ProtectedFact) -> bool:
     if left.kind != right.kind or left.source != right.source:
         return False
+    if left.entity != right.entity and left.entity and right.entity:
+        return False
+    if left.modality != right.modality:
+        return False
     if left.kind in {"number", "percentage"}:
         if left.dimension != right.dimension:
-            return False
-        if left.unit != right.unit and left.dimension not in {"time", "data"}:
             return False
         a = parse_number(left.value)
         b = parse_number(right.value)
         if a is None or b is None:
             return left.value == right.value
-        if left.dimension in {"time", "data"}:
-            _, _, factor_a = unit_from_prefix(left.unit)
-            _, _, factor_b = unit_from_prefix(right.unit)
-            a *= factor_a
-            b *= factor_b
+        if left.dimension != "percent":
+            if left.unit != right.unit and left.dimension not in {"time", "data"}:
+                return False
+            if left.dimension in {"time", "data"}:
+                _, _, factor_a = unit_from_prefix(left.unit)
+                _, _, factor_b = unit_from_prefix(right.unit)
+                a *= factor_a
+                b *= factor_b
         return abs(a - b) <= max(abs(a), abs(b), Decimal(1)) * Decimal("1e-9")
     if left.kind == "range":
-        return left.value == right.value and left.unit == right.unit
+        if left.dimension != right.dimension:
+            return False
+        left_parts = left.value.split("..", 1)
+        right_parts = right.value.split("..", 1)
+        if len(left_parts) != 2 or len(right_parts) != 2:
+            return False
+        _, _, factor_left = unit_from_prefix(left.unit)
+        _, _, factor_right = unit_from_prefix(right.unit)
+        try:
+            left_values = [parse_number(part) for part in left_parts]
+            right_values = [parse_number(part) for part in right_parts]
+        except ValueError:
+            return False
+        if any(value is None for value in left_values + right_values):
+            return False
+        left_scaled = [value * factor_left for value in left_values if value is not None]
+        right_scaled = [value * factor_right for value in right_values if value is not None]
+        return left_scaled == right_scaled
     if left.kind == "date":
         return left.value == right.value
     if left.kind == "negation":

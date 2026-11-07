@@ -313,6 +313,10 @@ def modality_cue(text: str) -> tuple[str, str]:
     return ("", "")
 
 
+def negation_match(text: str) -> re.Match[str] | None:
+    return _NEG_RE.search(text)
+
+
 def negation(text: str) -> tuple[bool, bool]:
     if _NEG_RE.search(text):
         double = bool(re.search(r"并非不|不是没有|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不", text))
@@ -345,10 +349,22 @@ def source_from_context(context: str) -> str:
 
 
 def metric_from_context(context: str, offset: int) -> tuple[str, str]:
-    window = context[max(0, offset - 40) : offset]
+    start = max(context.rfind(ch, 0, offset) for ch in "，,。；;") + 1
+    window = context[start:offset]
     matches = list(_METRIC_RE.finditer(window))
     if not matches:
         return ("", "")
     specific = [match for match in matches if match.group(0).upper().startswith("P")]
     metric = (specific or matches)[-1].group(0)
     return (metric, "")
+
+
+def entity_from_context(context: str, offset: int) -> str:
+    metric, _ = metric_from_context(context, offset)
+    start = max(context.rfind(ch, 0, offset) for ch in "，,。；;") + 1
+    clause = context[start:offset]
+    if metric:
+        position = clause.rfind(metric)
+        if position >= 0:
+            clause = clause[:position]
+    return clause.strip(" ，。；:：是")[-24:]

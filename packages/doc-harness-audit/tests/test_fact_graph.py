@@ -88,3 +88,44 @@ def test_facts_cli_is_read_only(tmp_path: Path) -> None:
     payload = json.loads(output.read_text(encoding="utf-8"))
     assert payload["schema_version"] == "1.0.0"
     assert payload["facts"]
+
+
+def test_fact_v2_subject_and_modality_do_not_collapse() -> None:
+    graph1, _ = _facts("系统A 延迟 100 ms。\n")
+    graph2, _ = _facts("系统B 延迟 100 ms。\n")
+    assert not equivalent(graph1.facts[0], graph2.facts[0])
+
+    graph3, _ = _facts("不得 延迟 100 ms。\n")
+    graph4, _ = _facts("必须 延迟 100 ms。\n")
+    number3 = next(f for f in graph3.facts if f.kind == "number")
+    number4 = next(f for f in graph4.facts if f.kind == "number")
+    assert number3.modality == "prohibited"
+    assert number4.modality == "required"
+    assert not equivalent(number3, number4)
+
+
+def test_percent_and_range_units_convert_safely() -> None:
+    percent1, _ = _facts("增长 3%。\n")
+    percent2, _ = _facts("增长 30‰。\n")
+    assert equivalent(percent1.facts[0], percent2.facts[0])
+
+    range1, _ = _facts("延迟 3-5 分钟。\n")
+    range2, _ = _facts("延迟 180-300 s。\n")
+    assert equivalent(range1.facts[0], range2.facts[0])
+
+
+def test_four_digit_ranges_are_not_dates() -> None:
+    graph, _ = _facts("延迟 1000-2000 ms。\n")
+    kinds = {fact.kind for fact in graph.facts}
+    assert "range" in kinds
+    assert not any(fact.kind == "date" for fact in graph.facts)
+    range_fact = next(fact for fact in graph.facts if fact.kind == "range")
+    assert range_fact.value == "1000..2000"
+
+
+def test_html_comments_and_negation_spans() -> None:
+    graph, _ = _facts("<!-- 延迟 999 ms -->\n不支持 100 条。\n")
+    assert not any(fact.value == "999" for fact in graph.facts)
+    negation = next(fact for fact in graph.facts if fact.kind == "negation")
+    assert negation.span.text
+    assert "不支持" in negation.span.text

@@ -15,7 +15,7 @@ from .common import (
     Verdict,
 )
 from .errors import DocHarnessError
-from .fact import FactGraph, FactKind, ProtectedFact
+from .fact import FactGraph, FactKind, Polarity, ProtectedFact
 from .issue import Issue
 from .l3 import L3Proposal
 from .ledger import Fact, FactLedger, FactType, Source, SourceKind
@@ -42,6 +42,7 @@ __all__ = [
     "Issue",
     "L3Proposal",
     "NeedsHuman",
+    "Polarity",
     "Policy",
     "ProtectedFact",
     "RunInfo",
