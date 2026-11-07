@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import os
 from pathlib import Path
@@ -21,6 +22,10 @@ KEY = "test-signoff-key"
 KEY_ENV = "DOC_HARNESS_SIGNOFF_KEY"
 NOW = "2026-11-07T00:00:00+00:00"
 EXPIRES = "2030-01-01T00:00:00+00:00"
+
+
+def _candidate(result) -> bytes:
+    return base64.b64decode(result.candidate_b64)
 
 
 def _signoff(
@@ -68,22 +73,22 @@ def test_apply_copy_requires_signoff_and_leaves_source(tmp_path: Path) -> None:
     source, _, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")
     applied = apply_rewrite(source, result, _signoff(result))
     assert applied.record.mode == "copy" and applied.source_byte_unchanged is True
-    assert Path(applied.record.output_path).read_bytes() == result.candidate_bytes
+    assert Path(applied.record.output_path).read_bytes() == _candidate(result)
     with pytest.raises(ApplyError):
         apply_rewrite(source, result, _signoff(result), output=tmp_path / "out.docx")
     existing = tmp_path / "existing.md"
     existing.write_text("old\n", encoding="utf-8")
     with pytest.raises(ApplyError):
         apply_rewrite(source, result, _signoff(result), output=existing)
-    tampered = result.model_copy(update={"candidate_bytes": b"changed\n"})
+    tampered = result.model_copy(update={"candidate_b64": base64.b64encode(b"changed\n").decode()})
     with pytest.raises(ApplyError):
         apply_rewrite(source, tampered, _signoff(result), output=tmp_path / "tamper.md")
-    empty = result.model_copy(update={"candidate_bytes": b""})
+    empty = result.model_copy(update={"candidate_b64": ""})
     with pytest.raises(ApplyError):
         apply_rewrite(source, empty, _signoff(result), output=tmp_path / "empty.md")
     in_place = apply_rewrite(source, result, _signoff(result), in_place=True)
     assert in_place.record.mode == "in_place"
-    assert source.read_bytes() == result.candidate_bytes
+    assert source.read_bytes() == _candidate(result)
 
 
 def test_apply_rejects_rejected_unverified_and_unbounded_signoff(tmp_path: Path) -> None:
@@ -170,7 +175,7 @@ def test_structured_markdown_preserves_markers(tmp_path: Path) -> None:
     result = rewrite_document(source, candidate)
     applied = apply_rewrite(source, result, _signoff(result))
     output = Path(applied.record.output_path).read_bytes()
-    assert output == result.candidate_bytes and output.startswith(b"- ")
+    assert output == _candidate(result) and output.startswith(b"- ")
 
 
 def test_crlf_is_preserved(tmp_path: Path) -> None:
@@ -180,7 +185,33 @@ def test_crlf_is_preserved(tmp_path: Path) -> None:
     candidate.write_bytes("系统 QPS 为 1000。\r\n".encode())
     result = rewrite_document(source, candidate)
     applied = apply_rewrite(source, result, _signoff(result))
-    assert Path(applied.record.output_path).read_bytes() == result.candidate_bytes
+    assert Path(applied.record.output_path).read_bytes() == _candidate(result)
+
+
+def test_bom_preserved_and_invalid_utf8_rejected(tmp_path: Path) -> None:
+    source = tmp_path / "source.md"
+    candidate = tmp_path / "candidate.md"
+    source.write_bytes(b"\xef\xbb\xbfQPS \xe4\xb8\xba 1000\xe3\x80\x82\n")
+    candidate.write_bytes(b"\xef\xbb\xbf\xe7\xb3\xbb\xe7\xbb\x9f QPS \xe4\xb8\xba 1000\xe3\x80\x82\n")
+    result = rewrite_document(source, candidate)
+    applied = apply_rewrite(source, result, _signoff(result))
+    assert Path(applied.record.output_path).read_bytes().startswith(b"\xef\xbb\xbf")
+    bad = tmp_path / "bad.md"
+    bad.write_bytes(b"\xff")
+    with pytest.raises(UnicodeDecodeError):
+        rewrite_document(source, bad)
+
+
+def test_html_apply_pending(tmp_path: Path) -> None:
+    source = tmp_path / "source.html"
+    candidate = tmp_path / "candidate.html"
+    source.write_text("<p>这是项目 QPS 为 1000，保持稳定。</p>\n", encoding="utf-8")
+    candidate.write_text("<p>这是项目系统 QPS 为 1000，保持稳定。</p>\n", encoding="utf-8")
+    result = rewrite_document(source, candidate)
+    result = result.model_copy(update={"verification": result.verification.model_copy(update={"blocked": False})})
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source, result, _signoff(result))
+    assert error.value.code == "E_HTML_APPLY_PENDING"
 
 
 def test_docx_no_write(tmp_path: Path) -> None:

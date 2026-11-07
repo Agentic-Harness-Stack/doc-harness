@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import hashlib
 import hmac
@@ -232,6 +233,11 @@ def apply_rewrite(
     applied_at = _now()
     _check_signoff(signoff, result)
     suffix = source_path.suffix.lower()
+    if suffix in {".html", ".htm"}:
+        raise ApplyError(
+            "E_HTML_APPLY_PENDING",
+            "HTML apply needs markup verification; no file was written",
+        )
     if suffix == ".docx":
         raise ApplyError(
             "E_DOCX_TRACK_CHANGES_PENDING",
@@ -250,7 +256,10 @@ def apply_rewrite(
         raise ApplyError("E_OUTPUT_SUFFIX", "output suffix must match the source format")
     if not in_place and target.exists():
         raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
-    candidate_bytes = result.candidate_bytes
+    try:
+        candidate_bytes = base64.b64decode(result.candidate_b64, validate=True)
+    except ValueError as exc:
+        raise ApplyError("E_DRAFT_TAMPERED", "candidate is not valid base64") from exc
     if not candidate_bytes:
         raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty candidate")
     if _sha_bytes(candidate_bytes) != result.candidate_sha256:
@@ -283,6 +292,7 @@ def apply_rewrite(
         output_path=str(target),
         source_sha256=source_sha,
         draft_sha256=result.draft.draft_sha256,
+        candidate_sha256=result.candidate_sha256,
         mode=cast(ApplyMode, mode),
         applied_unit_ids=list(result.draft.applied_unit_ids),
         signoff_id=signoff.signoff_id,

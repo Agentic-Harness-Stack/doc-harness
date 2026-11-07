@@ -19,9 +19,9 @@ class SignoffRecord(_Strict):
     principal: str
     decision: SignoffDecision
     draft_sha256: str
+    candidate_sha256: str = ""
     source_sha256: str = ""
     verification_sha256: str = ""
-    candidate_sha256: str = ""
     scope: list[str] = Field(default_factory=list)
     signed_at: str = ""
     expires_at: str = ""
@@ -37,6 +37,7 @@ class ApplyRecord(_Strict):
     output_path: str
     source_sha256: str
     draft_sha256: str
+    candidate_sha256: str = ""
     mode: ApplyMode
     applied_unit_ids: list[str] = Field(default_factory=list)
     signoff_id: str
