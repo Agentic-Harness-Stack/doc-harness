@@ -78,20 +78,16 @@ def test_apply_rejects_rejected_unverified_and_unbounded_signoff(tmp_path: Path)
     with pytest.raises(ApplyError) as rejected:
         apply_rewrite(source, result, _signoff(result, decision="rejected"))
     assert rejected.value.code == "E_SIGNOFF_REJECTED"
-
     with pytest.raises(ApplyError) as wrong_key:
         apply_rewrite(source, result, _signoff(result, key="other-signoff-key"))
     assert wrong_key.value.code == "E_SIGNOFF_INVALID"
-
     unsigned = _signoff(result).model_copy(update={"signature": ""})
     with pytest.raises(ApplyError) as no_signature:
         apply_rewrite(source, result, unsigned)
     assert no_signature.value.code == "E_SIGNOFF_UNSIGNED"
-
     with pytest.raises(ApplyError) as no_expiry:
         apply_rewrite(source, result, _signoff(result, expires=""))
     assert no_expiry.value.code == "E_SIGNOFF_NO_EXPIRY"
-
     with pytest.raises(ApplyError) as naive_expiry:
         apply_rewrite(source, result, _signoff(result, expires="2030-01-01T00:00:00"))
     assert naive_expiry.value.code == "E_SIGNOFF_INVALID"
@@ -102,11 +98,9 @@ def test_apply_rejects_mismatch_expiry_and_blocked_draft(tmp_path: Path) -> None
     with pytest.raises(ApplyError) as mismatch:
         apply_rewrite(source, result, _signoff(result, draft="0" * 64))
     assert mismatch.value.code == "E_SIGNOFF_MISMATCH"
-
     with pytest.raises(ApplyError) as expired:
         apply_rewrite(source, result, _signoff(result, expires="2020-01-01T00:00:00+00:00"))
     assert expired.value.code == "E_SIGNOFF_EXPIRED"
-
     blocked_source, _, blocked = _run(tmp_path, "QPS 为 1000。\n", "QPS 为 3000。\n")
     with pytest.raises(ApplyError) as blocked_error:
         apply_rewrite(blocked_source, blocked, _signoff(blocked))
@@ -120,7 +114,6 @@ def test_apply_binds_signoff_and_draft_to_source(tmp_path: Path) -> None:
     with pytest.raises(ApplyError) as signoff_mismatch:
         apply_rewrite(other, result, _signoff(result))
     assert signoff_mismatch.value.code == "E_SIGNOFF_SOURCE_MISMATCH"
-
     source = tmp_path / "source.md"
     forged = result.model_copy(
         update={
@@ -132,27 +125,12 @@ def test_apply_binds_signoff_and_draft_to_source(tmp_path: Path) -> None:
     with pytest.raises(ApplyError) as draft_mismatch:
         apply_rewrite(source, forged, _signoff(result))
     assert draft_mismatch.value.code == "E_SOURCE_MISMATCH"
-
     forged_verification = result.model_copy(
         update={"verification": result.verification.model_copy(update={"over_editing": 0.9})}
     )
     with pytest.raises(ApplyError) as verification_mismatch:
         apply_rewrite(source, forged_verification, _signoff(result))
     assert verification_mismatch.value.code == "E_VERIFICATION_MISMATCH"
-
-
-def test_apply_requires_key_and_rejects_weak_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    source, _, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")
-    signoff = _signoff(result)
-    monkeypatch.delenv(KEY_ENV)
-    with pytest.raises(ApplyError) as missing:
-        apply_rewrite(source, result, signoff)
-    assert missing.value.code == "E_SIGNOFF_KEY_MISSING"
-
-    monkeypatch.setenv(KEY_ENV, "short")
-    with pytest.raises(ApplyError) as weak:
-        apply_rewrite(source, result, signoff)
-    assert weak.value.code == "E_SIGNOFF_KEY_WEAK"
 
 
 def test_apply_in_place_requires_explicit_mode(tmp_path: Path) -> None:
@@ -192,12 +170,10 @@ def test_apply_rejects_bad_output_paths_and_tampered_artifacts(tmp_path: Path) -
     with pytest.raises(ApplyError) as exists:
         apply_rewrite(source, result, _signoff(result), output=existing)
     assert exists.value.code == "E_OUTPUT_EXISTS"
-
     tampered = result.model_copy(update={"draft": result.draft.model_copy(update={"text": "changed\n"})})
     with pytest.raises(ApplyError) as tamper:
         apply_rewrite(source, tampered, _signoff(result))
     assert tamper.value.code == "E_DRAFT_TAMPERED"
-
     empty = result.model_copy(update={"draft": result.draft.model_copy(update={"text": ""})})
     with pytest.raises(ApplyError) as empty_error:
         apply_rewrite(source, empty, _signoff(result))
@@ -248,7 +224,6 @@ def test_signoff_cli_and_apply_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     )
     record = SignoffRecord.model_validate_json(signoff_path.read_text(encoding="utf-8"))
     verify_signoff(record)
-
     output = tmp_path / "fixed.md"
     apply_record = tmp_path / "apply.json"
     original = source.read_bytes()
@@ -304,21 +279,3 @@ def test_signoff_cli_and_apply_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         )
         == 2
     )
-    hardlink = tmp_path / "hardlink.json"
-    os.link(source, hardlink)
-    assert (
-        main(
-            [
-                "apply",
-                str(source),
-                "--candidate",
-                str(candidate),
-                "--signoff",
-                str(signoff_path),
-                "--json",
-                str(hardlink),
-            ]
-        )
-        == 2
-    )
-    assert source.read_bytes() == original

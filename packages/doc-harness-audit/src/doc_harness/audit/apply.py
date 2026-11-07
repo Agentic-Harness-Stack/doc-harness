@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import difflib
 import hashlib
 import hmac
 import json
@@ -136,12 +137,49 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
     verify_signoff(signoff)
     if signoff.verification_sha256 != verification_digest(result.verification):
         raise ApplyError("E_VERIFICATION_MISMATCH", "sign-off does not match the verification")
+    if signoff.scope and set(result.draft.applied_unit_ids) - set(signoff.scope):
+        raise ApplyError("E_SIGNOFF_SCOPE", "sign-off does not cover every applied unit")
     if signoff.draft_sha256 != result.draft.draft_sha256:
         raise ApplyError(
             "E_SIGNOFF_MISMATCH",
             "sign-off does not match the verified draft",
             {"signoff_draft": signoff.draft_sha256, "draft": result.draft.draft_sha256},
         )
+
+
+def _map_offset(source_text: str, raw: str, offset: int) -> int:
+    matcher = difflib.SequenceMatcher(None, source_text, raw, autojunk=False)
+    for tag, i1, i2, j1, _j2 in matcher.get_opcodes():
+        if i1 <= offset <= i2 and tag == "equal":
+            return j1 + (offset - i1)
+        if i1 <= offset <= i2:
+            return j1
+    return len(raw)
+
+
+def _render_preserving(source_path: Path, result: RewriteResult, source_text: str) -> bytes:
+    raw_bytes = source_path.read_bytes()
+    has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
+    raw = raw_bytes.decode("utf-8-sig")
+    cursor = 0
+    applied = set(result.draft.applied_unit_ids)
+    for unit in sorted(result.plan.units, key=lambda item: (item.start, item.end)):
+        if unit.unit_id not in applied:
+            continue
+        if not unit.original:
+            index = _map_offset(source_text, raw, unit.start)
+            raw = raw[:index] + unit.replacement + raw[index:]
+            cursor = index + len(unit.replacement)
+            continue
+        index = raw.find(unit.original, cursor)
+        if index < 0:
+            raise ApplyError(
+                "E_APPLY_MAPPING",
+                f"rewrite unit {unit.unit_id} does not map onto the raw source",
+            )
+        raw = raw[:index] + unit.replacement + raw[index + len(unit.original) :]
+        cursor = index + len(unit.replacement)
+    return raw.encode("utf-8-sig" if has_bom else "utf-8")
 
 
 def _format_group(suffix: str) -> str:
@@ -243,6 +281,11 @@ def apply_rewrite(
         raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty draft")
     if _sha_bytes(draft_bytes) != result.draft.draft_sha256:
         raise ApplyError("E_DRAFT_TAMPERED", "draft text does not match its recorded hash")
+    write_bytes = (
+        _render_preserving(source_path, result, source_text)
+        if suffix in {".md", ".markdown", ".txt", ".text"}
+        else draft_bytes
+    )
 
     backup_path = ""
     if in_place:
@@ -256,9 +299,9 @@ def apply_rewrite(
         target.parent.mkdir(parents=True, exist_ok=True)
         mode = "copy"
 
-    _atomic_write(target, draft_bytes, stat.S_IMODE(source_path.stat().st_mode) if in_place else None)
+    _atomic_write(target, write_bytes, stat.S_IMODE(source_path.stat().st_mode) if in_place else None)
     output_sha = _sha_file(target)
-    if output_sha != _sha_bytes(draft_bytes):
+    if output_sha != _sha_bytes(write_bytes):
         raise ApplyError("E_WRITE_FAILED", "written output does not match the draft")
     if mode == "copy" and _sha_file(source_path) != source_sha:
         raise ApplyError("E_SOURCE_MUTATED", "source changed during copy apply")
