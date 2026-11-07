@@ -81,6 +81,8 @@ class RewriteResult(_Strict):
     draft: RewriteDraft
     verification: RewriteVerification
     verification_sha256: str = ""
+    candidate_bytes: bytes = b""
+    candidate_sha256: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude_none=True)

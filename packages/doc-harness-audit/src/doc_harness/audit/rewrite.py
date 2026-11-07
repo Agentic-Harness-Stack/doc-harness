@@ -333,13 +333,19 @@ def reconstruct_mismatch(source_text: str, draft_text: str, plan: RewritePlan) -
 
 def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> RewriteResult:
     source_path = Path(source_path)
-    candidate_text = Path(candidate_path).read_text(encoding="utf-8-sig")
+    candidate_bytes = Path(candidate_path).read_bytes()
+    candidate_text = candidate_bytes.decode("utf-8-sig", errors="ignore").replace("\r\n", "\n").replace("\r", "\n")
     source_text, source_blocks = extract(source_path)
     plan = build_rewrite_plan(source_path, candidate_text, text=source_text, blocks=source_blocks)
     draft = execute_plan(source_text, plan)
     verification = verify_rewrite(source_path, draft.text, plan, rejected_units=draft.rejected_units)
     return RewriteResult(
-        plan=plan, draft=draft, verification=verification, verification_sha256=verification_digest(verification)
+        plan=plan,
+        draft=draft,
+        verification=verification,
+        verification_sha256=verification_digest(verification),
+        candidate_bytes=candidate_bytes,
+        candidate_sha256=hashlib.sha256(candidate_bytes).hexdigest(),
     )
 
 
