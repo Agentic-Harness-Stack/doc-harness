@@ -68,7 +68,20 @@ _UNIT_ALIASES: dict[str, tuple[str, str, Decimal]] = {
     "亿元": ("CNY", "money", Decimal("100000000")),
     "元": ("CNY", "money", Decimal("1")),
     "美元": ("USD", "money", Decimal("1")),
+    "USD": ("USD", "money", Decimal("1")),
     "usd": ("USD", "money", Decimal("1")),
+    "KB": ("KB", "data", Decimal("1024")),
+    "MB": ("MB", "data", Decimal("1048576")),
+    "GB": ("GB", "data", Decimal("1073741824")),
+    "TB": ("TB", "data", Decimal("1099511627776")),
+    "B": ("B", "data", Decimal("1")),
+    "Mbps": ("Mbps", "data_rate", Decimal("1")),
+    "Gbps": ("Gbps", "data_rate", Decimal("1")),
+    "Kbps": ("Kbps", "data_rate", Decimal("1")),
+    "MB/s": ("MB/s", "data_rate", Decimal("1")),
+    "GB/s": ("GB/s", "data_rate", Decimal("1")),
+    "QPS": ("qps", "rate", Decimal("1")),
+    "TPS": ("tps", "rate", Decimal("1")),
     "公里": ("km", "length", Decimal("1")),
     "千米": ("km", "length", Decimal("1")),
     "米": ("m", "length", Decimal("1")),
@@ -104,7 +117,7 @@ def _unit_pattern(token: str) -> str:
 
 
 _UNIT_PATTERNS = tuple(
-    (token, info, re.compile(_unit_pattern(token), re.IGNORECASE))
+    (token, info, re.compile(_unit_pattern(token)))
     for token, info in sorted(_UNIT_ALIASES.items(), key=lambda item: len(item[0]), reverse=True)
 )
 
@@ -119,6 +132,8 @@ def decimal_text(value: Decimal) -> str:
 
 def parse_number(raw: str) -> Decimal | None:
     raw = raw.strip().replace("，", ",")
+    if not raw:
+        return None
     match = _NUMBER_PREFIX_RE.match(raw)
     if match:
         try:
@@ -169,7 +184,8 @@ def number_text(value: Decimal, unit: str = "") -> str:
 def canonical_date(raw: str) -> str:
     month_only = re.fullmatch(r"\s*(?P<month>\d{1,2})\s*月\s*", raw)
     if month_only:
-        return f"M{int(month_only.group('month')):02d}"
+        month = int(month_only.group("month"))
+        return f"M{month:02d}" if 1 <= month <= 12 else f"invalid:{raw}"
     value = raw.strip().replace("年", "-").replace("月", "-").replace("日", "").replace("号", "")
     value = value.replace("/", "-").replace(".", "-")
     value = re.sub(r"\s+", "", value).strip("-")
@@ -252,7 +268,7 @@ MODAL_RANK = {name: rank for _, name, rank in _MODAL_CUES}
 
 _NEG_RE = re.compile(
     r"并非不重要|不是没有问题|不能不说|不得不|不能不|无不|未尝不|不可不|没有不|未必不|"
-    r"并非|不是|尚未|未能|未|没有|不得|不能|不会|不应|不支持|不允许|禁止|无需|无须|不再|"
+    r"并非|不是|尚未|未能|未(?![来雨知必])|没有|不得|不能|不会|不应|不支持|不允许|禁止|无需|无须|不再|"
     r"不可|不需要|不应该|不用"
 )
 _CONDITION_RE = re.compile(
@@ -270,6 +286,8 @@ _METRIC_RE = re.compile(r"(?:P\d{1,3}|QPS|TPS|延迟|吞吐|错误率|可用性|
 
 
 def modality(text: str) -> str:
+    if re.search(r"不得不|不能不|不可不", text):
+        return "required"
     for cue, name, _ in _MODAL_CUES:
         if cue in text:
             return name

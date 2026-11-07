@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from doc_harness.audit.facts.units import (
     canonical_date,
+    conditions,
+    metric_from_context,
     modality,
     negation,
     parse_number,
+    source_from_context,
     unit_from_prefix,
 )
 
@@ -47,3 +50,29 @@ def test_modality_and_negation_cues() -> None:
     assert modality("可能失败") == "uncertain"
     assert negation("系统不应停机")[0] is True
     assert negation("系统可以停机")[0] is False
+
+
+def test_empty_numbers_and_case_sensitive_single_letter_units() -> None:
+    assert parse_number("") is None
+    assert parse_number("   ") is None
+    assert unit_from_prefix("G")[:2] == ("", "")
+    assert unit_from_prefix("S")[:2] == ("", "")
+    assert unit_from_prefix("MB")[:2] == ("MB", "data")
+    assert unit_from_prefix("mb")[:2] == ("MB", "data")
+
+
+def test_invalid_month_only_and_double_negation() -> None:
+    assert canonical_date("13月").startswith("invalid:")
+    assert canonical_date("0月").startswith("invalid:")
+    assert modality("不得不备份") == "required"
+    assert modality("不能不备份") == "required"
+    assert negation("未来三年增长")[0] is False
+    assert negation("未雨绸缪")[0] is False
+    assert negation("未完成")[0] is True
+
+
+def test_source_metric_and_conditions_helpers() -> None:
+    assert source_from_context("数据来源：https://example.com/a").startswith("url:")
+    assert source_from_context("据某报告显示，增长 20%").startswith("attribution:")
+    assert metric_from_context("P95 延迟为 200 ms", 10)[0] == "P95"
+    assert conditions("如果流量翻倍，则需要扩容") == ["如果流量翻倍"]
