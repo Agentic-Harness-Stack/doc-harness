@@ -67,6 +67,20 @@ the baseline SHA, not an expected verdict.
 | SRC | `src-02.md` | negative | TBD | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
 | SRC | `src-neg-01.md` | negative | TBD | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
 
+## Nightly proposal: NUM family (2026-11-07)
+
+> Proposal only. This is not a gate result and does not replace the human
+> confirmation required by the **Expected (human)** column. The maintainer may
+> accept, edit, or reject these rows.
+
+| Fixture | Proposed Expected | Proposed rule result | Rationale |
+| --- | --- | --- | --- |
+| `num-01.md` | 2 (percentage=1, unit=1) | NUM hit | Positive NUM case; the percentage and its `%` unit are both explicit. |
+| `num-02.md` | 2 (number=1, unit=1) | NUM hit | Positive NUM case; `1200 请求/秒` is an explicit rate. |
+| `num-03.md` | 2 (percentage=1, unit=1) | NUM hit | Positive NUM case; the percentage and its `%` unit are both explicit. |
+| `num-neg-01.md` | 3 (number=1, source=1, unit=1) | no NUM hit | Negative NUM case; the sourced latency must not trigger the NUM family. |
+| `num-neg-02.md` | 4 (date=1, number=1, source=1, unit=1) | no NUM hit; DATE hit allowed | Negative NUM case; `去年` may still trigger the DATE family. |
+| `num-neg-03.md` | 4 (date=1, percentage=1, source=1, unit=1) | no NUM hit; DATE hit allowed | Negative NUM case; `去年` may still trigger the DATE family. |
 ## Observations to review (not verdicts)
 
 - Several "negative" fixtures still emit a **different** family's rule
