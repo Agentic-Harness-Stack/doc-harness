@@ -145,6 +145,23 @@ Sources/Anchored: the main table's columns apply. Rule IDs: DATE=`DH-FACT-DATE-0
 
 Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001`, NUM=`DH-FACT-NUM-001`.
 
+## Nightly proposal: SRC family (2026-11-07)
+
+> Proposal only; not a gate result. Evidence at `8720b6b`.
+> Current facts/hits match the main table. This completes agent proposals for
+> all 30 rows; the Expected (human) column remains TBD; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `source.md` | SRC (attribution + vague + url) + NUM | 5 (percentage=1, source=3, unit=1) | `DH-FACT-NUM-001`, `DH-FACT-SRC-001` | none; matches. |
+| `src-pos-01.md` | SRC + NUM | 4 (percentage=1, source=2, unit=1) | `DH-FACT-NUM-001`, `DH-FACT-SRC-001` | none; matches. |
+| `src-pos-02.md` | SRC (vague) | 1 (source=1) | `DH-FACT-SRC-001` | none; matches. |
+| `src-01.md` | negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | `DH-FACT-NUM-001` | none; matches. |
+| `src-02.md` | negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | `DH-FACT-NUM-001` | none; matches. |
+| `src-neg-01.md` | negative SRC intent; no SRC hit; DATE tolerated | 4 (date=1, percentage=1, source=1, unit=1) | `DH-FACT-DATE-001` | none; matches. |
+
+Sources/Anchored: the main table's columns apply. Rule IDs: SRC=`DH-FACT-SRC-001`, NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
+
 ## Observations to review (not verdicts)
 
 - Several "negative" fixtures still emit a **different** family's rule
