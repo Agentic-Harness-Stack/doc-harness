@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import hashlib
 import hmac
@@ -28,7 +29,7 @@ from .ingest import extract
 from .ingest.formats import ensure_supported
 
 SIGNOFF_KEY_ENV = "DOC_HARNESS_SIGNOFF_KEY"
-SIGNOFF_ALGORITHM = "hmac-sha256"
+SIGNOFF_ALGORITHM = "hmac-sha256-v2"
 
 
 class ApplyError(DocHarnessError):
@@ -79,6 +80,7 @@ def sign_signoff(
     draft_sha256: str,
     source_sha256: str,
     verification_sha256: str,
+    candidate_sha256: str,
     principal: str,
     expires_at: str,
     decision: SignoffDecision = "approved",
@@ -90,13 +92,14 @@ def sign_signoff(
     record = SignoffRecord(
         signoff_id="SO-"
         + hashlib.sha256(
-            f"{principal}|{draft_sha256}|{decision}|{expires_at}|{signed_at or _now()}".encode()
+            f"{principal}|{draft_sha256}|{candidate_sha256}|{decision}|{expires_at}|{signed_at or _now()}".encode()
         ).hexdigest()[:16],
         principal=principal,
         decision=decision,
         draft_sha256=draft_sha256,
         source_sha256=source_sha256,
         verification_sha256=verification_sha256,
+        candidate_sha256=candidate_sha256,
         scope=list(scope or []),
         signed_at=signed_at or _now(),
         expires_at=expires_at,
@@ -139,6 +142,8 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         raise ApplyError("E_VERIFICATION_MISMATCH", "sign-off does not match the verification")
     if signoff.scope and set(result.draft.applied_unit_ids) - set(signoff.scope):
         raise ApplyError("E_SIGNOFF_SCOPE", "sign-off does not cover every applied unit")
+    if signoff.candidate_sha256 != result.candidate_sha256:
+        raise ApplyError("E_CANDIDATE_MISMATCH", "sign-off does not match the verified candidate")
     if signoff.draft_sha256 != result.draft.draft_sha256:
         raise ApplyError(
             "E_SIGNOFF_MISMATCH",
@@ -228,15 +233,17 @@ def apply_rewrite(
     applied_at = _now()
     _check_signoff(signoff, result)
     suffix = source_path.suffix.lower()
-    if suffix in {".html", ".htm"}:
-        raise ApplyError(
-            "E_HTML_APPLY_PENDING",
-            "HTML apply needs a markup-preserving writer; no file was written",
-        )
     if suffix == ".docx":
         raise ApplyError(
             "E_DOCX_TRACK_CHANGES_PENDING",
             "DOCX apply requires the Track Changes adapter (tracked separately); no file was written",
+        )
+    if _format_group(result.candidate_suffix) != _format_group(suffix) and result.candidate_b64:
+        raise ApplyError("E_CANDIDATE_FORMAT", "candidate format must match the source")
+    if suffix in {".html", ".htm"}:
+        raise ApplyError(
+            "E_HTML_APPLY_PENDING",
+            "HTML apply needs markup verification; no file was written",
         )
     target = (
         Path(output) if output is not None else source_path.with_name(f"{source_path.stem}.fixed{source_path.suffix}")
@@ -251,30 +258,15 @@ def apply_rewrite(
         raise ApplyError("E_OUTPUT_SUFFIX", "output suffix must match the source format")
     if not in_place and target.exists():
         raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
-    draft_bytes = result.draft.text.encode("utf-8")
-    if not draft_bytes:
-        raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty draft")
-    if _sha_bytes(draft_bytes) != result.draft.draft_sha256:
-        raise ApplyError("E_DRAFT_TAMPERED", "draft text does not match its recorded hash")
-    write_bytes = draft_bytes
-    if suffix in {".md", ".markdown", ".txt", ".text"}:
-        raw_bytes = source_path.read_bytes()
-        try:
-            raw_text = raw_bytes.decode("utf-8-sig")
-        except UnicodeDecodeError as exc:
-            raise ApplyError("E_APPLY_ENCODING", "source is not valid UTF-8") from exc
-        if raw_text.replace("\r\n", "\n").replace("\r", "\n") != source_text:
-            raise ApplyError(
-                "E_APPLY_STRUCTURE",
-                "format-preserving apply pending (#101); source structure would be lost",
-            )
-        newline = b"\r\n" if b"\r\n" in raw_bytes else b"\n"
-        stripped = raw_bytes.replace(b"\r\n", b"") if newline == b"\r\n" else raw_bytes
-        if b"\r" in stripped or (newline == b"\r\n" and b"\n" in stripped) or b"\r" in write_bytes:
-            raise ApplyError("E_APPLY_STRUCTURE", "mixed newline styles are not supported")
-        write_bytes = write_bytes.replace(b"\n", newline)
-        if raw_bytes.startswith(b"\xef\xbb\xbf"):
-            write_bytes = b"\xef\xbb\xbf" + write_bytes
+    try:
+        candidate_bytes = base64.b64decode(result.candidate_b64, validate=True)
+    except ValueError as exc:
+        raise ApplyError("E_DRAFT_TAMPERED", "candidate is not valid base64") from exc
+    if not candidate_bytes:
+        raise ApplyError("E_EMPTY_DRAFT", "refusing to write an empty candidate")
+    if _sha_bytes(candidate_bytes) != result.candidate_sha256:
+        raise ApplyError("E_DRAFT_TAMPERED", "candidate does not match its recorded hash")
+    write_bytes = candidate_bytes
     backup_path = ""
     if in_place:
         backup = _backup_path(source_path, applied_at)
@@ -296,12 +288,13 @@ def apply_rewrite(
     record = ApplyRecord(
         record_id="AR-"
         + hashlib.sha256(
-            f"{source_sha}|{result.draft.draft_sha256}|{mode}|{target}|{signoff.signoff_id}".encode()
+            f"{source_sha}|{result.draft.draft_sha256}|{result.candidate_sha256}|{mode}|{target}|{signoff.signoff_id}".encode()
         ).hexdigest()[:16],
         source_path=str(source_path),
         output_path=str(target),
         source_sha256=source_sha,
         draft_sha256=result.draft.draft_sha256,
+        candidate_sha256=result.candidate_sha256,
         mode=cast(ApplyMode, mode),
         applied_unit_ids=list(result.draft.applied_unit_ids),
         signoff_id=signoff.signoff_id,

@@ -155,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     signoff_parser.add_argument("--draft-sha256", required=True)
     signoff_parser.add_argument("--source-sha256", required=True)
     signoff_parser.add_argument("--verification-sha256", required=True)
+    signoff_parser.add_argument("--candidate-sha256", required=True)
     signoff_parser.add_argument("--principal", required=True)
     signoff_parser.add_argument("--decision", choices=["approved", "rejected"], default="approved")
     signoff_parser.add_argument("--scope", action="append", default=[])
@@ -364,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
                 draft_sha256=args.draft_sha256,
                 source_sha256=args.source_sha256,
                 verification_sha256=args.verification_sha256,
+                candidate_sha256=args.candidate_sha256,
                 principal=args.principal,
                 decision=args.decision,
                 scope=args.scope,
