@@ -31,8 +31,9 @@
 
 ## Proposed 30 cases
 
-**TBD** = to be decided by the human reviewer. **Facts now** is machine output at
-the baseline SHA, not an expected verdict.
+**TBD** is no longer used. **Expected** values are agent-recorded from the
+family proposals; humans may override. **Facts now** is machine output at the
+baseline SHA, not an expected verdict.
 
 > Expected values below are agent-recorded from the family proposals; humans may override; this is not a gate result.
 
@@ -47,27 +48,27 @@ the baseline SHA, not an expected verdict.
 | DATE | `dates.md` | positive | agent: DATE (relative `近期` + absolute `2026-03-15`) | 4 (date=2, modality=2) | none | yes | DH-FACT-DATE-001 |
 | DATE | `date-pos-01.md` | positive | agent: DATE (`3月15日`) | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
 | DATE | `date-pos-02.md` | positive | agent: DATE (`Q3`) | 2 (date=1, modality=1) | none | yes | DH-FACT-DATE-001 |
-| DATE | `date-01.md` | negative | agent: negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
-| DATE | `date-02.md` | negative | agent: negative DATE intent; no DATE hit; NUM tolerated | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
+| DATE | `date-01.md` | negative | agent: negative DATE intent; no DATE hit; NUM tolerated; decision required (NUM heading ordinal) | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
+| DATE | `date-02.md` | negative | agent: negative DATE intent; no DATE hit; NUM tolerated; decision required (NUM heading ordinal) | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
 | DATE | `date-neg-01.md` | negative | agent: negative DATE intent; no DATE hit | 2 (date=1, modality=1) | none | yes | - |
 | UNIT | `unit-pos-01.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
 | UNIT | `unit-pos-02.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
 | UNIT | `unit-pos-03.md` | positive | agent: NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-01.md` | negative | agent: number + unit `毫秒` expected from text; current emits no unit fact | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
-| UNIT | `unit-02.md` | negative | agent: number + unit `毫秒` expected from text; current emits no unit fact | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-01.md` | negative | agent: decision required: 毫秒 extraction gap vs negative intent | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-02.md` | negative | agent: decision required: 毫秒 extraction gap vs negative intent | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
 | UNIT | `units.md` | negative | agent: no UNIT (two different metrics) | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001 |
 | NEG | `negation.md` | positive | agent: NEG (three negation cues) | 3 (negation=3) | none | yes | DH-FACT-NEG-001 |
 | NEG | `neg-pos-01.md` | positive | agent: NEG (`并非不重要`) | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
 | NEG | `neg-pos-02.md` | positive | agent: NEG (`不是没有问题`) | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
-| NEG | `neg-01.md` | negative | agent: negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
-| NEG | `neg-02.md` | negative | agent: negative NEG intent; no NEG hit; NUM tolerated | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NEG | `neg-01.md` | negative | agent: negative NEG intent; no NEG hit; NUM tolerated; decision required (NUM heading ordinal) | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
+| NEG | `neg-02.md` | negative | agent: negative NEG intent; no NEG hit; NUM tolerated; decision required (NUM heading ordinal) | 4 (negation=1, number=2, unit=1) | none | yes | DH-FACT-NUM-001 |
 | NEG | `neg-neg-01.md` | negative | agent: negative NEG intent; no hits | 1 (negation=1) | none | yes | - |
 | SRC | `source.md` | positive | agent: SRC (attribution + vague + url; document is a source binding on the percentage, not a separate fact) + NUM | 5 (percentage=1, source=3, unit=1) | attribution, document, url, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
 | SRC | `src-pos-01.md` | positive | agent: SRC + NUM | 4 (percentage=1, source=2, unit=1) | attribution, document, vague | yes | DH-FACT-NUM-001, DH-FACT-SRC-001 |
 | SRC | `src-pos-02.md` | positive | agent: SRC (vague) | 1 (source=1) | vague | yes | DH-FACT-SRC-001 |
-| SRC | `src-01.md` | negative | agent: negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
-| SRC | `src-02.md` | negative | agent: negative SRC intent; no SRC hit; NUM tolerated | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
-| SRC | `src-neg-01.md` | negative | agent: negative SRC intent; no SRC hit; DATE tolerated | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
+| SRC | `src-01.md` | negative | agent: negative SRC intent; no SRC hit; NUM tolerated; decision required (NUM heading ordinal) | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
+| SRC | `src-02.md` | negative | agent: negative SRC intent; no SRC hit; NUM tolerated; decision required (NUM heading ordinal) | 4 (number=2, source=2) | document, none, url | yes | DH-FACT-NUM-001 |
+| SRC | `src-neg-01.md` | negative | agent: negative SRC intent; no SRC hit; DATE tolerated; decision required (DATE cross-family) | 4 (date=1, percentage=1, source=1, unit=1) | attribution, document | yes | DH-FACT-DATE-001 |
 
 ## Nightly proposal: NUM family (2026-11-07)
 
@@ -151,7 +152,8 @@ Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001
 
 > Proposal only; not a gate result. Evidence at `8720b6b`.
 > Current facts/hits match the main table. This completes agent proposals for
-> all 30 rows; the Expected (human) column remains TBD; humans may override.
+> all 30 rows when proposed; the main table now records them as agent values;
+humans may override.
 
 | Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
 | --- | --- | --- | --- | --- |
