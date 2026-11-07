@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .api import audit, build_ledger, diff_documents, write_diff, write_ledger, write_report
+from .api import audit, build_fact_graph, build_ledger, diff_documents, write_diff, write_ledger, write_report
 from .diff import DiffReport, render_diff_markdown
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
@@ -104,6 +104,10 @@ def main(argv: list[str] | None = None) -> int:
     diff_parser.add_argument("--json", type=Path, default=None, help="写出 JSON 漂移报告")
     diff_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown 漂移报告")
     diff_parser.add_argument("--format", choices=["json", "markdown"], default="markdown", help="stdout 格式")
+
+    facts_parser = sub.add_parser("facts", help="抽取 slot-complete 受保护事实（只读）")
+    facts_parser.add_argument("file", type=Path)
+    facts_parser.add_argument("--json", type=Path, default=None, help="写出 JSON fact graph")
     args = ap.parse_args(argv)
 
     if args.cmd == "audit":
@@ -190,6 +194,28 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(render_diff_markdown(diff_report), end="")
         return 1 if diff_report.has_hard_drift else 0
+    if args.cmd == "facts":
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
+        try:
+            graph = build_fact_graph(args.file)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_FACTS_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(graph.to_dict(), ensure_ascii=False, indent=2)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        else:
+            print(payload)
+        return 0
     return 2
 
 
