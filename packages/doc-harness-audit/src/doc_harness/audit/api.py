@@ -5,6 +5,13 @@ from .diff import DiffItem, DiffReport, diff_documents, render_diff_markdown, wr
 from .engine import audit, write_report
 from .facts import build_fact_graph, equivalent
 from .ledger import build_ledger, render_ledger_markdown, write_ledger
+from .rewrite import (
+    build_rewrite_plan,
+    execute_plan,
+    render_rewrite_markdown,
+    rewrite_document,
+    verify_rewrite,
+)
 
 __all__ = [
     "DiffItem",
@@ -13,10 +20,15 @@ __all__ = [
     "build_claim_graph",
     "build_fact_graph",
     "build_ledger",
+    "build_rewrite_plan",
     "diff_documents",
     "equivalent",
+    "execute_plan",
     "render_diff_markdown",
     "render_ledger_markdown",
+    "render_rewrite_markdown",
+    "rewrite_document",
+    "verify_rewrite",
     "write_diff",
     "write_ledger",
     "write_report",

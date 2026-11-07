@@ -15,6 +15,8 @@ from .api import (
     build_fact_graph,
     build_ledger,
     diff_documents,
+    render_rewrite_markdown,
+    rewrite_document,
     write_diff,
     write_ledger,
     write_report,
@@ -121,6 +123,16 @@ def main(argv: list[str] | None = None) -> int:
     claims_parser = sub.add_parser("claims", help="抽取 claim/evidence 图（只读）")
     claims_parser.add_argument("file", type=Path)
     claims_parser.add_argument("--json", type=Path, default=None, help="写出 JSON claim graph")
+
+    review_parser = sub.add_parser("review", help="只读 review：audit + facts + claims")
+    review_parser.add_argument("file", type=Path)
+    review_parser.add_argument("--json", type=Path, default=None, help="写出 JSON review")
+
+    rewrite_parser = sub.add_parser("rewrite", help="验证候选改写：plan + in-memory draft + fact/claim verification")
+    rewrite_parser.add_argument("source", type=Path)
+    rewrite_parser.add_argument("--candidate", type=Path, required=True, help="外部改写稿")
+    rewrite_parser.add_argument("--json", type=Path, default=None, help="写出 JSON result")
+    rewrite_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown result")
     args = ap.parse_args(argv)
 
     if args.cmd == "audit":
@@ -251,6 +263,63 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(payload)
         return 0
+    if args.cmd == "review":
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
+        try:
+            report = audit(args.file)
+            facts = build_fact_graph(args.file)
+            claims = build_claim_graph(args.file, fact_graph=facts)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_REVIEW_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(
+            {"audit": report, "facts": facts.to_dict(), "claims": claims.to_dict()},
+            ensure_ascii=False,
+            indent=2,
+        )
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        else:
+            print(payload)
+        return 0
+    if args.cmd == "rewrite":
+        for path in (args.source, args.candidate):
+            if not path.exists():
+                print(f"error[E_INPUT_NOT_FOUND]: {path}", file=sys.stderr)
+                return 2
+        for path in (args.source, args.candidate):
+            format_code = _check_format(path)
+            if format_code is not None:
+                return format_code
+        try:
+            result = rewrite_document(args.source, args.candidate)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_REWRITE_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
+        markdown = render_rewrite_markdown(result)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            with args.json.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload + "\n")
+        if args.markdown:
+            args.markdown.parent.mkdir(parents=True, exist_ok=True)
+            with args.markdown.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(markdown)
+        if not args.json and not args.markdown:
+            print(markdown, end="")
+        return 1 if result.verification.blocked else 0
     return 2
 
 
