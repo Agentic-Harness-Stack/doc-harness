@@ -1,5 +1,13 @@
 """Doc-Harness contracts."""
 
+from .claim import (
+    Claim,
+    ClaimGraph,
+    ClaimType,
+    EvidenceKind,
+    EvidenceLink,
+    EvidenceRelation,
+)
 from .common import (
     Artifact,
     Coverage,
@@ -27,6 +35,9 @@ __all__ = [
     "SCHEMA_VERSION",
     "Artifact",
     "AuditReport",
+    "Claim",
+    "ClaimGraph",
+    "ClaimType",
     "Coverage",
     "CoverageItem",
     "Dimension",
@@ -34,6 +45,9 @@ __all__ = [
     "DocumentInfo",
     "EngineInfo",
     "Evidence",
+    "EvidenceKind",
+    "EvidenceLink",
+    "EvidenceRelation",
     "Fact",
     "FactGraph",
     "FactKind",
