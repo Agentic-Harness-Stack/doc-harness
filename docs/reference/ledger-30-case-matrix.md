@@ -48,12 +48,12 @@ the baseline SHA, not an expected verdict.
 | DATE | `date-01.md` | negative | TBD | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
 | DATE | `date-02.md` | negative | TBD | 2 (date=1, number=1) | none | yes | DH-FACT-NUM-001 |
 | DATE | `date-neg-01.md` | negative | TBD | 2 (date=1, modality=1) | none | yes | - |
-| UNIT | `unit-pos-01.md` | positive | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-pos-02.md` | positive | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-pos-03.md` | positive | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
-| UNIT | `unit-01.md` | negative | TBD | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
-| UNIT | `unit-02.md` | negative | TBD | 2 (number=2) | none | yes | DH-FACT-NUM-001 |
-| UNIT | `units.md` | negative | TBD | 4 (number=2, unit=2) | none | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-pos-01.md` | positive | TBD | 4 (number=2, unit=2) | DH-FACT-NUM-001, DH-FACT-UNIT-001 | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-pos-02.md` | positive | TBD | 4 (number=2, unit=2) | DH-FACT-NUM-001, DH-FACT-UNIT-001 | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-pos-03.md` | positive | TBD | 4 (number=2, unit=2) | DH-FACT-NUM-001, DH-FACT-UNIT-001 | yes | DH-FACT-NUM-001, DH-FACT-UNIT-001 |
+| UNIT | `unit-01.md` | negative | TBD | 2 (number=2) | DH-FACT-NUM-001 | yes | DH-FACT-NUM-001 |
+| UNIT | `unit-02.md` | negative | TBD | 2 (number=2) | DH-FACT-NUM-001 | yes | DH-FACT-NUM-001 |
+| UNIT | `units.md` | negative | TBD | 4 (number=2, unit=2) | DH-FACT-NUM-001 | yes | DH-FACT-NUM-001 |
 | NEG | `negation.md` | positive | TBD | 3 (negation=3) | none | yes | DH-FACT-NEG-001 |
 | NEG | `neg-pos-01.md` | positive | TBD | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
 | NEG | `neg-pos-02.md` | positive | TBD | 1 (negation=1) | none | yes | DH-FACT-NEG-001 |
@@ -93,6 +93,20 @@ Rule IDs: NUM=`DH-FACT-NUM-001`, DATE=`DH-FACT-DATE-001`.
 > emits number `0.1 个` and unit `个`; `unit_from_prefix("个百分点")` returns empty.
 > The Kilo static-review claim that `百分点` wins is not reproduced; A7 reproduced the same current output (`个`). This note is evidence for the recorded divergence, not a gate result.
 
+## Nightly proposal: UNIT family (2026-11-07)
+
+> Proposal only; not a gate result. Evidence at `e561e70`.
+> The main table's stale `Hits now = none` cells for the six UNIT rows were
+> corrected to the observed rule IDs. Expected values are recorded proposals;
+> not accepted; humans may override.
+
+| Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
+| --- | --- | --- | --- | --- |
+| `unit-pos-01/02/03` | NUM + UNIT (same metric, different magnitudes) | 4 (number=2, unit=2) | `DH-FACT-NUM-001`, `DH-FACT-UNIT-001` | none; matches. |
+| `unit-01/02` | `毫秒` is present, but no unit fact is extracted, so UNIT cannot fire | 2 (number=2) | `DH-FACT-NUM-001` | decision required: unit-extraction gap vs negative intent; NUM hit is a different family. |
+| `units.md` | no UNIT (two different metrics) | 4 (number=2, unit=2) | `DH-FACT-NUM-001` | none. |
+
+Sources/Anchored: the main table's columns apply. Rule IDs: NUM=`DH-FACT-NUM-001`, UNIT=`DH-FACT-UNIT-001`.
 ## Observations to review (not verdicts)
 
 - Several "negative" fixtures still emit a **different** family's rule
