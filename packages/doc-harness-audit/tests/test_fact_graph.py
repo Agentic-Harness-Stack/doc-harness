@@ -148,9 +148,11 @@ def test_range_in_ms_preserves_unit() -> None:
 
 
 def test_block_offsets_are_block_local_for_second_sentence() -> None:
-    text = "第一句。延迟 120 ms。\n"
+    text = "# 标题\n\n第一句。延迟 120 ms。\n"
     graph, _ = _facts(text)
     fact = next(item for item in graph.facts if item.kind == "number" and item.unit == "ms")
-    start = text.index("120")
+    block_start = text.index("第一句")
+    start = text.index("120") - block_start
+    assert block_start > 0
     assert fact.span.block_offset_start == start
     assert fact.span.block_offset_end == start + 3
