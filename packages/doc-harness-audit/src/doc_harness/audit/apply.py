@@ -171,6 +171,8 @@ def _render_preserving(source_path: Path, result: RewriteResult, source_text: st
             continue
         start = _map_offset(matcher, raw, unit.start)
         end = _map_offset(matcher, raw, unit.end)
+        if unit.original and "".join(raw[start:end].split()) != "".join(unit.original.split()):
+            raise ApplyError("E_APPLY_MAPPING", f"rewrite unit {unit.unit_id} does not map onto the raw source")
         raw = raw[:start] + unit.replacement + raw[end:]
     return raw.encode("utf-8-sig" if has_bom else "utf-8")
 
@@ -254,7 +256,6 @@ def apply_rewrite(
         )
     applied_at = _now()
     _check_signoff(signoff, result)
-
     suffix = source_path.suffix.lower()
     if suffix in {".html", ".htm"}:
         raise ApplyError(
@@ -266,7 +267,6 @@ def apply_rewrite(
             "E_DOCX_TRACK_CHANGES_PENDING",
             "DOCX apply requires the Track Changes adapter (tracked separately); no file was written",
         )
-
     target = (
         Path(output) if output is not None else source_path.with_name(f"{source_path.stem}.fixed{source_path.suffix}")
     )
