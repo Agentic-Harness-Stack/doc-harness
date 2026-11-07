@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,6 +26,13 @@ from .apply import ApplyError, apply_rewrite, sign_signoff
 from .diff import DiffReport, render_diff_markdown
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
+
+
+def _same_file(left: Path, right: Path) -> bool:
+    try:
+        return os.path.samefile(left, right)
+    except OSError:
+        return left.resolve() == right.resolve()
 
 
 def _print_format_error(exc: FormatError) -> int:
@@ -285,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
             print(payload)
         return 0
     if args.cmd == "review":
-        if args.json and args.json.resolve() == args.file.resolve():
+        if args.json and _same_file(args.json, args.file):
             print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
             return 2
         if not args.file.exists():
@@ -324,10 +332,10 @@ def main(argv: list[str] | None = None) -> int:
             format_code = _check_format(path)
             if format_code is not None:
                 return format_code
-        if args.json and args.json.resolve() == args.source.resolve():
+        if args.json and _same_file(args.json, args.source):
             print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
             return 2
-        if args.markdown and args.markdown.resolve() == args.source.resolve():
+        if args.markdown and _same_file(args.markdown, args.source):
             print("error[E_OUTPUT_IS_SOURCE]: --markdown must not overwrite the source", file=sys.stderr)
             return 2
         try:
@@ -377,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
         default_output = args.source.with_name(f"{args.source.stem}.fixed{args.source.suffix}")
         protected = [args.source, args.candidate, args.signoff, args.output, default_output]
-        if args.json and any(path is not None and args.json.resolve() == path.resolve() for path in protected):
+        if args.json and any(path is not None and _same_file(args.json, path) for path in protected):
             print("error[E_OUTPUT_CONFLICT]: --json must not overwrite an input or the output", file=sys.stderr)
             return 2
         format_code = _check_format(args.source)

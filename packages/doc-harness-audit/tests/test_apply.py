@@ -304,3 +304,21 @@ def test_signoff_cli_and_apply_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         )
         == 2
     )
+    hardlink = tmp_path / "hardlink.json"
+    os.link(source, hardlink)
+    assert (
+        main(
+            [
+                "apply",
+                str(source),
+                "--candidate",
+                str(candidate),
+                "--signoff",
+                str(signoff_path),
+                "--json",
+                str(hardlink),
+            ]
+        )
+        == 2
+    )
+    assert source.read_bytes() == original
