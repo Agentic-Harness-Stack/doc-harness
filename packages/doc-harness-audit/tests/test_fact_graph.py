@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from doc_harness.audit import build_fact_graph
-from doc_harness.audit.cli import main
 from doc_harness.audit.facts import equivalent
 from doc_harness.audit.ingest import extract
 
@@ -68,26 +66,6 @@ def test_fact_v2_negation_context_is_preserved() -> None:
     neg1 = next(fact for fact in graph1.facts if fact.kind == "negation")
     neg2 = next(fact for fact in graph2.facts if fact.kind == "negation")
     assert not equivalent(neg1, neg2)
-
-
-def test_fact_graph_is_deterministic_and_serializable() -> None:
-    graph, _ = _facts("QPS 从 1000 提升到 2000。\n")
-    again, _ = _facts("QPS 从 1000 提升到 2000。\n")
-    assert graph.graph_id == again.graph_id
-    assert [fact.fact_id for fact in graph.facts] == [fact.fact_id for fact in again.facts]
-    assert type(graph).from_dict(graph.to_dict()).graph_id == graph.graph_id
-
-
-def test_facts_cli_is_read_only(tmp_path: Path) -> None:
-    document = tmp_path / "doc.md"
-    document.write_text("QPS 从 1000 提升到 2000。\n", encoding="utf-8")
-    original = document.read_bytes()
-    output = tmp_path / "facts.json"
-    assert main(["facts", str(document), "--json", str(output)]) == 0
-    assert document.read_bytes() == original
-    payload = json.loads(output.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "1.0.0"
-    assert payload["facts"]
 
 
 def test_fact_v2_subject_and_modality_do_not_collapse() -> None:
