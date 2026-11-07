@@ -8,7 +8,6 @@ import hashlib
 import hmac
 import json
 import os
-import re
 import stat
 import tempfile
 from datetime import UTC, datetime
@@ -176,38 +175,33 @@ def _render_preserving(source_path: Path, result: RewriteResult, source_text: st
                 continue
         start = _map_offset(matcher, raw, unit.start)
         end = _map_offset(matcher, raw, unit.end)
-        if unit.original and "".join(raw[start:end].split()) != "".join(unit.original.split()):
+        if unit.original:
             found = raw.find(unit.original, start)
-            if found < 0:
-                raise ApplyError("E_APPLY_MAPPING", f"rewrite unit {unit.unit_id} does not map onto the raw source")
-            start, end = found, found + len(unit.original)
+            if found >= 0:
+                start, end = found, found + len(unit.original)
         raw = raw[:start] + unit.replacement + raw[end:]
     return raw.encode("utf-8-sig" if has_bom else "utf-8")
 
 
-def _normalized(text: str) -> str:
-    return "\n".join(re.sub(r"^\s*(?:#{1,6}|[-*+>]|\d+\.)\s*", "", line).replace(" ", "") for line in text.splitlines())
-
-
 def _verify_rendered(data: bytes, source_path: Path, expected_text: str) -> None:
-    fd, temporary = tempfile.mkstemp(suffix=source_path.suffix, dir=source_path.parent)
+    rendered_path = _temp_text(data, source_path.suffix, source_path.parent)
+    draft_path = _temp_text(expected_text.encode("utf-8"), source_path.suffix, source_path.parent)
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-        rendered, _ = extract(temporary)
-        if _normalized(rendered) != _normalized(expected_text):
+        rendered, _ = extract(rendered_path)
+        draft, _ = extract(draft_path)
+        if rendered != draft:
             raise ApplyError("E_APPLY_MAPPING", "rendered source does not match the signed draft")
     finally:
-        with contextlib.suppress(OSError):
-            os.unlink(temporary)
+        for path in (rendered_path, draft_path):
+            with contextlib.suppress(OSError):
+                os.unlink(path)
 
 
-def _format_group(suffix: str) -> str:
-    return {
-        ".markdown": ".md",
-        ".text": ".txt",
-        ".htm": ".html",
-    }.get(suffix, suffix)
+def _temp_text(data: bytes, suffix: str, parent: Path) -> Path:
+    fd, name = tempfile.mkstemp(suffix=suffix, dir=parent)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(data)
+    return Path(name)
 
 
 def _backup_path(source: Path, stamp: str) -> Path:
@@ -288,7 +282,7 @@ def apply_rewrite(
         target = source_path
     elif output is not None and target.resolve() == source_path.resolve():
         raise ApplyError("E_IN_PLACE_REQUIRED", "writing the source requires explicit --in-place")
-    if _format_group(target.suffix.lower()) != _format_group(suffix):
+    if target.suffix.lower() != suffix:
         raise ApplyError("E_OUTPUT_SUFFIX", "output suffix must match the source format")
     if not in_place and target.exists():
         raise ApplyError("E_OUTPUT_EXISTS", f"output already exists: {target}")
