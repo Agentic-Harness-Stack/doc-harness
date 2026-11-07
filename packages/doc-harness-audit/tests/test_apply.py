@@ -214,17 +214,27 @@ def test_html_apply_pending(tmp_path: Path) -> None:
     assert error.value.code == "E_HTML_APPLY_PENDING"
 
 
-def test_docx_no_write(tmp_path: Path) -> None:
+def test_docx_track_changes_copy(tmp_path: Path) -> None:
     from docx import Document
+    from docx_revisions import RevisionDocument
 
-    _source, _, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")
     source = tmp_path / "source.docx"
-    Document().save(source)
-    draft = result.draft.model_copy(update={"source_sha256": hashlib.sha256(extract(source)[0].encode()).hexdigest()})
-    result = result.model_copy(update={"draft": draft})
-    with pytest.raises(ApplyError) as error:
-        apply_rewrite(source, result, _signoff(result))
-    assert error.value.code == "E_DOCX_TRACK_CHANGES_PENDING" and not (tmp_path / "source.fixed.docx").exists()
+    candidate = tmp_path / "candidate.docx"
+    original_doc = Document()
+    original_doc.add_paragraph("这是项目 QPS 为 1000，保持稳定。")
+    original_doc.save(source)
+    candidate_doc = Document()
+    candidate_doc.add_paragraph("这是项目系统 QPS 为 1000，保持稳定。")
+    candidate_doc.save(candidate)
+    original = source.read_bytes()
+    result = rewrite_document(source, candidate)
+    applied = apply_rewrite(source, result, _signoff(result))
+    assert source.read_bytes() == original
+    output = Path(applied.record.output_path)
+    assert output.exists()
+    revised = RevisionDocument(str(output))
+    assert any(paragraph.has_track_changes for paragraph in revised.paragraphs)
+    assert revised.paragraphs[0].accepted_text == "这是项目系统 QPS 为 1000，保持稳定。"
 
 
 def test_signoff_cli_and_apply_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

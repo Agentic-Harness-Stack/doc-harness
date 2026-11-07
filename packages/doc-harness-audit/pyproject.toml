@@ -12,6 +12,7 @@ license = { text = "Apache-2.0" }
 authors = [{ name = "Doc-Harness contributors" }]
 dependencies = [
   "doc-harness-contracts",
+  "docx-revisions>=0.1.5",
   "pydantic>=2.7",
   "python-docx>=1.0",
 ]

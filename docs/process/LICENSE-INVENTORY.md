@@ -41,6 +41,7 @@ Versions reflect `uv.lock` on 2026-11-03.
 | typing-extensions | locked | PSF-2.0 | No (transitive) | Low | Backports. |
 | typing-inspection | locked | MIT | No (transitive) | Low | Pydantic dependency. |
 | python-docx | 1.2.0 | MIT | No (declared) | Low | DOCX parsing. |
+| docx-revisions | 0.1.5 | MIT | No (declared) | Low | DOCX Track Changes revisions. |
 | lxml | 6.1.3 | BSD-3-Clause | No (transitive) | Low | XML parsing for DOCX annotations. |
 
 The runtime closure contains no GPL, AGPL, SSPL, or other strong-copyleft

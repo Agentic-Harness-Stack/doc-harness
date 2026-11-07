@@ -7,6 +7,9 @@ Format: Keep a Changelog; versioning: SemVer.
 
 ### Added
 
+- `apply` writes the verified candidate bytes; Markdown/TXT structure, BOM, and
+  CRLF are preserved. DOCX apply writes tracked changes via `docx-revisions`;
+  HTML remains fail-closed.
 - `doc-harness diff`: read-only source-vs-rewrite drift for protected facts
   (numbers, percentages, dates, units, ranges, negations, modalities,
   conditions, sources) and roadmap markers.
