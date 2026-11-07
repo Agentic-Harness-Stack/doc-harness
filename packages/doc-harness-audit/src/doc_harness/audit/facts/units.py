@@ -61,6 +61,7 @@ _UNIT_ALIASES: dict[str, tuple[str, str, Decimal]] = {
     "gb/s": ("GB/s", "data_rate", Decimal("1")),
     "kb/s": ("KB/s", "data_rate", Decimal("1")),
     "tb/s": ("TB/s", "data_rate", Decimal("1")),
+    "km/h": ("km/h", "speed", Decimal("1")),
     "qps": ("qps", "rate", Decimal("1")),
     "tps": ("tps", "rate", Decimal("1")),
     "rpm": ("rpm", "rate", Decimal("1")),
