@@ -238,7 +238,7 @@ def apply_rewrite(
             "E_DOCX_TRACK_CHANGES_PENDING",
             "DOCX apply requires the Track Changes adapter (tracked separately); no file was written",
         )
-    if result.candidate_suffix and _format_group(result.candidate_suffix) != _format_group(suffix):
+    if _format_group(result.candidate_suffix) != _format_group(suffix) and result.candidate_b64:
         raise ApplyError("E_CANDIDATE_FORMAT", "candidate format must match the source")
     if suffix in {".html", ".htm"}:
         raise ApplyError(
