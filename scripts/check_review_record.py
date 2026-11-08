@@ -3,9 +3,13 @@
 
 from __future__ import annotations
 
+import argparse
 import re
+import sys
+from pathlib import Path
 
-REQUIRED = (
+MARKER = "review-record: v1"
+KNOWN = {
     "reviewer",
     "reviewer_login",
     "reviewer_session",
@@ -22,19 +26,42 @@ REQUIRED = (
     "not_reviewed",
     "evidence",
     "blocking",
-)
+}
+REQUIRED = tuple(sorted(KNOWN))
 
 
 def parse_record(text: str) -> dict[str, str]:
+    lines = text.splitlines()
+    start = None
+    for index, line in enumerate(lines):
+        if line.strip() == MARKER:
+            start = index
+            break
+    if start is None:
+        return {}
     fields: dict[str, str] = {}
-    for line in text.splitlines():
-        match = re.match(r"^([a-z_]+):\s*(.*)$", line.strip())
-        if match:
-            fields[match.group(1)] = match.group(2).strip()
+    for line in lines[start + 1 :]:
+        stripped = line.strip()
+        if not stripped:
+            break
+        match = re.match(r"^([a-z_]+):\s*(.*)$", stripped)
+        if not match:
+            break
+        key, value = match.group(1), match.group(2).strip()
+        if key not in KNOWN:
+            continue
+        if key in fields:
+            raise ValueError(f"duplicate {key}")
+        fields[key] = value
     return fields
 
 
-def validate_record(record: dict[str, str], head_sha: str, author_session: str) -> list[str]:
+def validate_record(
+    record: dict[str, str],
+    head_sha: str,
+    author_session: str,
+    reviewer_login: str | None = None,
+) -> list[str]:
     errors: list[str] = []
     for key in REQUIRED:
         if not record.get(key):
@@ -43,34 +70,50 @@ def validate_record(record: dict[str, str], head_sha: str, author_session: str) 
         errors.append("head_sha does not match")
     if record.get("verdict", "").upper() != "APPROVE":
         errors.append("verdict is not APPROVE")
-    if record.get("a6") != "PASS":
+    if record.get("a6", "").upper() != "PASS":
         errors.append("a6 is not PASS")
-    if record.get("a7") != "PASS":
+    if record.get("a7", "").upper() != "PASS":
         errors.append("a7 is not PASS")
-    if record.get("reviewer_kind") not in {"agent", "human"}:
+    if record.get("reviewer_kind", "").lower() not in {"agent", "human"}:
         errors.append("reviewer_kind is invalid")
-    if record.get("reviewer_session") == author_session or record.get("reviewer_session") == record.get(
-        "author_session"
-    ):
+    if reviewer_login is not None and record.get("reviewer_login") != reviewer_login:
+        errors.append("reviewer_login does not match")
+    if record.get("reviewer_session") == author_session:
         errors.append("reviewer session matches author session")
     if record.get("author_session") != author_session:
         errors.append("author_session does not match")
-    try:
-        if int(record.get("kilo_critical", "-1")) != 0:
-            errors.append("kilo_critical is not 0")
-        if int(record.get("kilo_warning", "-1")) != 0:
-            errors.append("kilo_warning is not 0")
-        if int(record.get("blocking", "-1")) != 0:
-            errors.append("blocking is not 0")
-    except ValueError:
-        errors.append("non-integer kilo/blocking field")
+    for key in ("kilo_critical", "kilo_warning", "blocking"):
+        try:
+            value = int(record.get(key, ""))
+        except ValueError:
+            errors.append(f"{key} is not an integer")
+            continue
+        if value != 0:
+            errors.append(f"{key} is not 0")
     return errors
 
 
 def main() -> int:
-    print("review-record validator: import validate_record")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--record-file", required=True)
+    parser.add_argument("--head", required=True)
+    parser.add_argument("--author-session", required=True)
+    parser.add_argument("--reviewer-login")
+    args = parser.parse_args()
+    text = Path(args.record_file).read_text(encoding="utf-8")
+    try:
+        record = parse_record(text)
+    except ValueError as exc:
+        print(exc)
+        return 1
+    errors = validate_record(record, args.head, args.author_session, args.reviewer_login)
+    if errors:
+        for error in errors:
+            print(error)
+        return 1
+    print("review record ok")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
