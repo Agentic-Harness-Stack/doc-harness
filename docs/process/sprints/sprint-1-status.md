@@ -19,7 +19,7 @@ cases; license status explicit.
 | RFC-0001 accepted | **PENDING (human)** | `docs/rfcs/0001-contract-v2.md` says "accepted for Sprint 1", but no sign-off record exists yet. |
 | Schema v2 generated | PASS | `schema/v2/audit-report.schema.json`, `schema_version` 2.0.0; export produces no diff; compat check passes. |
 | Contract/golden/CI gates green | PASS | Local: contract 10, audit 201, root 27 tests; ruff/format/mypy/lint-imports clean. Remote: main CI gate green at the baseline. |
-| Ledger fixtures 30/30 | **RECORDED (agent); human acceptance pending** | 56 fixtures exist; the suite asserts `>= 30`; 9 files have explicit expected-extraction assertions. The 30-case matrix is merged in `docs/reference/ledger-30-case-matrix.md` (#68, supersedes #62); its Expected column is agent-recorded in #115; human acceptance is pending. |
+| Ledger fixtures 30/30 | **RECORDED (agent); human acceptance pending** | 56 fixtures exist; the suite asserts `>= 30`; 9 files have explicit expected-extraction assertions. The 30-case matrix is merged in `docs/reference/ledger-30-case-matrix.md` (#68, supersedes #62); its Expected column is agent-recorded in #115; human acceptance is pending and is recorded by a maintainer sign-off under `docs/process/signoffs/` (for example `<date>-ledger-30-case.md`). |
 | Stable rule IDs | PASS | 39 active rules, unique IDs; `scripts/check_rules.py` exits 0; registry lookup + fixture metadata. |
 | 6 pilot cases | PASS | `benchmark/public/manifest.json`: 6 `pilot: true`; `benchmark/run.py` reports pilot 6/6. |
 | License status explicit | PASS | `LICENSE`, `LICENSE-docs`, `docs/process/LICENSE-INVENTORY.md`; `check_licenses --require-deps` and `check_privacy --public` pass. |
