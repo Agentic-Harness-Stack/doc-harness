@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Validate every commit in BASE_REF..HEAD for Conventional Commits."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+
+COMMIT_RE = re.compile(
+    r"^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert)"
+    r"(\([a-z0-9-]+\))?!?: .{1,72}$"
+)
+
+
+def validate_subject(subject: str) -> bool:
+    return bool(COMMIT_RE.match(subject.strip()))
+
+
+def read_subjects(base: str) -> list[tuple[str, str]]:
+    proc = subprocess.run(
+        ["git", "log", "--format=%H%x00%s", f"{base}..HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        print(proc.stderr.strip() or "git log failed", file=sys.stderr)
+        return []
+    commits: list[tuple[str, str]] = []
+    for line in proc.stdout.splitlines():
+        if "\x00" in line:
+            sha, subject = line.split("\x00", 1)
+            commits.append((sha, subject))
+    return commits
+
+
+def main() -> int:
+    base = os.environ.get("BASE_REF", "origin/main")
+    commits = read_subjects(base)
+    if not commits:
+        print(f"no commits in {base}..HEAD")
+        return 0
+    bad = [(sha, subject) for sha, subject in commits if not validate_subject(subject)]
+    if bad:
+        for sha, subject in bad:
+            print(f"invalid commit {sha[:12]}: {subject!r}")
+        print("expected: <type>(<scope>): <subject> (subject <=72 chars)")
+        return 1
+    print(f"commit messages ok ({len(commits)})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
