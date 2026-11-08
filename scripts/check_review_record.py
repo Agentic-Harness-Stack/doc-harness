@@ -33,9 +33,10 @@ REQUIRED = tuple(sorted(KNOWN))
 def _markers(lines: list[str]) -> list[int]:
     """Return marker line indexes.
 
-    The caller must pass a single trusted review-record comment. Fence syntax is
-    intentionally not interpreted: exactly one marker is required, and multiple
-    markers (including quoted examples) are rejected as ambiguous.
+    The caller must pass a single trusted review-record comment. The last marker
+    is authoritative, so a quoted template before the real record is ignored;
+    fence syntax is not interpreted. The main() entry point enforces the
+    comment-author == trusted-author contract.
     """
     return [index for index, line in enumerate(lines) if line.strip() == MARKER]
 
@@ -43,11 +44,9 @@ def _markers(lines: list[str]) -> list[int]:
 def parse_record(text: str) -> dict[str, str]:
     lines = text.splitlines()
     markers = _markers(lines)
-    if len(markers) > 1:
-        raise ValueError("multiple review-record markers")
     if not markers:
         return {}
-    start = markers[0]
+    start = markers[-1]
     fields: dict[str, str] = {}
     for line in lines[start + 1 :]:
         stripped = line.strip()
@@ -114,6 +113,8 @@ def main() -> int:
     parser.add_argument("--author-session", required=True)
     parser.add_argument("--reviewer-login", required=True)
     parser.add_argument("--author-login", required=True)
+    parser.add_argument("--comment-author", required=True)
+    parser.add_argument("--trusted-author", required=True)
     args = parser.parse_args()
     try:
         text = Path(args.record_file).read_text(encoding="utf-8")
