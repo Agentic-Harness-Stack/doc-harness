@@ -32,19 +32,26 @@ REQUIRED = tuple(sorted(KNOWN))
 
 def parse_record(text: str) -> dict[str, str]:
     lines = text.splitlines()
-    start = None
+    markers: list[int] = []
+    in_fence = False
     for index, line in enumerate(lines):
-        if line.strip() == MARKER:
-            start = index
-            break
-    if start is None:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if not in_fence and stripped == MARKER:
+            markers.append(index)
+    if len(markers) > 1:
+        raise ValueError("multiple review-record markers")
+    if not markers:
         return {}
+    start = markers[0]
     fields: dict[str, str] = {}
     for line in lines[start + 1 :]:
         stripped = line.strip()
         if not stripped:
             break
-        match = re.match(r"^([a-z_]+):\s*(.*)$", stripped)
+        match = re.match(r"^([a-z_][a-z0-9_]*):\s*(.*)$", stripped)
         if not match:
             break
         key, value = match.group(1), match.group(2).strip()
@@ -61,6 +68,7 @@ def validate_record(
     head_sha: str,
     author_session: str,
     reviewer_login: str | None = None,
+    author_login: str | None = None,
 ) -> list[str]:
     errors: list[str] = []
     for key in REQUIRED:
@@ -78,6 +86,8 @@ def validate_record(
         errors.append("reviewer_kind is invalid")
     if reviewer_login is not None and record.get("reviewer_login") != reviewer_login:
         errors.append("reviewer_login does not match")
+    if author_login is not None and record.get("author") != author_login:
+        errors.append("author does not match")
     if record.get("reviewer_session") == author_session:
         errors.append("reviewer session matches author session")
     if record.get("author_session") != author_session:
@@ -98,15 +108,20 @@ def main() -> int:
     parser.add_argument("--record-file", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--author-session", required=True)
-    parser.add_argument("--reviewer-login")
+    parser.add_argument("--reviewer-login", required=True)
+    parser.add_argument("--author-login", required=True)
     args = parser.parse_args()
-    text = Path(args.record_file).read_text(encoding="utf-8")
+    try:
+        text = Path(args.record_file).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"cannot read record: {exc}")
+        return 1
     try:
         record = parse_record(text)
     except ValueError as exc:
         print(exc)
         return 1
-    errors = validate_record(record, args.head, args.author_session, args.reviewer_login)
+    errors = validate_record(record, args.head, args.author_session, args.reviewer_login, args.author_login)
     if errors:
         for error in errors:
             print(error)
