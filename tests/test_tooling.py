@@ -57,8 +57,7 @@ def test_commit_read_failure_is_none():
     assert mod.read_subjects("definitely-not-a-ref") is None
 
 
-def test_review_record_validation():
-    mod = load("check_review_record")
+def _record(**overrides):
     base = {
         "reviewer": "QM/A6/A7",
         "reviewer_login": "ralf003",
@@ -77,9 +76,33 @@ def test_review_record_validation():
         "evidence": "pytest",
         "blocking": "0",
     }
-    assert mod.validate_record(base, "abc", "nightly-1") == []
-    assert mod.validate_record(dict(base, head_sha="def"), "abc", "nightly-1")
-    assert mod.validate_record(dict(base, blocking="1"), "abc", "nightly-1")
-    assert mod.validate_record(dict(base, kilo_warning="2"), "abc", "nightly-1")
-    assert mod.validate_record(dict(base, reviewer_session="nightly-1"), "abc", "nightly-1")
-    assert mod.validate_record(dict(base, verdict="COMMENT"), "abc", "nightly-1")
+    base.update(overrides)
+    return base
+
+
+def test_review_record_validation():
+    mod = load("check_review_record")
+    assert mod.validate_record(_record(), "abc", "nightly-1", "ralf003") == []
+    assert any("head_sha" in e for e in mod.validate_record(_record(head_sha="def"), "abc", "nightly-1"))
+    assert any("blocking" in e for e in mod.validate_record(_record(blocking="1"), "abc", "nightly-1"))
+    assert any("kilo_warning" in e for e in mod.validate_record(_record(kilo_warning="2"), "abc", "nightly-1"))
+    assert any("session" in e for e in mod.validate_record(_record(reviewer_session="nightly-1"), "abc", "nightly-1"))
+    assert any("verdict" in e for e in mod.validate_record(_record(verdict="COMMENT"), "abc", "nightly-1"))
+    assert any("reviewer_kind" in e for e in mod.validate_record(_record(reviewer_kind="bot"), "abc", "nightly-1"))
+    assert any("author_session" in e for e in mod.validate_record(_record(), "abc", "other"))
+    assert any("reviewer_login" in e for e in mod.validate_record(_record(), "abc", "nightly-1", "other"))
+    assert any("integer" in e for e in mod.validate_record(_record(kilo_critical="x"), "abc", "nightly-1"))
+
+
+def test_review_record_parser_is_block_scoped():
+    mod = load("check_review_record")
+    text = "noise: 1\n`verdict: APPROVE`\nreview-record: v1\nreviewer: x\n"
+    fields = mod.parse_record(text)
+    assert fields == {"reviewer": "x"}
+    try:
+        mod.parse_record("review-record: v1\nreviewer: a\nreviewer: b\n")
+    except ValueError as exc:
+        assert "duplicate" in str(exc)
+    else:
+        raise AssertionError("duplicate key accepted")
+    assert mod.parse_record("review-record: v1\nunknown: value\n") == {}
