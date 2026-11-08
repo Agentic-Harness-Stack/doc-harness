@@ -32,15 +32,7 @@ REQUIRED = tuple(sorted(KNOWN))
 
 def parse_record(text: str) -> dict[str, str]:
     lines = text.splitlines()
-    markers: list[int] = []
-    in_fence = False
-    for index, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped.startswith("```"):
-            in_fence = not in_fence
-            continue
-        if not in_fence and stripped == MARKER:
-            markers.append(index)
+    markers = [index for index, line in enumerate(lines) if line.strip() == MARKER]
     if len(markers) > 1:
         raise ValueError("multiple review-record markers")
     if not markers:
@@ -84,6 +76,8 @@ def validate_record(
         errors.append("a7 is not PASS")
     if record.get("reviewer_kind", "").lower() not in {"agent", "human"}:
         errors.append("reviewer_kind is invalid")
+    if record.get("reviewer_kind", "").lower() == "human" and record.get("reviewer_login") == record.get("author"):
+        errors.append("human reviewer cannot be the author")
     if reviewer_login is not None and record.get("reviewer_login") != reviewer_login:
         errors.append("reviewer_login does not match")
     if author_login is not None and record.get("author") != author_login:
