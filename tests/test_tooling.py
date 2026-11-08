@@ -41,3 +41,11 @@ def test_privacy_scan_text():
     assert mod.scan_text("token sk-" + "a" * 24)
     assert mod.scan_text("path " + "/" + "home/alice/project")
     assert not mod.scan_text("ordinary text with /api/v1/users")
+
+
+def test_commit_message_validation():
+    mod = load("check_commits")
+    assert mod.validate_subject("ci(process): add commit lint")
+    assert mod.validate_subject("fix: bug")
+    assert not mod.validate_subject("random message")
+    assert not mod.validate_subject("docs: " + "x" * 80)
