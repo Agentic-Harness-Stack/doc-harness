@@ -33,10 +33,10 @@ REQUIRED = tuple(sorted(KNOWN))
 def _markers(lines: list[str]) -> list[int]:
     """Return marker line indexes.
 
-    The caller must pass a single trusted review-record comment. The last marker
-    is authoritative, so a quoted template before the real record is ignored;
-    fence syntax is not interpreted. The main() entry point enforces the
-    comment-author == trusted-author contract.
+    The caller must pass a single trusted review-record comment. Exactly one
+    marker is required; multiple markers (including quoted templates) are
+    rejected as ambiguous. Fence syntax is not interpreted. The main() entry
+    point enforces the comment-author == trusted-author contract.
     """
     return [index for index, line in enumerate(lines) if line.strip() == MARKER]
 
