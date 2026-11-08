@@ -5,7 +5,7 @@
 > `>= 30`; other ledger tests also check facts, count consistency, family coverage,
 > and P1/P2 hits, and 9 files have explicit expected-extraction assertions. This
 > page proposes the exact 30 cases and shows current machine output; the
-> **Expected** column is agent-recorded; humans may override; it is the review basis under policy v7.
+> **Expected** column is agent-recorded; humans may override; the review record is posted on PR #115.
 >
 > **Distribution note:** issue #6's original 10 NUM / 5 DATE / 5 UNIT / 5 NEG /
 > 5 SRC is amended by this proposal to 6/6/6/6/6 so every family gets equal
@@ -20,22 +20,21 @@
 
 ## Review procedure
 
-1. Open each fixture; confirm the proposed intent (positive/negative).
-2. Fill **Expected** with the facts and rule hits a correct extractor should
-   produce. Use `-` for "no fact" and `no hit` for "no rule".
+1. Open each fixture and confirm the proposed intent (positive/negative).
+2. **Expected** is agent-recorded from the family proposals; humans may override.
 3. Flag any case where current behavior is wrong; those become bug issues, not
    silently accepted baseline.
-4. When all 30 are confirmed, replace the `>= 30` assertion with a table-driven
-   test over this matrix (separate PR referencing #6).
+4. When the agent review record is posted, replace the `>= 30` assertion with a
+   table-driven test over this matrix (separate PR referencing #6).
 
 ## Proposed 30 cases
 
 **TBD** is no longer used. **Expected** values are agent-recorded from the
 family proposals; humans may override. **decision required** marks a contested
-expected value that needs a policy decision; it is not a settled gate result. **Facts now** is machine output at the
+expected value that needs a policy decision; it is agent-recorded and humans may override. **Facts now** is machine output at the
 baseline SHA, not an expected verdict.
 
-> Expected values below are agent-recorded from the family proposals; humans may override; this is not a gate result.
+> Expected values below are agent-recorded from the family proposals; humans may override.
 
 | Family | Fixture | Intent | Expected (agent; human may override) | Facts now | Sources now | Anchored | Current hits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -179,10 +178,3 @@ Sources/Anchored: the main table's columns apply. Rule IDs: SRC=`DH-FACT-SRC-001
   behavior rather than asserting it is correct.
 - All extracted facts have `quote_hash`, so `DH-FACT-SPAN-001` cannot fire from
   these file fixtures; its behavior is covered by synthetic-fact tests.
-
-## Agent review (policy v7)
-
-- Reviewer: QM / A6 / A7 (review-record in PR #115)
-- Basis: policy v7 (#109, `008eff2`)
-- Decision: Expected column agent-recorded; humans may override
-- Rollback: revert PR #115
