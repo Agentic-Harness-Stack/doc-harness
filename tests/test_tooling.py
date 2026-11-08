@@ -55,3 +55,31 @@ def test_commit_message_validation():
 def test_commit_read_failure_is_none():
     mod = load("check_commits")
     assert mod.read_subjects("definitely-not-a-ref") is None
+
+
+def test_review_record_validation():
+    mod = load("check_review_record")
+    base = {
+        "reviewer": "QM/A6/A7",
+        "reviewer_login": "ralf003",
+        "reviewer_session": "qm-1",
+        "reviewer_kind": "agent",
+        "author": "ralf003",
+        "author_session": "nightly-1",
+        "head_sha": "abc",
+        "verdict": "APPROVE",
+        "a6": "PASS",
+        "a7": "PASS",
+        "kilo_critical": "0",
+        "kilo_warning": "0",
+        "scope": "docs",
+        "not_reviewed": "remote CI",
+        "evidence": "pytest",
+        "blocking": "0",
+    }
+    assert mod.validate_record(base, "abc", "nightly-1") == []
+    assert mod.validate_record(dict(base, head_sha="def"), "abc", "nightly-1")
+    assert mod.validate_record(dict(base, blocking="1"), "abc", "nightly-1")
+    assert mod.validate_record(dict(base, kilo_warning="2"), "abc", "nightly-1")
+    assert mod.validate_record(dict(base, reviewer_session="nightly-1"), "abc", "nightly-1")
+    assert mod.validate_record(dict(base, verdict="COMMENT"), "abc", "nightly-1")
