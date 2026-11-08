@@ -1,7 +1,7 @@
 # PR and Issue Triage SOP (v1)
 
 Status: v1 operational runbook, active after merge. Owner: @ralf003; date:
-2026-11-02. It implements the existing rules; it does not create approval
+2026-11-02. Scheduled issue routing: `docs/process/ISSUE-TRIAGE.md`. It implements the existing rules; it does not create approval
 authority.
 
 **Precedence:** `GOVERNANCE.md` > `WORKING-AGREEMENTS.md` >
@@ -285,6 +285,12 @@ status label; a resolved issue retains `status:resolved`.
 |---|---|
 | `status:in-progress` | Draft, actively edited, or linked to an open PR |
 | `status:blocked` | Mechanical/CI/human block; details in the comment |
+| `status:needs-triage` | No owner/priority/route yet |
+| `status:needs-acceptance` | Linked merged PR; acceptance evidence pending |
+| `status:tracking` | Epic/tracking issue; excluded from nightly |
+| `status:stale` | In-progress without owner/PR for 7 days |
+| `epic` / `tracking` | Multi-issue outcome or long-lived tracker |
+| `agent:ready` / `agent:blocked` | Nightly routing state |
 | `status:needs-review` | CI green; valid independent review record missing |
 | `status:changes-requested` | Review found blocking findings |
 | `status:ready-to-merge` | All gates pass; eligible for the configured merge |
