@@ -49,3 +49,9 @@ def test_commit_message_validation():
     assert mod.validate_subject("fix: bug")
     assert not mod.validate_subject("random message")
     assert not mod.validate_subject("docs: " + "x" * 80)
+    assert not mod.validate_subject("Merge abc123 into def456")
+
+
+def test_commit_read_failure_is_none():
+    mod = load("check_commits")
+    assert mod.read_subjects("definitely-not-a-ref") is None
