@@ -18,16 +18,16 @@ def validate_subject(subject: str) -> bool:
     return bool(COMMIT_RE.match(subject.strip()))
 
 
-def read_subjects(base: str) -> list[tuple[str, str]]:
+def read_subjects(base: str) -> list[tuple[str, str]] | None:
     proc = subprocess.run(
-        ["git", "log", "--format=%H%x00%s", f"{base}..HEAD"],
+        ["git", "log", "--no-merges", "--format=%H%x00%s", f"{base}..HEAD"],
         capture_output=True,
         text=True,
         check=False,
     )
     if proc.returncode != 0:
         print(proc.stderr.strip() or "git log failed", file=sys.stderr)
-        return []
+        return None
     commits: list[tuple[str, str]] = []
     for line in proc.stdout.splitlines():
         if "\x00" in line:
@@ -39,6 +39,8 @@ def read_subjects(base: str) -> list[tuple[str, str]]:
 def main() -> int:
     base = os.environ.get("BASE_REF", "origin/main")
     commits = read_subjects(base)
+    if commits is None:
+        return 1
     if not commits:
         print(f"no commits in {base}..HEAD")
         return 0
