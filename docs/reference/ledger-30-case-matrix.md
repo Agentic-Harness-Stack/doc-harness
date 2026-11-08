@@ -5,7 +5,7 @@
 > `>= 30`; other ledger tests also check facts, count consistency, family coverage,
 > and P1/P2 hits, and 9 files have explicit expected-extraction assertions. This
 > page proposes the exact 30 cases and shows current machine output; the
-> **Expected** column is agent-recorded; humans may override; the review record is posted on PR #115.
+> **Expected** column is agent-recorded; humans may override.
 >
 > **Distribution note:** issue #6's original 10 NUM / 5 DATE / 5 UNIT / 5 NEG /
 > 5 SRC is amended by this proposal to 6/6/6/6/6 so every family gets equal
@@ -24,7 +24,7 @@
 2. **Expected** is agent-recorded from the family proposals; humans may override.
 3. Flag any case where current behavior is wrong; those become bug issues, not
    silently accepted baseline.
-4. When the agent review record is posted, replace the `>= 30` assertion with a
+4. When the agent-recorded Expected is adopted, replace the `>= 30` assertion with a
    table-driven test over this matrix (separate PR referencing #6).
 
 ## Proposed 30 cases
