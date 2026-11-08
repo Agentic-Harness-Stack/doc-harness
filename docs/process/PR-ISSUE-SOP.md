@@ -89,8 +89,8 @@ The matrix is exactly: Ubuntu 3.11/3.12/3.13 and Windows 3.11/3.13 (five legs).
 Do not wait for a nonexistent Windows 3.12 leg.
 
 `CI gate` is the aggregation check. The active `main-protection` ruleset requires
-`CI gate` and `Kilo Code Review`; `review-gate` and `commit-lint` are added when
-#108 lands. The repository currently allows rebase merges only.
+`CI gate` and `Kilo Code Review`; `commit-lint` is live under `CI gate` (#116),
+and `review-gate` is pending #108 wiring. The repository currently allows rebase merges only.
 
 ### 3.2 Local checks
 

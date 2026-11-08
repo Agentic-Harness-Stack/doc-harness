@@ -179,7 +179,7 @@ history, no force-push/deletion, no bypass. The repository currently allows
 - CI is enforced at the GitHub level for the configured checks.
 - Merge only after green exact-head CI + a valid `review-record: v1`.
 - Do not use admin bypass.
-- Add `review-gate` and `commit-lint` to the required checks when #108 lands.
+- `commit-lint` is live (aggregated under `CI gate`, #116); add `review-gate` to `CI gate`/required checks when #108 wiring lands.
 
 ## 10. Change log
 

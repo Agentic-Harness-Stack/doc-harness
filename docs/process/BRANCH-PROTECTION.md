@@ -18,9 +18,9 @@ Current rules:
 - repository merge methods: **rebase only** (`squash=false`, `merge=false`)
 - branch auto-deletion on merge
 
-`review-gate` and `commit-lint` are follow-up checks (#108); add them to the
-required list when their workflows are green on a real PR. Until then the QM
-applies the review-record and commit-message checks manually.
+`commit-lint` is live under `CI gate` (#116). `review-gate` is pending #108
+wiring; add it to the required list when its workflow is green on a real PR.
+Until then the QM applies the review-record check manually.
 
 ## Multi-member policy
 
@@ -37,7 +37,7 @@ applies the review-record and commit-message checks manually.
 When the repository plan supports them, keep the ruleset as the source of truth
 and add:
 
-- required checks: `CI gate`, `review-gate`, `commit-lint`, `Kilo Code Review`
+- required checks: `CI gate` (includes `commit-lint`), `Kilo Code Review`; add `review-gate` when #108 wiring lands
 - conversation resolution
 - merge queue, once the team wants it
 - Actions pinned by SHA
