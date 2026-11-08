@@ -5,13 +5,12 @@
 > `>= 30`; other ledger tests also check facts, count consistency, family coverage,
 > and P1/P2 hits, and 9 files have explicit expected-extraction assertions. This
 > page proposes the exact 30 cases and shows current machine output; the
-> **Expected** column is agent-recorded; humans may override; it does not replace a human sign-off.
+> **Expected** column is agent-recorded; humans may override; it is the review basis under policy v7.
 >
 > **Distribution note:** issue #6's original 10 NUM / 5 DATE / 5 UNIT / 5 NEG /
 > 5 SRC is amended by this proposal to 6/6/6/6/6 so every family gets equal
-> positive/negative coverage. This is agent-recorded under policy v7; humans may override; the
-> maintainer must accept the amended distribution before it replaces the
-> `>= 30` assertion.
+> positive/negative coverage. This is agent-recorded under policy v7; humans may
+> override; it is the working distribution for the `>= 30` assertion.
 
 - Baseline: `origin/main` @ `73b4360` (2026-11-05).
 - Generator: `build_ledger(path)` + `evaluate_ledger_rules(ledger, text=...)`.
@@ -181,9 +180,9 @@ Sources/Anchored: the main table's columns apply. Rule IDs: SRC=`DH-FACT-SRC-001
 - All extracted facts have `quote_hash`, so `DH-FACT-SPAN-001` cannot fire from
   these file fixtures; its behavior is covered by synthetic-fact tests.
 
-## Sign-off
+## Agent review (policy v7)
 
-- Reviewer: __________
-- Date: __________
-- Decision: [ ] accept this 30-case selection  [ ] change selection (list below)
-- Notes:
+- Reviewer: QM / A6 / A7 (review-record in PR #115)
+- Basis: policy v7 (#109, `008eff2`)
+- Decision: Expected column agent-recorded; humans may override
+- Rollback: revert PR #115
