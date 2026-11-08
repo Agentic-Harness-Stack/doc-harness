@@ -31,24 +31,13 @@ REQUIRED = tuple(sorted(KNOWN))
 
 
 def _markers(lines: list[str]) -> list[int]:
-    markers: list[int] = []
-    fence: tuple[str, int] | None = None
-    for index, line in enumerate(lines):
-        left = line.lstrip(" ")
-        indent = len(line) - len(left)
-        match = re.match(r"^(`{3,}|~{3,})", left)
-        if fence is not None:
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= fence[1]:
-                fence = None
-            continue
-        if match and indent <= 3:
-            fence = (match.group(1)[0], len(match.group(1)))
-            continue
-        if indent >= 4:
-            continue
-        if line.strip() == MARKER:
-            markers.append(index)
-    return markers
+    """Return marker line indexes.
+
+    The caller must pass a single trusted review-record comment. Fence syntax is
+    intentionally not interpreted: exactly one marker is required, and multiple
+    markers (including quoted examples) are rejected as ambiguous.
+    """
+    return [index for index, line in enumerate(lines) if line.strip() == MARKER]
 
 
 def parse_record(text: str) -> dict[str, str]:
