@@ -36,8 +36,8 @@ contract baseline:
 
 ## Not covered by this sign-off
 
-- Ledger 30-case expectations (separate PENDING item; see
-  `sprint-1-status.md`).
+- Ledger 30-case expectations are agent-recorded in #115 under policy v7;
+  humans may override; they are separate from this RFC sign-off.
 - Merge automation / governance (separate decision and sign-off).
 - Sprint 2 scope or any new v0.2.0-beta deliverable.
 - Truth, freshness, or precision/recall claims about the audit output.
@@ -60,4 +60,4 @@ Use `docs/process/signoffs/TEMPLATE.md`:
 
 1. Add `docs/process/signoffs/YYYY-MM-DD-rfc-0001.md`.
 2. Update `docs/process/sprints/sprint-1-status.md` (RFC row -> PASS).
-3. Close Sprint 1 only when the ledger 30-case item is also PASS.
+3. Close Sprint 1 when the ledger 30-case item is agent-recorded under policy v7 and the RFC sign-off is complete.

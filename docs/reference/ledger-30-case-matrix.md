@@ -1,15 +1,15 @@
-# Ledger 30-case expectation matrix (proposal)
+# Ledger 30-case expectation matrix (agent-recorded)
 
-> Status: **proposal for human confirmation. Not an accepted gate result.**
+> Status: **agent-recorded under policy v7 (#109). Humans may override; this is not a human sign-off.**
 > Sprint 1 issue #6 requires "30/30 fixtures". The glob coverage test asserts
 > `>= 30`; other ledger tests also check facts, count consistency, family coverage,
 > and P1/P2 hits, and 9 files have explicit expected-extraction assertions. This
 > page proposes the exact 30 cases and shows current machine output; the
-> **Expected** column must be confirmed by a human before it becomes a test.
+> **Expected** column is agent-recorded; humans may override; it does not replace a human sign-off.
 >
 > **Distribution note:** issue #6's original 10 NUM / 5 DATE / 5 UNIT / 5 NEG /
 > 5 SRC is amended by this proposal to 6/6/6/6/6 so every family gets equal
-> positive/negative coverage. This is a proposal, not an accepted gate; the
+> positive/negative coverage. This is agent-recorded under policy v7; humans may override; the
 > maintainer must accept the amended distribution before it replaces the
 > `>= 30` assertion.
 
@@ -153,7 +153,7 @@ Sources/Anchored: the main table's columns apply. Rule IDs: NEG=`DH-FACT-NEG-001
 
 > Proposal only; not a gate result. Evidence at `8720b6b`.
 > Current facts/hits match the main table. This completes agent proposals for
-> all 30 rows when proposed; the main table now records them as agent values;
+> all 30 rows; the main table now records them as agent values;
 > humans may override.
 
 | Fixture | Expected from text | Current facts | Current hits | Divergence / decision |
