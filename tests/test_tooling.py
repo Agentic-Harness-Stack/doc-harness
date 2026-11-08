@@ -92,6 +92,10 @@ def test_review_record_validation():
     assert any("author_session" in e for e in mod.validate_record(_record(), "abc", "other"))
     assert any("reviewer_login" in e for e in mod.validate_record(_record(), "abc", "nightly-1", "other", "ralf003"))
     assert any(
+        "human reviewer" in e
+        for e in mod.validate_record(_record(reviewer_kind="human"), "abc", "nightly-1", "ralf003", "ralf003")
+    )
+    assert any(
         "author" in e for e in mod.validate_record(_record(author="evil"), "abc", "nightly-1", "ralf003", "ralf003")
     )
     assert any("integer" in e for e in mod.validate_record(_record(kilo_critical="x"), "abc", "nightly-1"))
@@ -111,7 +115,12 @@ def test_review_record_parser_is_block_scoped():
     assert mod.parse_record("review-record: v1\nunknown: value\n") == {}
     assert mod.parse_record("review-record: v1\na6: PASS\na7: PASS\n") == {"a6": "PASS", "a7": "PASS"}
     fenced = "```\nreview-record: v1\nverdict: APPROVE\n```\nreview-record: v1\nreviewer: x\n"
-    assert mod.parse_record(fenced) == {"reviewer": "x"}
+    try:
+        mod.parse_record(fenced)
+    except ValueError as exc:
+        assert "multiple" in str(exc)
+    else:
+        raise AssertionError("fenced shadow accepted")
     try:
         mod.parse_record("review-record: v1\nreviewer: a\n\nreview-record: v1\nreviewer: b\n")
     except ValueError as exc:
