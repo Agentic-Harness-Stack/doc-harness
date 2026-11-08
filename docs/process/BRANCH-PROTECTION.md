@@ -2,94 +2,63 @@
 
 ## Current status
 
-The repository is private on a GitHub free plan. Branch protection and repository
-rulesets are unavailable (API returns 403: "Upgrade to GitHub Pro or make this
-repository public"). CI is therefore advisory at the GitHub level until the plan
-changes.
+`main` is protected by the active repository ruleset **`main-protection`**
+(id `26587270`). The legacy branch-protection API is not used; a 404 from that
+endpoint does not mean protection is absent.
 
-## Merge discipline while protection is unavailable
+Current rules:
 
-- `main` changes only through a PR.
-- Merge only when CI is green, an independent review record exists, and all blocking
-  comments are resolved.
-- No admin bypass.
-- Squash merge only; do not delete branches manually. Rely on GitHub
-  auto-deletion or a maintainer.
-- High-risk PRs require the human sign-off rules in `WORKING-AGREEMENTS.md`.
+- target: `refs/heads/main`
+- pull request required; **0 approving reviews** (agent review gate, policy v7)
+- required checks: **`CI gate`**, **`Kilo Code Review`**
+- strict required checks (branch must be up to date)
+- linear history; no merge commits
+- no force-push; no deletion
+- no bypass actors
+- repository merge methods: **rebase only** (`squash=false`, `merge=false`)
+- branch auto-deletion on merge
 
-## Target settings (apply when available)
+`review-gate` and `commit-lint` are follow-up checks (#108); add them to the
+required list when their workflows are green on a real PR. Until then the QM
+applies the review-record and commit-message checks manually.
 
-Required:
+## Multi-member policy
 
-- Require a pull request before merging.
-- Require status checks to pass.
-- Require branches to be up to date.
-- Require conversation resolution.
-- Require linear history.
-- Block force pushes.
-- Block deletions.
-- Do not allow bypassing the above settings (including admins).
-- Require 0 approvals while solo; 1 after a second human maintainer has write access; 2 for high-risk changes.
-- Require code owner review once CODEOWNERS has more than one human owner.
+- No per-PR human approval is required. See `MERGE-GUARDIAN.md` policy v7.
+- Every merge needs an independent agent review record on the exact head.
+- R2 changes (contracts, schema, `.github/`, process, release/license/security)
+  need an independent review with A6/A7 evidence and an owner policy sign-off.
+- CODEOWNERS names teams for notification and ownership; it is **not** used as a
+  human approval gate (`require_code_owner_review=false`).
+- The owner retains `hold`/veto; this is not a per-PR approval.
 
-Required check: **`CI gate`** (stable aggregation check). Granular jobs feed it;
-do not require every matrix job name directly, because renaming a job would
-silently break protection.
+## Target settings
 
-Current granular jobs:
+When the repository plan supports them, keep the ruleset as the source of truth
+and add:
+
+- required checks: `CI gate`, `review-gate`, `commit-lint`, `Kilo Code Review`
+- conversation resolution
+- merge queue, once the team wants it
+- Actions pinned by SHA
+
+Do not enable `require_code_owner_review` unless the team deliberately wants a
+CODEOWNERS approval in addition to the agent review gate.
+
+## Ruleset update procedure
+
+Use the GitHub API/ruleset UI, not branch-protection commands:
 
 ```text
-pr-title
-dco
-privacy
-pr-size
-test (3.11)
-test (3.12)
-test (3.13)
-CI gate
+GET  /repos/{owner}/{repo}/rulesets
+GET  /repos/{owner}/{repo}/rulesets/26587270
+PATCH /repos/{owner}/{repo}/rulesets/26587270
 ```
 
-Planned granular jobs: `quality`, `dependency-audit`, `secret-scan`,
-`benchmark-smoke`, `build`, `wheel-smoke`, `docs`, `coverage`.
+Change the repository merge methods and the ruleset `allowed_merge_methods` in
+the same change. If the team switches to squash, update this file,
+`MERGE-GUARDIAN.md`, `PR-ISSUE-SOP.md`, and the QM in one PR/sign-off.
 
-## Approvals while solo
-
-GitHub does not allow self-approval. While the project has one human maintainer,
-set `required_approving_review_count=0`; require PR, status checks, conversation
-resolution, linear history, no force-push, no deletion. Use the independent review
-record + `CI gate` as the review evidence. Raise to 1 approval after a second human
-maintainer has write access; raise to 2 for high-risk changes.
-
-## `gh api` commands
-
-Do not apply until #9 (CI hardening) is complete and the checks have been observed
-on a real PR. These commands require GitHub Pro/Team or a public repo.
-
-```bash
-OWNER=Agentic-Harness-Stack
-REPO=doc-harness
-
-gh api --method PUT "repos/$OWNER/$REPO/branches/main/protection" \
-  -H "Accept: application/vnd.github+json" \
-  -F 'required_status_checks[strict]=true' \
-  -F 'required_status_checks[contexts][]=CI gate' \
-  -F 'enforce_admins=true' \
-  -F 'required_pull_request_reviews[dismiss_stale_reviews]=true' \
-  -F 'required_pull_request_reviews[require_code_owner_reviews]=false' \
-  -F 'required_pull_request_reviews[required_approving_review_count]=0' \
-  -F 'allow_force_pushes=false' \
-  -F 'allow_deletions=false' \
-  -F 'required_conversation_resolution=true' \
-  -F 'required_linear_history=true'
-```
-
-If the API rejects `0`, use a ruleset with `required_approving_review_count: 0`
-(GitHub Pro/Team/public) or add a second human reviewer. Never set 1 and self-approve.
-
-Break-glass: temporarily disable protection only for a failed CI/infra incident;
-record the incident, approver, expiry, and re-enable in the same day.
-
-## Manual UI
-
-Settings -> Branches -> Add branch protection rule -> `main`; enable the settings
-above. Take a screenshot and link it in the Sprint 1 issue.
+Break-glass: disable only the affected rule for a failed CI/infra incident;
+record the incident, owner, expiry, and re-enable the same day. Never use an
+admin merge or bypass for normal work.
