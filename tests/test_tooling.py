@@ -115,12 +115,10 @@ def test_review_record_parser_is_block_scoped():
     assert mod.parse_record("review-record: v1\nunknown: value\n") == {}
     assert mod.parse_record("review-record: v1\na6: PASS\na7: PASS\n") == {"a6": "PASS", "a7": "PASS"}
     fenced = "```\nreview-record: v1\nverdict: APPROVE\n```\nreview-record: v1\nreviewer: x\n"
-    try:
-        mod.parse_record(fenced)
-    except ValueError as exc:
-        assert "multiple" in str(exc)
-    else:
-        raise AssertionError("fenced shadow accepted")
+    assert mod.parse_record(fenced) == {"reviewer": "x"}
+    assert mod.parse_record("```\nreview-record: v1\nverdict: APPROVE\n```\n") == {}
+    indented = "    review-record: v1\n    verdict: APPROVE\n"
+    assert mod.parse_record(indented) == {}
     try:
         mod.parse_record("review-record: v1\nreviewer: a\n\nreview-record: v1\nreviewer: b\n")
     except ValueError as exc:
