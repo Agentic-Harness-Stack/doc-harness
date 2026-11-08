@@ -44,9 +44,11 @@ def _markers(lines: list[str]) -> list[int]:
 def parse_record(text: str) -> dict[str, str]:
     lines = text.splitlines()
     markers = _markers(lines)
+    if len(markers) > 1:
+        raise ValueError("expected exactly one review-record marker")
     if not markers:
         return {}
-    start = markers[-1]
+    start = markers[0]
     fields: dict[str, str] = {}
     for line in lines[start + 1 :]:
         stripped = line.strip()
@@ -116,6 +118,9 @@ def main() -> int:
     parser.add_argument("--comment-author", required=True)
     parser.add_argument("--trusted-author", required=True)
     args = parser.parse_args()
+    if args.comment_author != args.trusted_author:
+        print("record comment author is not trusted")
+        return 1
     try:
         text = Path(args.record_file).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
