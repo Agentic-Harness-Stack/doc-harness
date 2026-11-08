@@ -60,4 +60,4 @@ Use `docs/process/signoffs/TEMPLATE.md`:
 
 1. Add `docs/process/signoffs/YYYY-MM-DD-rfc-0001.md`.
 2. Update `docs/process/sprints/sprint-1-status.md` (RFC row -> PASS).
-3. Close Sprint 1 when the ledger 30-case item is agent-recorded under policy v7 and the RFC sign-off is complete.
+3. Close Sprint 1 when the ledger 30-case item is human-accepted and the RFC sign-off is complete.
