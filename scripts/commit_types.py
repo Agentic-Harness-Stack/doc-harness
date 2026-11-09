@@ -31,6 +31,4 @@ COMMIT_TYPES = (
 )
 
 #: `<type>(<scope>)?!?: <subject>`, subject at most 72 characters.
-SUBJECT_PATTERN = (
-    rf"^({'|'.join(COMMIT_TYPES)})(\([a-z0-9-]+\))?!?: .{{1,72}}$"
-)
+SUBJECT_PATTERN = rf"^({'|'.join(COMMIT_TYPES)})(\([a-z0-9-]+\))?!?: .{{1,72}}$"

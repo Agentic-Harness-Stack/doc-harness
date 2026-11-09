@@ -75,8 +75,19 @@ def test_both_linters_share_one_type_list():
     from commit_types import COMMIT_TYPES
 
     assert set(COMMIT_TYPES) == {
-        "feat", "fix", "rule", "contract", "docs", "test", "ci",
-        "chore", "refactor", "perf", "revert", "build", "style",
+        "feat",
+        "fix",
+        "rule",
+        "contract",
+        "docs",
+        "test",
+        "ci",
+        "chore",
+        "refactor",
+        "perf",
+        "revert",
+        "build",
+        "style",
     }
     for commit_type in COMMIT_TYPES:
         assert commits.validate_subject(f"{commit_type}: x"), commit_type
