@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
+
+# `check_commits` and `check_pr_title` import the shared type list by name, so the
+# loader has to make `scripts/` importable the way running them directly does.
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
 
 
 def load(name: str):
@@ -56,6 +62,25 @@ def test_commit_message_validation():
     assert not mod.validate_subject("random message")
     assert not mod.validate_subject("docs: " + "x" * 80)
     assert not mod.validate_subject("Merge abc123 into def456")
+
+
+def test_both_linters_share_one_type_list():
+    """Adding a type to one gate must not split it from the other."""
+
+    commits = load("check_commits")
+    title = load("check_pr_title")
+    assert commits.COMMIT_RE.pattern == title.TITLE_RE.pattern
+
+    # The tuple is the source of truth; both regexes are built from it.
+    from commit_types import COMMIT_TYPES
+
+    assert set(COMMIT_TYPES) == {
+        "feat", "fix", "rule", "contract", "docs", "test", "ci",
+        "chore", "refactor", "perf", "revert", "build", "style",
+    }
+    for commit_type in COMMIT_TYPES:
+        assert commits.validate_subject(f"{commit_type}: x"), commit_type
+        assert title.validate_title(f"{commit_type}: x"), commit_type
 
 
 def test_commit_read_failure_is_none():

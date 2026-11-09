@@ -6,11 +6,13 @@ from __future__ import annotations
 import os
 import re
 import sys
+from pathlib import Path
 
-TITLE_RE = re.compile(
-    r"^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert|build|style)"
-    r"(\([a-z0-9-]+\))?!?: .{1,72}$"
-)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from commit_types import SUBJECT_PATTERN
+
+TITLE_RE = re.compile(SUBJECT_PATTERN)
 
 
 def validate_title(title: str) -> bool:
