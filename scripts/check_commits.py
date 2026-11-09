@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 COMMIT_RE = re.compile(
-    r"^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert)"
+    r"^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert|build|style)"
     r"(\([a-z0-9-]+\))?!?: .{1,72}$"
 )
 

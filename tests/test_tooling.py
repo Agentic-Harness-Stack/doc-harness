@@ -26,6 +26,8 @@ def test_pr_title_validation():
     mod = load("check_pr_title")
     assert mod.validate_title("docs(process): add review checklist")
     assert mod.validate_title("fix(cli)!: change exit code")
+    assert mod.validate_title("build(deps): bump pydantic from 2.14.2 to 2.14.3")
+    assert mod.validate_title("style: reformat")
     assert not mod.validate_title("random title")
     assert not mod.validate_title("docs: " + "x" * 80)
 
@@ -47,6 +49,10 @@ def test_commit_message_validation():
     mod = load("check_commits")
     assert mod.validate_subject("ci(process): add commit lint")
     assert mod.validate_subject("fix: bug")
+    # Dependabot writes this form verbatim; it is a valid Conventional Commit and
+    # used to fail the gate on every dependency PR.
+    assert mod.validate_subject("build(deps): bump pydantic from 2.14.2 to 2.14.3")
+    assert mod.validate_subject("style: reformat")
     assert not mod.validate_subject("random message")
     assert not mod.validate_subject("docs: " + "x" * 80)
     assert not mod.validate_subject("Merge abc123 into def456")
