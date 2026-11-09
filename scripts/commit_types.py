@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""The commit types both linters accept, in one place.
+
+`check_commits` (every commit) and `check_pr_title` (the PR title) enforce the
+same Conventional Commits shape; the list used to be hardcoded in both files, so
+adding a type to one of them silently split the two gates. `build` matters in
+practice: dependabot writes `build(deps): ...`, and its absence made every
+dependency PR red.
+
+`docs/process/WORKING-AGREEMENTS.md` §2 quotes the same list. Changing this
+tuple is a governance change (that file is R2), not a local edit.
+"""
+
+from __future__ import annotations
+
+#: Conventional Commits types, plus this project's `rule` and `contract`.
+COMMIT_TYPES = (
+    "feat",
+    "fix",
+    "rule",
+    "contract",
+    "docs",
+    "test",
+    "ci",
+    "chore",
+    "refactor",
+    "perf",
+    "revert",
+    "build",
+    "style",
+)
+
+#: `<type>(<scope>)?!?: <subject>`, subject at most 72 characters.
+SUBJECT_PATTERN = (
+    rf"^({'|'.join(COMMIT_TYPES)})(\([a-z0-9-]+\))?!?: .{{1,72}}$"
+)
