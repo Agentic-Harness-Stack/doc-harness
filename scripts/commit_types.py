@@ -48,9 +48,11 @@ def subject_pattern(types: tuple[str, ...] = COMMIT_TYPES) -> str:
 
     if not types:
         raise ValueError("subject_pattern needs at least one commit type")
-    blank = [commit_type for commit_type in types if not commit_type.strip()]
-    if blank:
-        raise ValueError(f"blank commit types would widen the pattern: {blank!r}")
+    # Padded members are rejected too: `" feat "` would compile to an alternation
+    # branch that needs the spaces, so the type would stop matching silently.
+    bad = [commit_type for commit_type in types if commit_type != commit_type.strip() or not commit_type]
+    if bad:
+        raise ValueError(f"commit types must be non-blank and unpadded: {bad!r}")
     alternation = "|".join(re.escape(commit_type) for commit_type in types)
     return rf"^({alternation})(\([a-z0-9-]+\))?!?: .{{1,72}}$"
 

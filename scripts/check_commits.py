@@ -9,18 +9,15 @@ import sys
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
+# Load the sibling type list by path rather than through `sys.path`: importing it
+# as a sibling would mean mutating the global import path, and every shared
+# helper module (this one included) is a standalone script.
+_SPEC = spec_from_file_location("commit_types", Path(__file__).with_name("commit_types.py"))
+assert _SPEC is not None and _SPEC.loader is not None  # narrowing for type checkers
+_COMMIT_TYPES = module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_COMMIT_TYPES)
 
-def _commit_types():
-    """Load the sibling type list by path, without touching `sys.path`."""
-    spec = spec_from_file_location("commit_types", Path(__file__).with_name("commit_types.py"))
-    if spec is None or spec.loader is None:  # pragma: no cover - broken checkout
-        raise ImportError("scripts/commit_types.py is missing")
-    module = module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-SUBJECT_PATTERN = _commit_types().SUBJECT_PATTERN
+SUBJECT_PATTERN = _COMMIT_TYPES.SUBJECT_PATTERN
 
 COMMIT_RE = re.compile(SUBJECT_PATTERN)
 
