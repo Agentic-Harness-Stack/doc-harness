@@ -131,7 +131,7 @@ def test_a_blank_type_is_rejected():
     import pytest
     from commit_types import subject_pattern
 
-    for bad in ((), ("feat", ""), ("feat", "   ")):
+    for bad in ((), ("feat", ""), ("feat", "   "), ("feat", " feat ")):
         with pytest.raises(ValueError):
             subject_pattern(bad)
 
