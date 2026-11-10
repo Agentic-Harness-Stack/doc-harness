@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate a pull request title."""
 
 from __future__ import annotations
@@ -6,15 +5,21 @@ from __future__ import annotations
 import os
 import re
 import sys
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
-if _SCRIPTS_DIR not in sys.path:
-    # Appended, not inserted: this module is importable by other tooling, and a
-    # future `scripts/` file must never shadow stdlib or site-packages for it.
-    sys.path.append(_SCRIPTS_DIR)
 
-from commit_types import SUBJECT_PATTERN  # noqa: E402 - resolved by the append above
+def _commit_types():
+    """Load the sibling type list by path, without touching `sys.path`."""
+    spec = spec_from_file_location("commit_types", Path(__file__).with_name("commit_types.py"))
+    if spec is None or spec.loader is None:  # pragma: no cover - broken checkout
+        raise ImportError("scripts/commit_types.py is missing")
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+SUBJECT_PATTERN = _commit_types().SUBJECT_PATTERN
 
 TITLE_RE = re.compile(SUBJECT_PATTERN)
 

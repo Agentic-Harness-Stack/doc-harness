@@ -40,8 +40,17 @@ def subject_pattern(types: tuple[str, ...] = COMMIT_TYPES) -> str:
     `c++` or `ci/v2`) matches itself instead of changing the alternation — a raw
     `c++` reads as a possessive quantifier and a raw `(` fails to compile, which
     would take both gates down at import time.
+
+    Blank members and an empty list are rejected: both would compile to a pattern
+    that matches almost anything (`^()...` accepts every subject), and a gate that
+    accepts everything is worse than one that fails loudly.
     """
 
+    if not types:
+        raise ValueError("subject_pattern needs at least one commit type")
+    blank = [commit_type for commit_type in types if not commit_type.strip()]
+    if blank:
+        raise ValueError(f"blank commit types would widen the pattern: {blank!r}")
     alternation = "|".join(re.escape(commit_type) for commit_type in types)
     return rf"^({alternation})(\([a-z0-9-]+\))?!?: .{{1,72}}$"
 

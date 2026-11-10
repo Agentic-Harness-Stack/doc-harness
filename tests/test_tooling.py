@@ -110,14 +110,30 @@ def test_a_type_with_a_metacharacter_matches_itself():
     assert not pattern.match("ci: x")
 
 
-def test_the_scripts_directory_does_not_shadow_the_standard_library():
-    """Importing a validator appends `scripts/` once, behind stdlib and site-packages."""
+def test_importing_a_validator_does_not_mutate_sys_path():
+    """The shared list is loaded by path, so neither validator edits `sys.path`.
 
+    Appending was the previous fix; it moved the shared list to the *end* of the
+    search path, where any other `commit_types` module would win. Inserting at the
+    front risked shadowing stdlib. Loading by path has neither failure mode.
+    """
+
+    before = list(sys.path)
     load("check_commits")
     load("check_pr_title")
 
-    assert sys.path.count(str(SCRIPTS)) == 1
-    assert sys.path.index(str(SCRIPTS)) > 0
+    assert sys.path == before
+
+
+def test_a_blank_type_is_rejected():
+    """An empty member would compile to `^()...`, which accepts every subject."""
+
+    import pytest
+    from commit_types import subject_pattern
+
+    for bad in ((), ("feat", ""), ("feat", "   ")):
+        with pytest.raises(ValueError):
+            subject_pattern(bad)
 
 
 def test_commit_read_failure_is_none():
