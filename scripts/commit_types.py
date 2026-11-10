@@ -13,6 +13,8 @@ tuple is a governance change (that file is R2), not a local edit.
 
 from __future__ import annotations
 
+import re
+
 #: Conventional Commits types, plus this project's `rule` and `contract`.
 COMMIT_TYPES = (
     "feat",
@@ -30,5 +32,19 @@ COMMIT_TYPES = (
     "style",
 )
 
-#: `<type>(<scope>)?!?: <subject>`, subject at most 72 characters.
-SUBJECT_PATTERN = rf"^({'|'.join(COMMIT_TYPES)})(\([a-z0-9-]+\))?!?: .{{1,72}}$"
+
+def subject_pattern(types: tuple[str, ...] = COMMIT_TYPES) -> str:
+    """`<type>(<scope>)?!?: <subject>`, subject at most 72 characters.
+
+    Every type is escaped, so a member that is not a bare lowercase literal (say
+    `c++` or `ci/v2`) matches itself instead of changing the alternation — a raw
+    `c++` reads as a possessive quantifier and a raw `(` fails to compile, which
+    would take both gates down at import time.
+    """
+
+    alternation = "|".join(re.escape(commit_type) for commit_type in types)
+    return rf"^({alternation})(\([a-z0-9-]+\))?!?: .{{1,72}}$"
+
+
+#: The shared pattern; both gates compile this and nothing else.
+SUBJECT_PATTERN = subject_pattern()

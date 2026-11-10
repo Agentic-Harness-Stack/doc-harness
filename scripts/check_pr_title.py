@@ -8,9 +8,13 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    # Appended, not inserted: this module is importable by other tooling, and a
+    # future `scripts/` file must never shadow stdlib or site-packages for it.
+    sys.path.append(_SCRIPTS_DIR)
 
-from commit_types import SUBJECT_PATTERN
+from commit_types import SUBJECT_PATTERN  # noqa: E402 - resolved by the append above
 
 TITLE_RE = re.compile(SUBJECT_PATTERN)
 
