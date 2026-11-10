@@ -10,7 +10,7 @@ SCRIPTS = ROOT / "scripts"
 # `check_commits` and `check_pr_title` import the shared type list by name, so the
 # loader has to make `scripts/` importable the way running them directly does.
 if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
+    sys.path.append(str(SCRIPTS))
 
 
 def load(name: str):
@@ -92,6 +92,32 @@ def test_both_linters_share_one_type_list():
     for commit_type in COMMIT_TYPES:
         assert commits.validate_subject(f"{commit_type}: x"), commit_type
         assert title.validate_title(f"{commit_type}: x"), commit_type
+
+
+def test_a_type_with_a_metacharacter_matches_itself():
+    """The alternation is built from escaped values, not from raw strings."""
+
+    import re
+
+    from commit_types import subject_pattern
+
+    # `c++` reads as a possessive quantifier (`c+` followed by `+`), so the raw
+    # alternation accepts `c: x` and rejects `c++: x`; a `(` would not compile at all.
+    pattern = re.compile(subject_pattern(("c++", "ci/v2")))
+    assert pattern.match("c++: x")
+    assert pattern.match("ci/v2(scope): x")
+    assert not pattern.match("c: x")
+    assert not pattern.match("ci: x")
+
+
+def test_the_scripts_directory_does_not_shadow_the_standard_library():
+    """Importing a validator appends `scripts/` once, behind stdlib and site-packages."""
+
+    load("check_commits")
+    load("check_pr_title")
+
+    assert sys.path.count(str(SCRIPTS)) == 1
+    assert sys.path.index(str(SCRIPTS)) > 0
 
 
 def test_commit_read_failure_is_none():
