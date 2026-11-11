@@ -80,7 +80,7 @@ Planned rewrite commands follow the command-level defaults in D12:
 | `review` | audit findings only | no |
 | `rewrite` | proposal/redline | no |
 | `fix` | complete revised copy + diff + change summary + fact-drift report | no; original unchanged |
-| `fix --in-place` | explicit apply after confirmation + backup | yes for Markdown/TXT/HTML; DOCX is copy-only and refused with `E_DOCX_IN_PLACE`; L2/L3 require a signed apply |
+| `fix --in-place` | explicit apply after confirmation + backup | yes for Markdown/TXT; HTML apply is fail-closed with `E_HTML_APPLY_PENDING`; DOCX is copy-only and refused with `E_DOCX_IN_PLACE`; L2/L3 require a signed apply |
 | `diff` | read-only fact-drift report | no |
 
 CI `check` uses the `review` behavior: audit only, no source writes.

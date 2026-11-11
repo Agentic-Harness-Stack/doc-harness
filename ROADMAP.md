@@ -38,9 +38,10 @@ benchmark is reproducible; runtime/MCP are explicitly deferred, not half-built.
 - Versioned genre profiles; LLM argument audit with L3 proposals.
 - Command-level rewrite defaults (D12): `review`/`check` audit only; `rewrite`
   proposal/redline; `fix` complete revised copy + diff; only explicit
-  `fix --in-place` writes for Markdown/TXT/HTML, with L2/L3 sign-off. DOCX apply
-  is copy-only with Track Changes and refuses `--in-place`. (`diff` is already
-  read-only and shipped in v0.1.)
+  `fix --in-place` writes for Markdown/TXT, with L2/L3 sign-off. HTML apply is
+  fail-closed with `E_HTML_APPLY_PENDING`. DOCX apply is copy-only with Track
+  Changes and refuses `--in-place`. (`diff` is already read-only and shipped in
+  v0.1.)
 - MCP server (official SDK / FastMCP): read-only tools + `rewrite_document`
   (returns complete revised content + diff; no write by default).
 - GitHub Action / SARIF for CI.

@@ -198,22 +198,39 @@ _RESOLVED_RPR_CHILDREN = {
 
 
 def _style_chain(style):
-    seen: set[int] = set()
-    while style is not None and id(style) not in seen:
-        seen.add(id(style))
+    seen: set[str] = set()
+    while style is not None:
+        try:
+            key = style.style_id or f"name:{style.name}"
+            parent = style.base_style
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            raise ApplyError("E_DOCX_FORMATTING", "style inheritance is malformed") from exc
+        if key in seen:
+            raise ApplyError("E_DOCX_FORMATTING", "style inheritance is cyclic")
+        seen.add(key)
         yield style
-        style = style.base_style
+        style = parent
+
+
+def _run_style(run):
+    try:
+        return run.style
+    except (AttributeError, KeyError, ValueError, TypeError) as exc:
+        raise ApplyError("E_DOCX_FORMATTING", "cannot read run style") from exc
 
 
 def _font_value(run, name: str):
-    value = getattr(run.font, name, None)
+    try:
+        value = getattr(run.font, name, None)
+    except (AttributeError, KeyError, ValueError, TypeError) as exc:
+        raise ApplyError("E_DOCX_FORMATTING", f"cannot read run {name}") from exc
     if value is not None:
         return value
-    for style in _style_chain(run.style):
+    for style in _style_chain(_run_style(run)):
         try:
             value = getattr(style.font, name, None)
-        except (AttributeError, ValueError):
-            value = None
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            raise ApplyError("E_DOCX_FORMATTING", f"cannot read style {name}") from exc
         if value is not None:
             return value
     return None
@@ -221,18 +238,27 @@ def _font_value(run, name: str):
 
 def _color_value(run) -> tuple[str | None, str | None, str | None]:
     def signature(font):
-        color = font.color
-        return (
-            str(color.type) if color.type is not None else None,
-            str(color.rgb) if color.rgb is not None else None,
-            str(color.theme_color) if color.theme_color is not None else None,
-        )
+        try:
+            color = font.color
+            return (
+                str(color.type) if color.type is not None else None,
+                str(color.rgb) if color.rgb is not None else None,
+                str(color.theme_color) if color.theme_color is not None else None,
+            )
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            raise ApplyError("E_DOCX_FORMATTING", "cannot read run color") from exc
 
-    value = signature(run.font)
+    try:
+        value = signature(run.font)
+    except (AttributeError, KeyError, ValueError, TypeError) as exc:
+        raise ApplyError("E_DOCX_FORMATTING", "cannot read run font") from exc
     if any(value):
         return value
-    for style in _style_chain(run.style):
-        value = signature(style.font)
+    for style in _style_chain(_run_style(run)):
+        try:
+            value = signature(style.font)
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            raise ApplyError("E_DOCX_FORMATTING", "cannot read style color") from exc
         if any(value):
             return value
     return (None, None, None)
@@ -257,11 +283,21 @@ def _residual_rpr(run) -> bytes:
     return etree.tostring(clone, method="c14n", exclusive=True)
 
 
+def _run_style_name(run) -> str:
+    style = _run_style(run)
+    if style is None:
+        return ""
+    try:
+        return style.name or ""
+    except (AttributeError, KeyError, ValueError, TypeError) as exc:
+        raise ApplyError("E_DOCX_FORMATTING", "cannot read run style name") from exc
+
+
 def _run_format(run) -> tuple[object, ...]:
     size = _font_value(run, "size")
     highlight = _font_value(run, "highlight_color")
     return (
-        run.style.name if run.style is not None else "",
+        _run_style_name(run),
         _font_value(run, "bold"),
         _font_value(run, "italic"),
         _font_value(run, "underline"),
@@ -292,18 +328,20 @@ def _run_format(run) -> tuple[object, ...]:
     )
 
 
-def _paragraph_properties(paragraph) -> bytes:
+def _canonical_xml(element) -> bytes:
     from lxml import etree
 
-    ppr = paragraph._p.pPr
-    if ppr is None:
-        return b""
-    clone = copy.deepcopy(ppr)
-    for element in clone.iter():
-        for key in list(element.attrib):
+    clone = copy.deepcopy(element)
+    for node in clone.iter():
+        for key in list(node.attrib):
             if etree.QName(key).localname.startswith("rsid"):
-                del element.attrib[key]
+                del node.attrib[key]
     return etree.tostring(clone, method="c14n", exclusive=True)
+
+
+def _paragraph_properties(paragraph) -> bytes:
+    ppr = paragraph._p.pPr
+    return b"" if ppr is None else _canonical_xml(ppr)
 
 
 def _markup_signature(paragraph) -> tuple[bytes, ...]:
@@ -357,9 +395,7 @@ def _resolved_aux_part(proxy):
 
 
 def _part_signature(part) -> bytes:
-    from lxml import etree
-
-    return etree.tostring(part.element, method="c14n", exclusive=True)
+    return _canonical_xml(part.element)
 
 
 def _note_signatures(document) -> list[tuple[str, tuple[bytes, ...]]]:
@@ -405,6 +441,57 @@ def _aux_signature(document) -> tuple[object, ...]:
     return tuple(entries)
 
 
+def _used_style_signature(document, paragraphs) -> tuple[bytes, ...]:
+    from docx.enum.style import WD_STYLE_TYPE
+    from docx.oxml.ns import qn
+
+    root = document.styles.element
+    style_map = {
+        element.get(qn("w:styleId")): element
+        for element in root.findall(qn("w:style"))
+        if element.get(qn("w:styleId")) is not None
+    }
+    used: set[str] = set()
+    try:
+        for style_type in (WD_STYLE_TYPE.PARAGRAPH, WD_STYLE_TYPE.CHARACTER):
+            default = document.styles.default(style_type)
+            if default is not None and default.style_id:
+                used.add(default.style_id)
+    except (AttributeError, KeyError, ValueError, TypeError) as exc:
+        raise ApplyError("E_DOCX_FORMATTING", "cannot read default styles") from exc
+    for paragraph in paragraphs:
+        try:
+            if paragraph.style.style_id:
+                used.add(paragraph.style.style_id)
+            run_styles = [run.style.style_id for run in paragraph.runs]
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            raise ApplyError("E_DOCX_FORMATTING", "cannot read paragraph or run style") from exc
+        used.update(style_id for style_id in run_styles if style_id)
+    queue = list(used)
+    seen: set[str] = set()
+    while queue:
+        style_id = queue.pop()
+        if style_id in seen:
+            continue
+        seen.add(style_id)
+        element = style_map.get(style_id)
+        if element is None:
+            continue
+        based_on = element.find(qn("w:basedOn"))
+        if based_on is not None:
+            parent = based_on.get(qn("w:val"))
+            if parent:
+                queue.append(parent)
+    entries = []
+    for style_id in sorted(seen):
+        element = style_map.get(style_id)
+        entries.append(_canonical_xml(element) if element is not None else style_id.encode("utf-8"))
+    defaults = root.find(qn("w:docDefaults"))
+    if defaults is not None:
+        entries.append(_canonical_xml(defaults))
+    return tuple(entries)
+
+
 def _assert_aux_unchanged(source_document, candidate_document) -> None:
     if _aux_signature(source_document) != _aux_signature(candidate_document):
         raise ApplyError(
@@ -428,6 +515,10 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
     _assert_aux_unchanged(source_doc.document, candidate_doc)
     source_paragraphs = source_doc.paragraphs
     candidate_paragraphs = candidate_doc.paragraphs
+    if _used_style_signature(source_doc.document, source_paragraphs) != _used_style_signature(
+        candidate_doc, candidate_paragraphs
+    ):
+        raise ApplyError("E_DOCX_FORMATTING", "candidate changes used style definitions")
     source_texts = [paragraph.text for paragraph in source_paragraphs]
     candidate_texts = [paragraph.text for paragraph in candidate_paragraphs]
     if len(source_texts) != len(candidate_texts):

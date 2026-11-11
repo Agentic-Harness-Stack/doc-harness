@@ -41,7 +41,7 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
                   └─ 需要大改时：`rewrite` 提案（L3）→ 人工确认；v0.2 的 `fix`：修订副本 + diff，`--in-place` 显式
 ```
 
-v0.1 先审计，**不改原文**；遇到路线图问题时，给一份改写提案，由人决定是否采纳。v0.2 起，`fix` **默认直接产出完整修订副本**（不是只给建议）：包含 diff、变更摘要和事实漂移报告，原文件不变；`review`/CI `check` 仍然只审计；只有显式 `fix --in-place`（Markdown/TXT/HTML）才写源文件，L2/L3 需签核；DOCX 只写副本（Track Changes），`--in-place` 返回 `E_DOCX_IN_PLACE`。盲目覆盖式改写仍然不是目标。
+v0.1 先审计，**不改原文**；遇到路线图问题时，给一份改写提案，由人决定是否采纳。v0.2 起，`fix` **默认直接产出完整修订副本**（不是只给建议）：包含 diff、变更摘要和事实漂移报告，原文件不变；`review`/CI `check` 仍然只审计；只有显式 `fix --in-place`（Markdown/TXT；HTML 应用返回 `E_HTML_APPLY_PENDING`）才写源文件，L2/L3 需签核；DOCX 只写副本（Track Changes），`--in-place` 返回 `E_DOCX_IN_PLACE`。盲目覆盖式改写仍然不是目标。
 
 ## 输出是什么
 

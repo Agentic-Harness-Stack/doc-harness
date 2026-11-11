@@ -19,7 +19,7 @@ v0.1 实现确定性子集：路线图/计划、提纲与体裁必需件、AI �
 
 文档范围（D13）：DOCX / Markdown / TXT / HTML 可写；PDF 仅只读审计，且 v0.1 **尚未实现**（计划 v0.2），CLI 返回 `E_FORMAT_READ_ONLY`（退出码 2）；**不做 PPTX/XLSX**，其他扩展名返回 `E_UNSUPPORTED_FORMAT`（退出码 2），不静默跳过。完整矩阵见 [Input format matrix](../reference/formats.md)。
 
-输出类型化 `AuditReport`；需要改写时按命令给出不同产物。默认值由命令决定（D12）：`review`/CI `check` 只审计；`rewrite` 只给提案/redline；`fix` 给完整修订副本 + diff + 变更摘要 + 事实漂移报告；`diff` 只读。只有显式 `fix --in-place` 才写源文件（Markdown/TXT/HTML），且需确认、备份和 L2/L3 签核；DOCX 只写副本（Track Changes），`fix --in-place` 返回 `E_DOCX_IN_PLACE`。
+输出类型化 `AuditReport`；需要改写时按命令给出不同产物。默认值由命令决定（D12）：`review`/CI `check` 只审计；`rewrite` 只给提案/redline；`fix` 给完整修订副本 + diff + 变更摘要 + 事实漂移报告；`diff` 只读。只有显式 `fix --in-place` 才写源文件（Markdown/TXT；HTML 应用返回 `E_HTML_APPLY_PENDING`），且需确认、备份和 L2/L3 签核；DOCX 只写副本（Track Changes），`fix --in-place` 返回 `E_DOCX_IN_PLACE`。
 
 各命令默认值：
 
@@ -28,7 +28,7 @@ v0.1 实现确定性子集：路线图/计划、提纲与体裁必需件、AI �
 | `review`、CI `check` | 审计结果 | 否 | 无 |
 | `rewrite` | 提案/redline（变更集，不是完整文档） | 否 | 无 |
 | `fix`（作者面向） | 完整修订副本 + diff + 变更摘要 + 事实漂移报告 | 否，原文件不变 | L3 变更会标记，publish 前必须签核 |
-| `fix --in-place` | 显式应用（Markdown/TXT/HTML） | 是；需确认 + 备份；DOCX 拒绝并返回 `E_DOCX_IN_PLACE` | L2/L3 需签核；DOCX 只写副本 + Track Changes |
+| `fix --in-place` | 显式应用（Markdown/TXT；HTML 应用返回 `E_HTML_APPLY_PENDING`） | 是；需确认 + 备份；DOCX 拒绝并返回 `E_DOCX_IN_PLACE` | L2/L3 需签核；DOCX 只写副本 + Track Changes |
 | `diff` | 事实漂移报告 | 否 | 无 |
 | MCP `rewrite_document` | 完整修订内容 + diff | 仅 `allow_write=true` | L2/L3 另需签核 apply |
 
@@ -74,7 +74,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - 事实台账/claim graph；
 - MiniCheck/ProvenanceGuard 适配；
 - 论证审计、L3 提案、人工签核；
-- 命令级改写默认值（D12）：`review`/`check` 只审计；`rewrite` 只出提案/redline；`fix` 出完整修订副本 + diff + 变更摘要 + 事实漂移报告，原文件不变；`diff` 只读；只有显式 `fix --in-place`（Markdown/TXT/HTML）才写源文件，L2/L3 需签核；DOCX 用 Track Changes 且只写副本，`--in-place` 返回 `E_DOCX_IN_PLACE`，原文件哈希不变；
+- 命令级改写默认值（D12）：`review`/`check` 只审计；`rewrite` 只出提案/redline；`fix` 出完整修订副本 + diff + 变更摘要 + 事实漂移报告，原文件不变；`diff` 只读；只有显式 `fix --in-place`（Markdown/TXT；HTML 应用返回 `E_HTML_APPLY_PENDING`）才写源文件，L2/L3 需签核；DOCX 用 Track Changes 且只写副本，`--in-place` 返回 `E_DOCX_IN_PLACE`，原文件哈希不变；
 - MCP 只读工具 + `rewrite_document`（返回完整修订内容 + diff，默认不写源文件）；
 - 30 篇 dev benchmark + 人类评分。
 
@@ -97,7 +97,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 - v0.2 起 P0 必须有 evidence + span；v0.1 的 outline P0 尚未强制（#4）；
 - `not_audited` 不能判 pass；
 - L3 必须人工签核；
-- 审计与 apply 分离：默认值按命令区分（D12）——`review`/`check` 只审计，`rewrite` 只提案，`fix` 出完整修订副本但不改原文件，`diff` 只读；只有显式 `fix --in-place`（Markdown/TXT/HTML）写源文件，L2/L3 必须签核；DOCX 只写副本并拒绝 `--in-place`；
+- 审计与 apply 分离：默认值按命令区分（D12）——`review`/`check` 只审计，`rewrite` 只提案，`fix` 出完整修订副本但不改原文件，`diff` 只读；只有显式 `fix --in-place`（Markdown/TXT；HTML 应用返回 `E_HTML_APPLY_PENDING`）写源文件，L2/L3 必须签核；DOCX 只写副本并拒绝 `--in-place`；
 - agent review 不是人类签核；
 - 高风险变更需要作者之外两名人类，其中至少一名外部专家。
 
@@ -112,7 +112,7 @@ ingest → profile → ledger → diagnose → argue → genre → propose → v
 ## 8. 评测与路线图
 
 - v0.1：确定性审计、类型化报告、路线图/L3、合成 smoke。
-- v0.2：事实台账、claim graph、论证审计、命令级改写默认值（`review`/`check`、`rewrite`、`fix`、`fix --in-place`（DOCX 除外）、`diff`）、MCP、GitHub Action/SARIF、30 篇 benchmark。
+- v0.2：事实台账、claim graph、论证审计、命令级改写默认值（`review`/`check`、`rewrite`、`fix`、`fix --in-place`（DOCX 除外；HTML 应用 fail-closed）、`diff`）、MCP、GitHub Action/SARIF、30 篇 benchmark。
 - v0.3：Word/飞书/编辑器集成、领域包、企业私有化；DOCX Track Changes 应用已在 v0.2（只写副本，拒绝 `--in-place`）。
 
 Benchmark 门槛：Sprint 3 中期 P0 recall ≥0.85、precision ≥0.80；最终目标 P0 recall ≥0.90、precision ≥0.85、必需件 ≥0.90、误报 ≤0.15/篇、过度改写 ≤5%、读者任务 +20%。这些是目标，不是 v0.1 现状。

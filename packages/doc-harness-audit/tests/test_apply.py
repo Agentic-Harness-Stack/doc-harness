@@ -421,6 +421,41 @@ def test_docx_mixed_source_formatting_fails_closed(tmp_path: Path) -> None:
     assert not output.exists()
 
 
+def test_docx_candidate_style_definition_change_fails_closed(tmp_path: Path) -> None:
+    def candidate(document) -> None:
+        document.styles["Normal"].font.bold = True
+        document.add_paragraph("Formatting only")
+
+    source_path, candidate_path = _docx_case(
+        tmp_path,
+        lambda document: document.add_paragraph("Formatting only"),
+        candidate,
+    )
+    result = rewrite_document(source_path, candidate_path)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source_path, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_FORMATTING"
+    assert not output.exists()
+
+
+def test_docx_style_cycle_fails_closed() -> None:
+    from doc_harness.audit.apply import _style_chain
+
+    class _Style:
+        def __init__(self, style_id: str, parent=None) -> None:
+            self.style_id = style_id
+            self.base_style = parent
+            self.name = style_id
+
+    first = _Style("first")
+    second = _Style("second", first)
+    first.base_style = second
+    with pytest.raises(ApplyError) as error:
+        list(_style_chain(first))
+    assert error.value.code == "E_DOCX_FORMATTING"
+
+
 def test_docx_note_signatures_ignore_separators_and_detect_endnotes() -> None:
     from types import SimpleNamespace
 
