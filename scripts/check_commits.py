@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate every commit in BASE_REF..HEAD for Conventional Commits."""
 
 from __future__ import annotations
@@ -7,11 +6,20 @@ import os
 import re
 import subprocess
 import sys
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
-COMMIT_RE = re.compile(
-    r"^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert)"
-    r"(\([a-z0-9-]+\))?!?: .{1,72}$"
-)
+# Load the sibling type list by path rather than through `sys.path`: importing it
+# as a sibling would mean mutating the global import path, and every shared
+# helper module (this one included) is a standalone script.
+_SPEC = spec_from_file_location("commit_types", Path(__file__).with_name("commit_types.py"))
+assert _SPEC is not None and _SPEC.loader is not None  # narrowing for type checkers
+_COMMIT_TYPES = module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_COMMIT_TYPES)
+
+SUBJECT_PATTERN = _COMMIT_TYPES.SUBJECT_PATTERN
+
+COMMIT_RE = re.compile(SUBJECT_PATTERN)
 
 
 def validate_subject(subject: str) -> bool:
