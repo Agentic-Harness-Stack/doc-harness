@@ -116,7 +116,7 @@ Primary use cases:
 | `.docx` | yes | yes; `fix` writes a Track Changes copy; `fix --in-place` is refused with `E_DOCX_IN_PLACE` (v0.2) | Writable |
 | `.md` / `.markdown` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
 | `.txt` / `.text` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
-| `.html` / `.htm` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
+| `.html` / `.htm` | yes | yes; `fix` can produce a candidate copy, but apply is fail-closed with `E_HTML_APPLY_PENDING` | Writable |
 | `.pdf` | read-only audit/ingest only | **no** | **Not implemented**; read-only adapter planned v0.2 |
 | `.pptx`, `.xlsx`, other | no | no | Unsupported; `E_UNSUPPORTED_FORMAT`, exit 2 |
 
@@ -137,7 +137,8 @@ vendored extractor. No silent skip and no PPTX/XLSX parser in the core.
   `rewrite` returns a proposal/redline; `fix` returns a complete revised copy plus
   diff, change summary, and fact-drift report while leaving the original
   byte-identical; `diff` is read-only; only explicit `fix --in-place` writes
-  (Markdown/TXT/HTML), and L2/L3 require a signed apply. DOCX is copy-only with
+  (Markdown/TXT; HTML apply is fail-closed with `E_HTML_APPLY_PENDING`), and
+  L2/L3 require a signed apply. DOCX is copy-only with
   Track Changes: `--in-place` is refused with `E_DOCX_IN_PLACE`, and the original
   is unchanged.
 - v0.2.0: GitHub Action / SARIF for CI.
@@ -397,7 +398,8 @@ MCP rewrite_document complete revised content + diff; write only with allow_writ
 - `fix` (author-facing) returns a complete revised copy, unified diff, change
   summary, and fact-drift report. The original file is byte-identical. L3 changes
   are included but marked and block publish until human sign-off.
-- `fix --in-place` is the only source-writing path (Markdown/TXT/HTML). It requires
+- `fix --in-place` is the only source-writing path (Markdown/TXT; HTML apply is
+  fail-closed with `E_HTML_APPLY_PENDING`). It requires
   confirmation and a backup; L2/L3 require a signed apply. DOCX is copy-only with
   Track Changes: `--in-place` is refused with `E_DOCX_IN_PLACE` and the original
   hash is unchanged. `--output` always writes a new file. Never a silent overwrite.
@@ -736,7 +738,8 @@ are D1–D6 in the decision log.
   `rewrite` proposal/redline; `fix` complete revised copy + diff; only explicit
   `fix --in-place` writes.
 - **Apply**: a separate, explicitly authorized action. Only `fix --in-place` for
-  Markdown/TXT/HTML (or an authorized MCP write) writes; L2/L3 require sign-off.
+  Markdown/TXT (or an authorized MCP write) writes; HTML apply is fail-closed;
+  L2/L3 require sign-off.
   DOCX is copy-only with Track Changes and refuses `--in-place`.
 - **Document-only scope**: DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13).
 - **Genre contract**: required elements and structure freedom for a document type.

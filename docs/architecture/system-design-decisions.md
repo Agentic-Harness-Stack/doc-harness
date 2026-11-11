@@ -311,7 +311,7 @@ command.
 | `review`, CI `check` | audit findings only | never | none |
 | `rewrite` | proposal/redline (change set, not a full document) | never | none |
 | `fix` (author-facing) | complete revised copy + unified diff + change summary + fact-drift report | never; original byte-identical | L3 changes are marked; publish blocked until sign-off |
-| `fix --in-place` | explicit apply to the source (Markdown/TXT/HTML) | yes, only after confirmation + backup; DOCX refuses with `E_DOCX_IN_PLACE` | L2/L3 require a signed apply; DOCX writes a copy with Track Changes |
+| `fix --in-place` | explicit apply to the source (Markdown/TXT; HTML apply is fail-closed with `E_HTML_APPLY_PENDING`) | yes, only after confirmation + backup; DOCX refuses with `E_DOCX_IN_PLACE` | L2/L3 require a signed apply; DOCX writes a copy with Track Changes |
 | `diff` | fact-drift report | never; both inputs unchanged | none |
 | MCP `rewrite_document` | complete revised content + diff | only with `allow_write=true` | L2/L3 also require a signed apply |
 
@@ -325,10 +325,11 @@ command.
   unified diff, a change summary, and a fact-drift report. The original file is
   byte-identical. L3 substantive changes may be included in the copy, but they are
   marked and publish (in-place apply or release) is blocked until human sign-off.
-- **`fix --in-place`** is the only source-writing path (Markdown/TXT/HTML). It is
-  explicit, requires confirmation and a backup before writing, and L2/L3 require a
-  signed apply. DOCX is copy-only with Track Changes: `--in-place` is refused with
-  `E_DOCX_IN_PLACE` and the original hash must not change. Markdown/TXT/HTML may be
+- **`fix --in-place`** is the only source-writing path (Markdown/TXT; HTML apply
+  is fail-closed with `E_HTML_APPLY_PENDING`). It is explicit, requires
+  confirmation and a backup before writing, and L2/L3 require a signed apply. DOCX
+  is copy-only with Track Changes: `--in-place` is refused with
+  `E_DOCX_IN_PLACE` and the original hash must not change. Markdown/TXT may be
   written in place after the backup. Never a silent overwrite.
 - **`diff`** is read-only. It compares a source and a candidate revision and never
   mutates either file.
@@ -372,10 +373,10 @@ report is labeled read-only; tests cover the error path.
 | D-layer (D) | Document-level argument and information architecture |
 | L4 / L3 / L2 / L1 | Cognitive / structural / syntactic / lexical layers |
 | L1 / L2 / L3 edit | Expression edit / structural rewrite / substantive rewrite |
-| Rewrite assist | Command-level defaults: `review`/`check` audit only; `rewrite` proposal/redline; `fix` complete revised copy + diff; only `fix --in-place` writes for Markdown/TXT/HTML; DOCX is copy-only (D12) |
+| Rewrite assist | Command-level defaults: `review`/`check` audit only; `rewrite` proposal/redline; `fix` complete revised copy + diff; only `fix --in-place` writes for Markdown/TXT; HTML apply is fail-closed; DOCX is copy-only (D12) |
 | `fix` | Author-facing complete revised copy + diff + change summary + fact-drift report; original unchanged |
-| `fix --in-place` | Explicit source write (Markdown/TXT/HTML) after confirmation + backup; L2/L3 signed apply; DOCX refuses with `E_DOCX_IN_PLACE` and writes a copy with Track Changes |
-| Apply | Separate, explicitly authorized action. Only `fix --in-place` for Markdown/TXT/HTML (or an authorized MCP write) may write; DOCX is copy-only; L2/L3 require sign-off. |
+| `fix --in-place` | Explicit source write (Markdown/TXT; HTML apply is fail-closed with `E_HTML_APPLY_PENDING`) after confirmation + backup; L2/L3 signed apply; DOCX refuses with `E_DOCX_IN_PLACE` and writes a copy with Track Changes |
+| Apply | Separate, explicitly authorized action. Only `fix --in-place` for Markdown/TXT (or an authorized MCP write) may write; HTML apply is fail-closed; DOCX is copy-only; L2/L3 require sign-off. |
 | Track Changes | DOCX review markup; original file remains unchanged |
 | Document-only scope | DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13) |
 | D1–D13 | Design decisions in this log, accepted for planning |
