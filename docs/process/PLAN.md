@@ -72,10 +72,11 @@ valid; runtime/MCP/claim graph explicitly deferred. Tag `v0.2.0-beta.1`.
 - Rewrite commands (D12): `review`/CI `check` audit only; `rewrite` returns a
   proposal/redline; `fix` returns a complete revised copy plus diff, change
   summary, and fact-drift report while leaving the original unchanged; `diff` is
-  read-only; only explicit `fix --in-place` writes, after confirmation + backup,
-  with L2/L3 signed apply. DOCX uses Track Changes and keeps the original;
-  `--output` writes a new file. `rewrite` and `fix` are separate commands; no
-  silent overwrite.
+  read-only; only explicit `fix --in-place` writes (Markdown/TXT/HTML), after
+  confirmation + backup, with L2/L3 signed apply. DOCX is copy-only with Track
+  Changes: `--in-place` is refused with `E_DOCX_IN_PLACE` and the original is
+  kept; `--output` writes a new file. `rewrite` and `fix` are separate commands;
+  no silent overwrite.
 - MCP MVP: 6 read-only tools + `rewrite_document` (complete revised content +
   diff; no source write unless `allow_write=true`, and L2/L3 require a signed
   apply); path allowlist.
@@ -86,7 +87,8 @@ valid; runtime/MCP/claim graph explicitly deferred. Tag `v0.2.0-beta.1`.
 contradictions 9/10; empty advice 8/10; zero unsigned L3 applications; `review`
 and `rewrite` leave the source byte-identical; `fix` leaves the original
 byte-identical and emits a revised copy + diff + summary + fact-drift; only
-`fix --in-place` writes, and unsigned L2/L3 apply is blocked; DOCX original hash
+`fix --in-place` writes for Markdown/TXT/HTML, and unsigned L2/L3 apply is blocked;
+DOCX apply is copy-only, refuses `--in-place`, and leaves the original hash
 unchanged; MCP security tests pass; dev set frozen with provenance/license.
 
 ## Sprint 4: evaluation and release

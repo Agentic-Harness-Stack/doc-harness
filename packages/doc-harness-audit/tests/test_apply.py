@@ -237,6 +237,227 @@ def test_docx_track_changes_copy(tmp_path: Path) -> None:
     assert revised.paragraphs[0].accepted_text == "这是项目系统 QPS 为 1000，保持稳定。"
 
 
+def _save_docx(path: Path, build) -> None:
+    from docx import Document
+
+    document = Document()
+    build(document)
+    document.save(path)
+
+
+def _docx_case(tmp_path: Path, build_source, build_candidate) -> tuple[Path, Path]:
+    source = tmp_path / "source.docx"
+    candidate = tmp_path / "candidate.docx"
+    _save_docx(source, build_source)
+    _save_docx(candidate, build_candidate)
+    return source, candidate
+
+
+def test_docx_tables_fail_closed_without_output(tmp_path: Path) -> None:
+    from docx import Document
+
+    source, candidate = _docx_case(
+        tmp_path,
+        lambda document: document.add_paragraph("QPS 为 1000。"),
+        lambda document: (
+            document.add_paragraph("系统 QPS 为 1000。"),
+            document.add_table(rows=1, cols=1),
+        ),
+    )
+    result = rewrite_document(source, candidate)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_TABLE_UNSUPPORTED"
+    assert not output.exists()
+
+    table_source = tmp_path / "table-source.docx"
+    document = Document()
+    document.add_paragraph("QPS 为 1000。")
+    document.add_table(rows=1, cols=1)
+    document.save(table_source)
+    result = rewrite_document(table_source, candidate)
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(table_source, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_TABLE_UNSUPPORTED"
+    assert not output.exists()
+
+
+def test_docx_in_place_is_refused_without_output(tmp_path: Path) -> None:
+    source, candidate = _docx_case(
+        tmp_path,
+        lambda document: document.add_paragraph("QPS 为 1000。"),
+        lambda document: document.add_paragraph("系统 QPS 为 1000。"),
+    )
+    original = source.read_bytes()
+    result = rewrite_document(source, candidate)
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source, result, _signoff(result), in_place=True)
+    assert error.value.code == "E_DOCX_IN_PLACE"
+    assert source.read_bytes() == original
+    assert not source.with_name("source.fixed.docx").exists()
+
+
+def test_docx_paragraph_count_change_fails_closed(tmp_path: Path) -> None:
+    source, candidate = _docx_case(
+        tmp_path,
+        lambda document: document.add_paragraph("QPS 为 1000。"),
+        lambda document: (
+            document.add_paragraph("系统 QPS 为 1000。"),
+            document.add_paragraph(""),
+        ),
+    )
+    original = source.read_bytes()
+    result = rewrite_document(source, candidate)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_STRUCTURE"
+    assert not output.exists()
+    assert source.read_bytes() == original
+
+
+def test_docx_aux_difference_fails_closed_without_output(tmp_path: Path) -> None:
+    def source(document) -> None:
+        document.sections[0].header.paragraphs[0].text = "Header"
+        document.add_paragraph("QPS 为 1000。")
+
+    def candidate(document) -> None:
+        document.sections[0].header.paragraphs[0].text = "Other"
+        document.add_paragraph("系统 QPS 为 1000。")
+
+    source_path, candidate_path = _docx_case(tmp_path, source, candidate)
+    result = rewrite_document(source_path, candidate_path)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source_path, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_AUX_UNSUPPORTED"
+    assert not output.exists()
+
+
+def test_docx_identical_aux_is_preserved_without_materializing_parts(tmp_path: Path) -> None:
+    from docx import Document
+
+    def source(document) -> None:
+        document.sections[0].header.paragraphs[0].text = "Header"
+        document.add_paragraph("QPS 为 1000。")
+
+    def candidate(document) -> None:
+        document.sections[0].header.paragraphs[0].text = "Header"
+        document.add_paragraph("系统 QPS 为 1000。")
+
+    source_path, candidate_path = _docx_case(tmp_path, source, candidate)
+    result = rewrite_document(source_path, candidate_path)
+    applied = apply_rewrite(source_path, result, _signoff(result))
+    output = Document(applied.record.output_path)
+    assert output.sections[0].header.paragraphs[0].text == "Header"
+    names = [str(part.partname) for part in output.part.package.parts]
+    assert [name for name in names if "/header" in name] == ["/word/header1.xml"]
+    assert not [name for name in names if "/footer" in name]
+
+
+def test_docx_formatting_only_candidate_fails_closed(tmp_path: Path) -> None:
+    def source(document) -> None:
+        paragraph = document.add_paragraph()
+        run = paragraph.add_run("Formatting only")
+        run.bold = True
+
+    source_path, candidate_path = _docx_case(
+        tmp_path,
+        source,
+        lambda document: document.add_paragraph("Formatting only"),
+    )
+    original = source_path.read_bytes()
+    result = rewrite_document(source_path, candidate_path)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source_path, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_FORMATTING"
+    assert not output.exists()
+    assert source_path.read_bytes() == original
+
+
+def test_docx_direct_formatting_is_preserved(tmp_path: Path) -> None:
+    from docx_revisions import RevisionDocument
+
+    def source(document) -> None:
+        paragraph = document.add_paragraph()
+        run = paragraph.add_run("The quick brown fox")
+        run.bold = True
+
+    def candidate(document) -> None:
+        paragraph = document.add_paragraph()
+        run = paragraph.add_run("The quick brown cat")
+        run.bold = True
+
+    source_path, candidate_path = _docx_case(tmp_path, source, candidate)
+    result = rewrite_document(source_path, candidate_path)
+    applied = apply_rewrite(source_path, result, _signoff(result))
+    revised = RevisionDocument(applied.record.output_path)
+    revised.accept_all()
+    paragraph = revised.paragraphs[0]
+    assert paragraph.text == "The quick brown cat"
+    assert len(paragraph.runs) == 1
+    assert paragraph.runs[0].bold is True
+    assert paragraph.runs[0]._r.rPr is not None
+
+
+def test_docx_mixed_source_formatting_fails_closed(tmp_path: Path) -> None:
+    def source(document) -> None:
+        paragraph = document.add_paragraph()
+        paragraph.add_run("old").bold = True
+        paragraph.add_run(" text")
+
+    source_path, candidate_path = _docx_case(
+        tmp_path,
+        source,
+        lambda document: document.add_paragraph("new text"),
+    )
+    result = rewrite_document(source_path, candidate_path)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source_path, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_FORMATTING"
+    assert not output.exists()
+
+
+def test_docx_note_signatures_ignore_separators_and_detect_endnotes() -> None:
+    from types import SimpleNamespace
+
+    from doc_harness.audit.apply import _note_signatures
+    from docx.oxml.ns import nsdecls
+
+    ns = nsdecls("w")
+
+    def part(name: str, body: str):
+        return SimpleNamespace(partname=name, blob=body.encode("utf-8"))
+
+    separator_only = f'<w:footnotes {ns}><w:footnote w:type="separator" w:id="-1"/></w:footnotes>'
+    document = SimpleNamespace(
+        part=SimpleNamespace(
+            package=SimpleNamespace(parts=[part("/word/footnotes.xml", separator_only)]),
+        )
+    )
+    assert _note_signatures(document) == []
+
+    real_note = (
+        f'<w:footnotes {ns}><w:footnote w:type="separator" w:id="-1"/>'
+        '<w:footnote w:id="1"><w:p><w:r><w:t>note</w:t></w:r></w:p></w:footnote></w:footnotes>'
+    )
+    endnote = f'<w:endnotes {ns}><w:endnote w:id="1"><w:p><w:r><w:t>end</w:t></w:r></w:p></w:endnote></w:endnotes>'
+    document = SimpleNamespace(
+        part=SimpleNamespace(
+            package=SimpleNamespace(
+                parts=[
+                    part("/word/footnotes.xml", real_note),
+                    part("/word/endnotes.xml", endnote),
+                ]
+            ),
+        )
+    )
+    assert [name for name, _ in _note_signatures(document)] == ["footnotes.xml", "endnotes.xml"]
+
+
 def test_signoff_cli_and_apply_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(KEY_ENV, KEY)
     source, candidate, result = _run(tmp_path, "QPS 为 1000。\n", "系统 QPS 为 1000。\n")

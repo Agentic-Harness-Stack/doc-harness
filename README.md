@@ -55,8 +55,9 @@ first; for a roadmap problem it also produces a rewrite proposal for a human to
 apply. v0.2 adds **command-level rewrite defaults** (D12): `review`/CI `check`
 audit only; `rewrite` returns a proposal/redline; `fix` returns a complete revised
 copy plus diff, change summary, and fact-drift report while leaving the original
-unchanged; only explicit `fix --in-place` writes, with L2/L3 sign-off. Blind
-auto-rewrite remains a non-goal.
+unchanged; only explicit `fix --in-place` writes for Markdown/TXT/HTML, with
+L2/L3 sign-off. DOCX apply is copy-only with Track Changes and refuses
+`--in-place` with `E_DOCX_IN_PLACE`. Blind auto-rewrite remains a non-goal.
 
 ## What it outputs
 
