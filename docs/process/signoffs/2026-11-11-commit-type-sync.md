@@ -14,6 +14,8 @@
 - Trust level: S0 (`policy-v7-owner-instruction`; policy-v7 exception)
 - Signature / identity reference: none (S0 local record; GitHub `@ralf003`)
 - Signer / role: Owner (`@ralf003`), repository maintainer
+- Independence: agent-authored; owner instruction; not a per-PR human approval.
+- Deviation: 7-day comment period waived by owner request.
 - Decision: approve
 - Scope: §2 type list and its consistency test; no code behavior change.
 - Evidence: #125 merged as `b804dc9`; test extracts the §2 list and compares it
