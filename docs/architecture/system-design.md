@@ -116,7 +116,7 @@ Primary use cases:
 | `.docx` | yes | yes; `fix` writes a Track Changes copy; `fix --in-place` is refused with `E_DOCX_IN_PLACE` (v0.2) | Writable |
 | `.md` / `.markdown` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
 | `.txt` / `.text` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
-| `.html` / `.htm` | yes | yes; `fix` can produce a candidate copy, but apply is fail-closed with `E_HTML_APPLY_PENDING` | Writable |
+| `.html` / `.htm` | yes | yes; `fix` can produce a candidate copy, but apply is fail-closed with `E_HTML_APPLY_PENDING` | Not writable (apply fail-closed) |
 | `.pdf` | read-only audit/ingest only | **no** | **Not implemented**; read-only adapter planned v0.2 |
 | `.pptx`, `.xlsx`, other | no | no | Unsupported; `E_UNSUPPORTED_FORMAT`, exit 2 |
 
