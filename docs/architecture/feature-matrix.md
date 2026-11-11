@@ -14,7 +14,7 @@ and scheduled; "later" means not committed.
 | AI-era writing | word/syntax/structure/cognitive signals, context suppression, co-occurrence | dosage + genre baseline + author baseline | discourse-level diagnosis, voice preservation |
 | Readability & IA | sentence/paragraph rhythm, scanability heuristics (scores only; no issues) | section function, heading paths, decision path | cognitive load, layout-aware |
 | Report contract | typed report, L3, needs_human, limitations | schema v2 (engine v0.2): coverage/policy/run, span block IDs, issue lifecycle, change log, CI baseline, SARIF | multi-tenant audit trail, enterprise retention |
-| Rewrite & apply | no automatic rewrite; source unchanged | `review`/`check` audit only; `rewrite` proposal/redline; `fix` complete revised copy + diff + change summary + fact-drift, original unchanged; `diff` read-only; only explicit `fix --in-place` writes after confirmation + backup, with L2/L3 signed apply; DOCX copy with Track Changes | Word/Feishu/editor apply |
+| Rewrite & apply | no automatic rewrite; source unchanged | `review`/`check` audit only; `rewrite` proposal/redline; `fix` complete revised copy + diff + change summary + fact-drift, original unchanged; `diff` read-only; only explicit `fix --in-place` writes for Markdown/TXT/HTML after confirmation + backup, with L2/L3 signed apply; DOCX copy-only with Track Changes (`--in-place` refused with `E_DOCX_IN_PLACE`) | Word/Feishu/editor apply |
 
 ## Severity rules
 
@@ -47,8 +47,10 @@ parser or dependency is in the core. Rewrite behavior is defined per command
 (D12): `review`/`check` audit only; `rewrite` returns a proposal/redline; `fix`
 returns a complete revised copy plus diff, change summary, and fact-drift report
 while leaving the original unchanged; `diff` is read-only; only explicit
-`fix --in-place` writes, after confirmation + backup and with L2/L3 sign-off.
-`rewrite` and `fix` are separate commands, not competing defaults.
+`fix --in-place` writes for Markdown/TXT/HTML, after confirmation + backup and
+with L2/L3 sign-off. DOCX is copy-only with Track Changes and refuses
+`--in-place` with `E_DOCX_IN_PLACE`. `rewrite` and `fix` are separate commands,
+not competing defaults.
 
 ## Rewrite command defaults (D12)
 
@@ -57,6 +59,6 @@ while leaving the original unchanged; `diff` is read-only; only explicit
 | `review`, CI `check` | audit findings | never | none |
 | `rewrite` | proposal/redline | never | none |
 | `fix` | complete revised copy + diff + change summary + fact-drift | never | L3 marked; publish blocked until sign-off |
-| `fix --in-place` | explicit apply | yes, after confirmation + backup | L2/L3 signed apply; DOCX Track Changes |
+| `fix --in-place` | explicit apply (Markdown/TXT/HTML) | yes, after confirmation + backup; DOCX refuses with `E_DOCX_IN_PLACE` | L2/L3 signed apply; DOCX copy with Track Changes |
 | `diff` | fact-drift report | never | none |
 | MCP `rewrite_document` | complete revised content + diff | only `allow_write=true` | L2/L3 signed apply |

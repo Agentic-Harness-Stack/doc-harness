@@ -153,34 +153,264 @@ def _check_signoff(signoff: SignoffRecord, result: RewriteResult) -> None:
         )
 
 
-def _run_fingerprint(run) -> tuple[object, ...]:
-    font = run.font
-    color = font.color.rgb if font.color is not None else None
-    size = font.size.pt if font.size is not None else None
+_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+_COMPLEX_MARKUP_XPATH = (
+    ".//w:hyperlink | .//w:fldSimple | .//w:fldChar | .//w:instrText | .//w:sdt | "
+    ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
+    ".//w:commentReference | .//w:footnoteReference | .//w:endnoteReference | .//w:drawing | "
+    ".//w:pict | .//w:smartTag | .//w:customXml | .//w:r/w:tab | .//w:br | .//w:cr | "
+    ".//w:sym | .//w:noBreakHyphen | .//w:object | .//w:txbxContent | "
+    ".//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
+)
+
+_SIMPLE_RUN_CHILDREN = {"rPr", "t"}
+
+_NONVISUAL_RPR_CHILDREN = {"lang", "noProof", "rPrChange"}
+
+_RESOLVED_RPR_CHILDREN = {
+    "rStyle",
+    "b",
+    "bCs",
+    "i",
+    "iCs",
+    "caps",
+    "smallCaps",
+    "strike",
+    "dstrike",
+    "outline",
+    "shadow",
+    "emboss",
+    "imprint",
+    "vanish",
+    "webHidden",
+    "rtl",
+    "cs",
+    "color",
+    "sz",
+    "highlight",
+    "u",
+    "vertAlign",
+    "snapToGrid",
+    "specVanish",
+    "math",
+}
+
+
+def _style_chain(style):
+    seen: set[int] = set()
+    while style is not None and id(style) not in seen:
+        seen.add(id(style))
+        yield style
+        style = style.base_style
+
+
+def _font_value(run, name: str):
+    value = getattr(run.font, name, None)
+    if value is not None:
+        return value
+    for style in _style_chain(run.style):
+        try:
+            value = getattr(style.font, name, None)
+        except (AttributeError, ValueError):
+            value = None
+        if value is not None:
+            return value
+    return None
+
+
+def _color_value(run) -> tuple[str | None, str | None, str | None]:
+    def signature(font):
+        color = font.color
+        return (
+            str(color.type) if color.type is not None else None,
+            str(color.rgb) if color.rgb is not None else None,
+            str(color.theme_color) if color.theme_color is not None else None,
+        )
+
+    value = signature(run.font)
+    if any(value):
+        return value
+    for style in _style_chain(run.style):
+        value = signature(style.font)
+        if any(value):
+            return value
+    return (None, None, None)
+
+
+def _residual_rpr(run) -> bytes:
+    from lxml import etree
+
+    rpr = run._r.rPr
+    if rpr is None:
+        return b""
+    clone = copy.deepcopy(rpr)
+    for child in list(clone):
+        local = etree.QName(child).localname
+        if local in _NONVISUAL_RPR_CHILDREN or local in _RESOLVED_RPR_CHILDREN:
+            clone.remove(child)
+    for key in list(clone.attrib):
+        if etree.QName(key).localname.startswith("rsid"):
+            del clone.attrib[key]
+    if len(clone) == 0 and not clone.attrib:
+        return b""
+    return etree.tostring(clone, method="c14n", exclusive=True)
+
+
+def _run_format(run) -> tuple[object, ...]:
+    size = _font_value(run, "size")
+    highlight = _font_value(run, "highlight_color")
     return (
-        run.style.name if run.style else "",
-        font.bold,
-        font.italic,
-        font.underline,
-        font.name,
-        size,
-        str(color) if color else None,
+        run.style.name if run.style is not None else "",
+        _font_value(run, "bold"),
+        _font_value(run, "italic"),
+        _font_value(run, "underline"),
+        _font_value(run, "strike"),
+        _font_value(run, "double_strike"),
+        _font_value(run, "small_caps"),
+        _font_value(run, "all_caps"),
+        _font_value(run, "superscript"),
+        _font_value(run, "subscript"),
+        _font_value(run, "hidden"),
+        _font_value(run, "rtl"),
+        _font_value(run, "complex_script"),
+        _font_value(run, "cs_bold"),
+        _font_value(run, "cs_italic"),
+        _font_value(run, "outline"),
+        _font_value(run, "shadow"),
+        _font_value(run, "emboss"),
+        _font_value(run, "imprint"),
+        _font_value(run, "snap_to_grid"),
+        _font_value(run, "spec_vanish"),
+        _font_value(run, "web_hidden"),
+        _font_value(run, "math"),
+        _color_value(run),
+        str(highlight) if highlight is not None else None,
+        _font_value(run, "name"),
+        size.pt if size is not None else None,
+        _residual_rpr(run),
     )
 
 
-def _has_aux_content(document) -> bool:
-    for section in document.sections:
-        for part in (
-            section.header,
-            section.footer,
-            section.first_page_header,
-            section.first_page_footer,
-            section.even_page_header,
-            section.even_page_footer,
-        ):
-            if part.tables or any(paragraph.text.strip() for paragraph in part.paragraphs):
-                return True
-    return any("footnotes" in str(part.partname) for part in document.part.package.parts)
+def _paragraph_properties(paragraph) -> bytes:
+    from lxml import etree
+
+    ppr = paragraph._p.pPr
+    if ppr is None:
+        return b""
+    clone = copy.deepcopy(ppr)
+    for element in clone.iter():
+        for key in list(element.attrib):
+            if etree.QName(key).localname.startswith("rsid"):
+                del element.attrib[key]
+    return etree.tostring(clone, method="c14n", exclusive=True)
+
+
+def _markup_signature(paragraph) -> tuple[bytes, ...]:
+    from lxml import etree
+
+    return tuple(
+        etree.tostring(element, method="c14n", exclusive=True) for element in paragraph._p.xpath(_COMPLEX_MARKUP_XPATH)
+    )
+
+
+def _character_formats(paragraph) -> tuple[object, ...]:
+    formats: list[object] = []
+    for run in paragraph.runs:
+        formats.extend([_run_format(run)] * len(run.text))
+    return tuple(formats)
+
+
+def _paragraph_signature(paragraph) -> tuple[object, ...]:
+    return (
+        _paragraph_properties(paragraph),
+        _character_formats(paragraph),
+        _markup_signature(paragraph),
+    )
+
+
+def _assert_simple_runs(paragraph) -> None:
+    from lxml import etree
+
+    for run in paragraph.runs:
+        for child in run._r:
+            local = etree.QName(child).localname
+            if local not in _SIMPLE_RUN_CHILDREN:
+                raise ApplyError("E_DOCX_STRUCTURE", f"run contains unsupported {local} content")
+
+
+def _has_direct_formatting(run) -> bool:
+    from lxml import etree
+
+    rpr = run._r.rPr
+    if rpr is None:
+        return False
+    return any(etree.QName(child).localname not in _NONVISUAL_RPR_CHILDREN for child in rpr)
+
+
+def _resolved_aux_part(proxy):
+    while proxy is not None:
+        if not proxy.is_linked_to_previous:
+            return proxy._definition
+        proxy = proxy._prior_headerfooter
+    return None
+
+
+def _part_signature(part) -> bytes:
+    from lxml import etree
+
+    return etree.tostring(part.element, method="c14n", exclusive=True)
+
+
+def _note_signatures(document) -> list[tuple[str, tuple[bytes, ...]]]:
+    from lxml import etree
+
+    entries: list[tuple[str, tuple[bytes, ...]]] = []
+    for part in document.part.package.parts:
+        name = str(part.partname).rsplit("/", 1)[-1]
+        if name not in {"footnotes.xml", "endnotes.xml"}:
+            continue
+        element_name = "footnote" if name == "footnotes.xml" else "endnote"
+        try:
+            root = etree.fromstring(part.blob)
+        except (etree.XMLSyntaxError, ValueError):
+            entries.append((name, (part.blob,)))
+            continue
+        notes = []
+        for note in root.findall(f"{{{_W_NS}}}{element_name}"):
+            note_type = note.get(f"{{{_W_NS}}}type")
+            if note_type in {"separator", "continuationSeparator", "continuationNotice"}:
+                continue
+            notes.append(etree.tostring(note, method="c14n", exclusive=True))
+        if notes:
+            entries.append((name, tuple(notes)))
+    return entries
+
+
+def _aux_signature(document) -> tuple[object, ...]:
+    roles = (
+        ("header", lambda section: section.header),
+        ("footer", lambda section: section.footer),
+        ("first_page_header", lambda section: section.first_page_header),
+        ("first_page_footer", lambda section: section.first_page_footer),
+        ("even_page_header", lambda section: section.even_page_header),
+        ("even_page_footer", lambda section: section.even_page_footer),
+    )
+    entries: list[object] = []
+    for index, section in enumerate(document.sections):
+        for role, getter in roles:
+            part = _resolved_aux_part(getter(section))
+            entries.append((index, role, _part_signature(part) if part is not None else None))
+    entries.extend(_note_signatures(document))
+    return tuple(entries)
+
+
+def _assert_aux_unchanged(source_document, candidate_document) -> None:
+    if _aux_signature(source_document) != _aux_signature(candidate_document):
+        raise ApplyError(
+            "E_DOCX_AUX_UNSUPPORTED",
+            "headers, footers, footnotes, or endnotes changed; Track Changes would drop them",
+        )
 
 
 def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha: str) -> None:
@@ -195,28 +425,51 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
     candidate_doc = Document(BytesIO(candidate))
     if candidate_doc.tables:
         raise ApplyError("E_DOCX_TABLE_UNSUPPORTED", "DOCX tables are not supported by the Track Changes adapter")
-    if _has_aux_content(source_doc.document) or _has_aux_content(candidate_doc):
-        raise ApplyError("E_DOCX_STRUCTURE", "headers, footers, or footnotes are not supported")
-    source_texts = [paragraph.text for paragraph in source_doc.paragraphs]
-    candidate_texts = [paragraph.text for paragraph in candidate_doc.paragraphs]
+    _assert_aux_unchanged(source_doc.document, candidate_doc)
+    source_paragraphs = source_doc.paragraphs
+    candidate_paragraphs = candidate_doc.paragraphs
+    source_texts = [paragraph.text for paragraph in source_paragraphs]
+    candidate_texts = [paragraph.text for paragraph in candidate_paragraphs]
     if len(source_texts) != len(candidate_texts):
         raise ApplyError("E_DOCX_STRUCTURE", "paragraph structure changed; Track Changes would be ambiguous")
+    expected_formats: dict[int, tuple[object, ...]] = {}
     for index, (before, after) in enumerate(zip(source_texts, candidate_texts, strict=True)):
+        source_paragraph = source_paragraphs[index]
+        candidate_paragraph = candidate_paragraphs[index]
         if before == after:
+            if _paragraph_signature(source_paragraph) != _paragraph_signature(candidate_paragraph):
+                raise ApplyError(
+                    "E_DOCX_FORMATTING",
+                    "candidate changes paragraph or run formatting without changing text",
+                )
             continue
-        source_paragraph = source_doc.paragraphs[index]
-        if source_paragraph._p.xpath(
-            ".//w:hyperlink | .//w:fldSimple | .//w:fldChar | .//w:instrText | .//w:sdt | "
-            ".//w:bookmarkStart | .//w:bookmarkEnd | .//w:commentRangeStart | .//w:commentRangeEnd | "
-            ".//w:commentReference | .//w:footnoteReference | .//w:endnoteReference | .//w:drawing | "
-            ".//w:pict | .//w:smartTag | .//w:customXml | .//w:r/w:tab | .//w:br | .//w:cr | "
-            ".//w:sym | .//w:noBreakHyphen | .//w:object | .//w:txbxContent | "
-            ".//w:ins | .//w:del | .//w:moveFrom | .//w:moveTo"
-        ):
+        _assert_simple_runs(source_paragraph)
+        _assert_simple_runs(candidate_paragraph)
+        if _markup_signature(source_paragraph) or _markup_signature(candidate_paragraph):
             raise ApplyError("E_DOCX_STRUCTURE", "paragraph contains complex fields, bookmarks, or revisions")
-        if len({_run_fingerprint(run) for run in source_paragraph.runs}) > 1:
-            raise ApplyError("E_DOCX_STRUCTURE", "paragraph runs have mixed formatting")
-        source_run = source_paragraph.runs[0] if source_paragraph.runs else None
+        if _paragraph_properties(source_paragraph) != _paragraph_properties(candidate_paragraph):
+            raise ApplyError("E_DOCX_FORMATTING", "candidate changes paragraph formatting")
+        source_runs = source_paragraph.runs
+        source_formats = {_run_format(run) for run in source_runs}
+        if len(source_formats) > 1:
+            raise ApplyError("E_DOCX_FORMATTING", "paragraph runs have mixed formatting")
+        source_format = next(iter(source_formats)) if source_formats else None
+        candidate_formats = {_run_format(run) for run in candidate_paragraph.runs}
+        if len(candidate_formats) > 1:
+            raise ApplyError("E_DOCX_FORMATTING", "candidate paragraph runs have mixed formatting")
+        if candidate_formats:
+            candidate_format = next(iter(candidate_formats))
+            if source_format is None:
+                if any(_has_direct_formatting(run) for run in candidate_paragraph.runs):
+                    raise ApplyError(
+                        "E_DOCX_FORMATTING",
+                        "candidate formatting cannot be applied to an empty source paragraph",
+                    )
+            elif candidate_format != source_format:
+                raise ApplyError("E_DOCX_FORMATTING", "candidate changes run formatting")
+        if source_format is not None:
+            expected_formats[index] = source_format
+        source_run = source_runs[0] if source_runs else None
         style = source_run.style if source_run else None
         paragraph = RevisionParagraph.from_paragraph(source_paragraph)
         if before:
@@ -241,6 +494,12 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
         accepted = "\n".join(paragraph.text for paragraph in check.paragraphs)
         if accepted != "\n".join(candidate_texts):
             raise ApplyError("E_WRITE_FAILED", "accepted DOCX text does not match the candidate")
+        for index, expected in expected_formats.items():
+            accepted_formats = {_run_format(run) for run in check.paragraphs[index].runs}
+            if not accepted_formats and not candidate_texts[index]:
+                continue
+            if accepted_formats != {expected}:
+                raise ApplyError("E_WRITE_FAILED", "accepted DOCX formatting does not match the source")
         os.replace(temporary, target)
     except BaseException:
         with contextlib.suppress(OSError):

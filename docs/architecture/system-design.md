@@ -84,7 +84,7 @@ sign-off where required.
 | User | Job | Input | Output |
 |---|---|---|---|
 | Technical writer | Improve a draft before review | `.docx` / `.md` | report + proposed fixes |
-| Author / proposal owner | Rewrite with facts locked | DOCX / Markdown | `fix` revised copy + diff; original unchanged; `fix --in-place` explicit |
+| Author / proposal owner | Rewrite with facts locked | DOCX / Markdown | `fix` revised copy + diff; original unchanged; DOCX copy-only (Track Changes, `--in-place` refused); Markdown `fix --in-place` explicit |
 | Architect / tech lead | Check a proposal is executable | proposal / architecture doc | P0/P1 findings, decision gaps |
 | Documentation team | Audit AI-generated drafts | draft | fact, genre, AI-tell findings |
 | Standards / compliance | Check mandatory sections and risks | standard / PRD | genre-contract findings |
@@ -113,7 +113,7 @@ Primary use cases:
 
 | Format | Read / audit | Write / apply | v0.1 status |
 |---|---|---|---|
-| `.docx` | yes | yes; explicit `fix --in-place` writes a Track Changes copy (v0.2) | Writable |
+| `.docx` | yes | yes; `fix` writes a Track Changes copy; `fix --in-place` is refused with `E_DOCX_IN_PLACE` (v0.2) | Writable |
 | `.md` / `.markdown` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
 | `.txt` / `.text` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
 | `.html` / `.htm` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit | Writable |
@@ -136,9 +136,10 @@ vendored extractor. No silent skip and no PPTX/XLSX parser in the core.
 - v0.2.0: command-level rewrite defaults (D12): `review`/`check` audit only;
   `rewrite` returns a proposal/redline; `fix` returns a complete revised copy plus
   diff, change summary, and fact-drift report while leaving the original
-  byte-identical; `diff` is read-only; only explicit `fix --in-place` writes, and
-  L2/L3 require a signed apply. DOCX uses Track Changes and leaves the original
-  unchanged.
+  byte-identical; `diff` is read-only; only explicit `fix --in-place` writes
+  (Markdown/TXT/HTML), and L2/L3 require a signed apply. DOCX is copy-only with
+  Track Changes: `--in-place` is refused with `E_DOCX_IN_PLACE`, and the original
+  is unchanged.
 - v0.2.0: GitHub Action / SARIF for CI.
 - v0.3: Word/Feishu/editor integrations (VS Code, Word, Feishu) and domain packs;
   DOCX Track Changes copy is already part of the v0.2.0 rewrite path.
@@ -396,10 +397,10 @@ MCP rewrite_document complete revised content + diff; write only with allow_writ
 - `fix` (author-facing) returns a complete revised copy, unified diff, change
   summary, and fact-drift report. The original file is byte-identical. L3 changes
   are included but marked and block publish until human sign-off.
-- `fix --in-place` is the only source-writing path. It requires confirmation and a
-  backup; L2/L3 require a signed apply. DOCX writes a copy with Track Changes and
-  the original hash is unchanged. Markdown/TXT/HTML may be written in place after
-  the backup. `--output` always writes a new file. Never a silent overwrite.
+- `fix --in-place` is the only source-writing path (Markdown/TXT/HTML). It requires
+  confirmation and a backup; L2/L3 require a signed apply. DOCX is copy-only with
+  Track Changes: `--in-place` is refused with `E_DOCX_IN_PLACE` and the original
+  hash is unchanged. `--output` always writes a new file. Never a silent overwrite.
 - `diff` is read-only; it never mutates either file.
 - `rewrite` and `fix` are separate commands for separate intents; neither is the
   other's fallback.
@@ -734,9 +735,9 @@ are D1–D6 in the decision log.
 - **Rewrite assist**: command-level defaults in D12: `review`/`check` audit only;
   `rewrite` proposal/redline; `fix` complete revised copy + diff; only explicit
   `fix --in-place` writes.
-- **Apply**: a separate, explicitly authorized action. Only `fix --in-place` (or
-  an authorized MCP write) writes; L2/L3 require sign-off; DOCX uses Track
-  Changes.
+- **Apply**: a separate, explicitly authorized action. Only `fix --in-place` for
+  Markdown/TXT/HTML (or an authorized MCP write) writes; L2/L3 require sign-off.
+  DOCX is copy-only with Track Changes and refuses `--in-place`.
 - **Document-only scope**: DOCX/MD/TXT/HTML writable; PDF read-only; no PPTX/XLSX (D13).
 - **Genre contract**: required elements and structure freedom for a document type.
 - **Effective hit**: a finding counted after context suppression.
