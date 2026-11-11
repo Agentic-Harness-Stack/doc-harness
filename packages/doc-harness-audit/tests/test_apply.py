@@ -356,6 +356,29 @@ def test_docx_identical_aux_is_preserved_without_materializing_parts(tmp_path: P
     assert not [name for name in names if "/footer" in name]
 
 
+def test_docx_section_layout_change_fails_closed(tmp_path: Path) -> None:
+    from docx.enum.section import WD_ORIENT
+
+    def source(document) -> None:
+        document.add_paragraph("QPS 为 1000。")
+
+    def candidate(document) -> None:
+        section = document.sections[0]
+        section.orientation = WD_ORIENT.LANDSCAPE
+        section.page_width, section.page_height = section.page_height, section.page_width
+        document.add_paragraph("系统 QPS 为 1000。")
+
+    source_path, candidate_path = _docx_case(tmp_path, source, candidate)
+    original = source_path.read_bytes()
+    result = rewrite_document(source_path, candidate_path)
+    output = tmp_path / "out.docx"
+    with pytest.raises(ApplyError) as error:
+        apply_rewrite(source_path, result, _signoff(result), output=output)
+    assert error.value.code == "E_DOCX_FORMATTING"
+    assert not output.exists()
+    assert source_path.read_bytes() == original
+
+
 def test_docx_formatting_only_candidate_fails_closed(tmp_path: Path) -> None:
     def source(document) -> None:
         paragraph = document.add_paragraph()

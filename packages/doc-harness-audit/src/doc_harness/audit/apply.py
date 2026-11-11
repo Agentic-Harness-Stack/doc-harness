@@ -441,6 +441,12 @@ def _aux_signature(document) -> tuple[object, ...]:
     return tuple(entries)
 
 
+def _section_signature(document) -> tuple[bytes, ...]:
+    from lxml import etree
+
+    return tuple(etree.tostring(section._sectPr, method="c14n") for section in document.sections)
+
+
 def _format_part_signature(document) -> tuple[tuple[str, bytes], ...]:
     from lxml import etree
 
@@ -482,6 +488,8 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
     _assert_aux_unchanged(source_doc.document, candidate_doc)
     source_paragraphs = source_doc.paragraphs
     candidate_paragraphs = candidate_doc.paragraphs
+    if _section_signature(source_doc.document) != _section_signature(candidate_doc):
+        raise ApplyError("E_DOCX_FORMATTING", "candidate changes section layout")
     if _format_part_signature(source_doc.document) != _format_part_signature(candidate_doc):
         raise ApplyError("E_DOCX_FORMATTING", "candidate changes styles, theme, or numbering")
     source_texts = [paragraph.text for paragraph in source_paragraphs]
