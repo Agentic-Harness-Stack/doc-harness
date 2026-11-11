@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -62,6 +63,15 @@ def test_commit_message_validation():
     assert not mod.validate_subject("random message")
     assert not mod.validate_subject("docs: " + "x" * 80)
     assert not mod.validate_subject("Merge abc123 into def456")
+
+
+def test_working_agreements_type_list_matches_commit_types():
+    from commit_types import COMMIT_TYPES
+
+    text = (ROOT / "docs/process/WORKING-AGREEMENTS.md").read_text(encoding="utf-8")
+    match = re.search(r"\^\((feat\|[^)]+)\)", text)
+    assert match, "WORKING-AGREEMENTS.md is missing the conventional type regex"
+    assert set(match.group(1).split("|")) == set(COMMIT_TYPES)
 
 
 def test_both_linters_share_one_type_list():
