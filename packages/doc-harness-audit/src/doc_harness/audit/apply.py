@@ -441,55 +441,22 @@ def _aux_signature(document) -> tuple[object, ...]:
     return tuple(entries)
 
 
-def _used_style_signature(document, paragraphs) -> tuple[bytes, ...]:
-    from docx.enum.style import WD_STYLE_TYPE
-    from docx.oxml.ns import qn
+def _format_part_signature(document) -> tuple[tuple[str, bytes], ...]:
+    from lxml import etree
 
-    root = document.styles.element
-    style_map = {
-        element.get(qn("w:styleId")): element
-        for element in root.findall(qn("w:style"))
-        if element.get(qn("w:styleId")) is not None
-    }
-    used: set[str] = set()
-    try:
-        for style_type in (WD_STYLE_TYPE.PARAGRAPH, WD_STYLE_TYPE.CHARACTER):
-            default = document.styles.default(style_type)
-            if default is not None and default.style_id:
-                used.add(default.style_id)
-    except (AttributeError, KeyError, ValueError, TypeError) as exc:
-        raise ApplyError("E_DOCX_FORMATTING", "cannot read default styles") from exc
-    for paragraph in paragraphs:
+    entries: list[tuple[str, bytes]] = []
+    for part in document.part.package.parts:
+        name = str(part.partname)
+        local = name.rsplit("/", 1)[-1]
+        if local not in {"styles.xml", "theme1.xml", "numbering.xml"}:
+            continue
         try:
-            if paragraph.style.style_id:
-                used.add(paragraph.style.style_id)
-            run_styles = [run.style.style_id for run in paragraph.runs]
-        except (AttributeError, KeyError, ValueError, TypeError) as exc:
-            raise ApplyError("E_DOCX_FORMATTING", "cannot read paragraph or run style") from exc
-        used.update(style_id for style_id in run_styles if style_id)
-    queue = list(used)
-    seen: set[str] = set()
-    while queue:
-        style_id = queue.pop()
-        if style_id in seen:
-            continue
-        seen.add(style_id)
-        element = style_map.get(style_id)
-        if element is None:
-            continue
-        based_on = element.find(qn("w:basedOn"))
-        if based_on is not None:
-            parent = based_on.get(qn("w:val"))
-            if parent:
-                queue.append(parent)
-    entries = []
-    for style_id in sorted(seen):
-        element = style_map.get(style_id)
-        entries.append(_canonical_xml(element) if element is not None else style_id.encode("utf-8"))
-    defaults = root.find(qn("w:docDefaults"))
-    if defaults is not None:
-        entries.append(_canonical_xml(defaults))
-    return tuple(entries)
+            element = etree.fromstring(part.blob)
+        except (etree.XMLSyntaxError, ValueError):
+            entries.append((local, part.blob))
+        else:
+            entries.append((local, _canonical_xml(element)))
+    return tuple(sorted(entries))
 
 
 def _assert_aux_unchanged(source_document, candidate_document) -> None:
@@ -515,10 +482,8 @@ def _apply_docx_tracked(source: Path, candidate: bytes, target: Path, source_sha
     _assert_aux_unchanged(source_doc.document, candidate_doc)
     source_paragraphs = source_doc.paragraphs
     candidate_paragraphs = candidate_doc.paragraphs
-    if _used_style_signature(source_doc.document, source_paragraphs) != _used_style_signature(
-        candidate_doc, candidate_paragraphs
-    ):
-        raise ApplyError("E_DOCX_FORMATTING", "candidate changes used style definitions")
+    if _format_part_signature(source_doc.document) != _format_part_signature(candidate_doc):
+        raise ApplyError("E_DOCX_FORMATTING", "candidate changes styles, theme, or numbering")
     source_texts = [paragraph.text for paragraph in source_paragraphs]
     candidate_texts = [paragraph.text for paragraph in candidate_paragraphs]
     if len(source_texts) != len(candidate_texts):

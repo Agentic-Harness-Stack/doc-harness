@@ -12,7 +12,7 @@ extraction or audit.
 | Word document | `.docx` | yes | yes; `fix` writes a Track Changes copy; `fix --in-place` is refused with `E_DOCX_IN_PLACE` (v0.2) | **Writable** |
 | Markdown | `.md`, `.markdown` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit (v0.2) | **Writable** |
 | Plain text | `.txt`, `.text` | yes | yes; `fix` writes a revised copy by default, `fix --in-place` is explicit (v0.2) | **Writable** |
-| HTML | `.html`, `.htm` | yes | yes; `fix` can produce a candidate copy, but apply is fail-closed with `E_HTML_APPLY_PENDING` (v0.2) | **Writable** |
+| HTML | `.html`, `.htm` | yes | yes; `fix` can produce a candidate copy, but apply is fail-closed with `E_HTML_APPLY_PENDING` (v0.2) | **Not writable** (apply fail-closed) |
 | PDF | `.pdf` | read-only audit/ingest only | **no** | **Not implemented**; read-only adapter planned for v0.2 |
 | PowerPoint | `.pptx` | no | no | **Unsupported**; not planned for v0.2/v0.3 |
 | Excel | `.xlsx` | no | no | **Unsupported**; not planned for v0.2/v0.3 |
