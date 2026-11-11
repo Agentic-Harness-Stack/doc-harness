@@ -211,3 +211,17 @@ def test_review_record_parser_is_block_scoped():
         assert "exactly one" in str(exc)
     else:
         raise AssertionError("multiple accepted")
+
+
+def test_review_gate_dependency_bot_exemption():
+    mod = load("review_gate")
+    assert mod.dependency_bot("dependabot[bot]")
+    assert not mod.dependency_bot("ralf003")
+    assert mod.latest_record(
+        [{"user": {"login": "ralf003"}, "body": "review-record: v1\nverdict: APPROVE"}],
+        "ralf003",
+    )
+    assert not mod.latest_record(
+        [{"user": {"login": "someone"}, "body": "review-record: v1\nverdict: APPROVE"}],
+        "ralf003",
+    )
