@@ -10,8 +10,9 @@ documents; they remove ambiguity in how this loop applies them.
 
 **Precedence.** Precedence is
 [GOVERNANCE.md](../../GOVERNANCE.md) > [WORKING-AGREEMENTS.md](WORKING-AGREEMENTS.md)
-> the process gate documents ([REVIEW.md](REVIEW.md), [CI.md](CI.md),
-[PR-ISSUE-SOP.md](PR-ISSUE-SOP.md)) > this document. `PR-ISSUE-SOP.md` is
+> [MERGE-GUARDIAN.md](MERGE-GUARDIAN.md) > the process gate documents
+([REVIEW.md](REVIEW.md), [CI.md](CI.md), [PR-ISSUE-SOP.md](PR-ISSUE-SOP.md)) >
+this document. `PR-ISSUE-SOP.md` is
 authoritative for how the automated PR/issue gate applies the gate documents. If
 this document conflicts with a higher document, the higher document wins and
 this document is the bug.
@@ -100,9 +101,9 @@ boundary, read the relevant ADR first and add/update one.
 - Check size with `scripts/check_pr_size.py`; use `size:justified` or
   `size:bootstrap` only with a rationale.
 - Commit with DCO sign-off; use a conventional title and a linked issue.
-- Request an independent review; never self-approve. Use `qa-verifier` for
-  code/contract/security changes and a different session/identity for docs. This
-  is an agent review, not the human high-risk sign-off in section 8.
+- Request an independent review; never self-approve. A6 + A7 evidence is required;
+  use a different session/identity. R2 changes also need the owner policy sign-off;
+  there is no per-PR human approval.
 - One PR, one concern. A PR over 400 changed lines is split or carries
   `size:justified` with a rationale; the hard gate is 800.
 - Each agent gets at most two review rounds on a PR; after the second unresolved
@@ -112,7 +113,7 @@ boundary, read the relevant ADR first and add/update one.
 ## 5. Merge and after
 
 - Merge only when the SOP says `status:ready-to-merge`.
-- Squash merge; include the review evidence and `Signed-off-by`.
+- Use the configured merge method (currently rebase); include review evidence and `Signed-off-by`.
 - Verify the main CI on the merge SHA.
 - Close the issue only with `acceptance-evidence` (command/check + result), or a
   concrete duplicate/superseded reference.
@@ -156,14 +157,14 @@ Report:
   units, negations, commitments, or risks.
 - Claim SOTA, "industry first", or a benchmark result not measured on this head.
 - Add unlicensed vendored code, secrets, private paths, or private documents.
-- Let an agent review stand in for a human high-risk sign-off.
+- Let an agent review stand in for the owner policy sign-off where policy requires it.
 - Close an issue because a PR merged; close it because acceptance is evidenced.
 
 ## 9. Copy-paste task checklist
 
 ```text
 [ ] issue + acceptance + owner + sprint
-[ ] risk classified (low / high)
+[ ] risk classified (R0 / R1 / R2)
 [ ] branch from latest origin/main
 [ ] read governing docs + changed files
 [ ] small diff; contracts first
@@ -172,7 +173,7 @@ Report:
 [ ] docs/decision log updated
 [ ] exact-head CI green
 [ ] independent review record (APPROVE, blocking 0)
-[ ] squash merge + DCO
+[ ] configured merge + DCO
 [ ] main CI green
 [ ] issue acceptance evidence
 [ ] durable asset deposited (fixture/decision/test/runbook)

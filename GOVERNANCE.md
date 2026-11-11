@@ -3,11 +3,16 @@
 ## Maintainers
 
 - @ralf003 (lead maintainer)
+- @jokemanfire (maintainer)
 
-Maintainers review PRs, cut releases, and own the security process.
+Maintainers own release, security, and policy decisions. Routine PRs are reviewed
+by independent agents under the agent review gate; maintainers do not approve each
+PR. The `maintainers` team also contains both accounts; `writers` contains
+@zyw02.
 
 ## Process
 
+- [Operating model / merge policy v7](docs/process/MERGE-GUARDIAN.md)
 - [Working agreements](docs/process/WORKING-AGREEMENTS.md)
 - [Review checklist](docs/process/REVIEW.md)
 - [Agent team](docs/process/AGENT-TEAM.md)
@@ -20,25 +25,25 @@ Maintainers review PRs, cut releases, and own the security process.
 - Rule changes require: fixture, regression test, false-positive note, and
   benchmark delta when applicable.
 - Schema-breaking changes require an RFC in `docs/rfcs/`.
-- L3 behavior changes require two human approvals outside the author, including at least one maintainer and at least one external expert; the sign-off must be **S1 or stronger** (signed commit/OIDC/enterprise trail). S0 local records are intent only.
-- Public release and license changes require company/legal approval.
-- Governance changes while the project has one maintainer use the bootstrap in
-  `WORKING-AGREEMENTS.md` §4.1: one maintainer + independent review record + 7-day
-  comment period, recorded in `docs/process/signoffs/`. This expires when a second
-  human maintainer is added.
+- Routine PRs require an independent agent review record and CI; **no per-PR
+  human approval** is required.
+- R2 changes (contracts, schema, `.github/`, process, release/license/security,
+  L3, breaking changes) require an independent review with A6/A7 evidence and an owner policy
+  sign-off in `docs/process/signoffs/`. L3 execution requires the owner-approved
+  policy sign-off and the external evidence recorded in the L3 plan; there is no
+  per-PR human approval.
+- Public release and license changes require the policy sign-off and legal/
+  company approval recorded in the release checklist.
+- Policy changes are R2: owner instruction + sign-off record. A policy change
+  without a sign-off record is invalid.
 
-## Solo-maintainer bootstrap
+## Protection and autonomy
 
-GitHub does not allow self-approval. Until a second human maintainer exists, regular
-PRs use an independent reviewer agent + CI as the review record. High-risk changes
-(schema breaking, L3, security, release, license) still require two human approvers
-outside the author, including at least one external expert; the sign-off must be
-S1 or stronger. S0 local records are intent only. The reviewer agent is never a
-substitute for human sign-off.
-
-Branch protection is unavailable on the current private free-plan repository; merge
-discipline is enforced by `WORKING-AGREEMENTS.md` until Pro/public enables the
-settings in `BRANCH-PROTECTION.md`.
+`main` is protected by the active `main-protection` ruleset: PR, strict required
+checks, linear history, no force-push/deletion, no bypass. The repository uses
+**rebase merges only**; see [branch protection](docs/process/BRANCH-PROTECTION.md).
+The owner retains `hold`/veto and incident authority, but this is not a per-PR
+approval gate.
 
 ## Release
 

@@ -77,29 +77,36 @@ reviewed.
 ## 9. Verdict
 
 - [ ] No unresolved blocking comments.
-- [ ] High-risk PR: two human approvals per `WORKING-AGREEMENTS.md` §4.
-- [ ] Regular PR: one independent review record + green CI; agent review is not human sign-off.
-- [ ] Human sign-off recorded where required (`docs/process/signoffs/`).
-- [ ] Governance change: 1 maintainer + independent review + 7-day comment period + sign-off record.
+- [ ] R2 PR: independent review with A6/A7 evidence + owner policy sign-off; no per-PR human approval.
+- [ ] Regular PR: independent review record + exact-head CI; agent review is the approval gate, not a human sign-off.
+- [ ] Governance change: owner instruction + independent review + sign-off record; 7-day comment period unless explicitly waived.
 - [ ] "Not reviewed" scope: ____________________.
 - [ ] Verdict: APPROVE / REQUEST_CHANGES / COMMENT.
 
-## Review record (solo-maintainer mode)
+## Agent review record
 
-Until GitHub branch protection and a second human maintainer are available, record
-the independent review as a PR comment with:
+Post one `review-record: v1` on the exact head:
 
 ```text
 review-record: v1
-reviewer: <agent/session or human>
-author: <author>
+reviewer: <role/session>
+reviewer_login: <github login>
+reviewer_session: <session id>
+reviewer_kind: agent | human
+author: <github login>
+author_session: <session id>
 head_sha: <sha>
 verdict: APPROVE | REQUEST_CHANGES | COMMENT
+a6: PASS | FAIL
+a7: PASS | FAIL
+kilo_critical: <int>
+kilo_warning: <int>
 scope: <files reviewed>
-not_reviewed: <what was not checked>
-evidence: <commands + outputs>
+not_reviewed: <exclusions>
+evidence: <commands + outputs / report path>
 blocking: <count and links>
 ```
 
-This is a review record, not a human sign-off. The high-risk sign-off rules in
-`WORKING-AGREEMENTS.md` still apply.
+Only `APPROVE` with `blocking: 0`, A6/A7 PASS, and Kilo C/W=0 authorizes merge.
+The owner retains hold/veto and R2 policy sign-off; this record is not a human
+approval.

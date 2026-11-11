@@ -1,6 +1,6 @@
 # Sign-off records
 
-High-risk changes require a human sign-off record. Create one file per decision:
+High-risk changes require an owner policy sign-off record (S1+ unless the policy-v7 exception applies). Create one file per decision:
 
 ```text
 YYYY-MM-DD-<slug>.md
@@ -18,6 +18,11 @@ YYYY-MM-DD-<slug>.md
 High-risk L3/schema/security/release/license changes require **S1 or stronger**. S0 is a working
 record, not proof; do not describe it as human sign-off without the trust level.
 
+**Operating-model exception (policy v7):** an owner instruction that changes the
+agent review gate itself may be recorded as S0 with the explicit note
+`policy-v7-owner-instruction`. Product, release, license, and security decisions
+still require S1 or stronger.
+
 Minimum fields:
 
 - Decision / change
@@ -34,6 +39,8 @@ Minimum fields:
 - Dissent (if any)
 - Scope of sign-off
 - Expiry / follow-up (if any)
-- New commits after Head SHA invalidate the sign-off until re-signed.
+- New commits after Head SHA invalidate the sign-off until re-signed, except an
+  administrative signoff commit that only adds/updates the record; it must state
+  `signed_head_sha` and that no substantive change is present.
 
 A PR comment is an index, not a substitute for this record.

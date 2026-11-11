@@ -132,3 +132,27 @@ def test_money_magnitudes_and_range_units() -> None:
     kg, _ = _facts("重量 3-5 kg。\n")
     gram, _ = _facts("重量 3-5 g。\n")
     assert not equivalent(kg.facts[0], gram.facts[0])
+
+
+def test_wan_users_and_plain_users_are_not_equivalent() -> None:
+    wan, _ = _facts("3 万用户。\n")
+    plain, _ = _facts("3 用户。\n")
+    assert wan.facts[0].value == "30000"
+    assert plain.facts[0].value == "3"
+    assert not equivalent(wan.facts[0], plain.facts[0])
+
+
+def test_range_in_ms_preserves_unit() -> None:
+    graph, _ = _facts("范围 1000-2000 ms。\n")
+    assert any(fact.value == "1000..2000" and fact.unit == "ms" for fact in graph.facts)
+
+
+def test_block_offsets_are_block_local_for_second_sentence() -> None:
+    text = "# 标题\n\n第一句。延迟 120 ms。\n"
+    graph, _ = _facts(text)
+    fact = next(item for item in graph.facts if item.kind == "number" and item.unit == "ms")
+    block_start = text.index("第一句")
+    start = text.index("120") - block_start
+    assert block_start > 0
+    assert fact.span.block_offset_start == start
+    assert fact.span.block_offset_end == start + 3

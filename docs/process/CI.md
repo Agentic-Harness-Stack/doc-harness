@@ -13,11 +13,15 @@ wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceilin
 | `privacy` | tracked private paths, absolute local paths, secret patterns | yes |
 | `license` | vendor NOTICE, public case license/provenance, GPL/AGPL dependency markers, wheel/sdist contents | yes |
 | `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
+| `commit-lint` | Conventional Commits on every commit (rebase merge preserves them) | **live** (#116), aggregated under `CI gate` |
+| `review-gate` | exact-head `review-record: v1`, A6/A7, Kilo C/W, blocking=0 | validator merged (#117); CI wiring pending #108 |
 | `test (ubuntu 3.11/3.12/3.13; windows 3.11/3.13)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |
 | `CI gate` | stable aggregation check | yes |
 
-`CI gate` is the check name branch protection should require. Do not require every
-matrix job name directly; renaming a job would silently break protection.
+`CI gate` and `Kilo Code Review` are the current required checks in the active
+`main-protection` ruleset. `commit-lint` is live under `CI gate`; add `review-gate` when #108 wiring lands. Do
+not require every matrix job name directly; renaming a job would silently break
+protection.
 
 ## Planned jobs
 
@@ -34,11 +38,12 @@ Build, wheel smoke, benchmark, and the performance gate already run inside the
 
 ## Branch protection
 
-Current repository is private on GitHub Free: branch protection and rulesets
-return 403. Merge discipline is process-enforced (see `WORKING-AGREEMENTS.md`).
-When Pro/Team or public is available, require `CI gate`, conversation resolution,
-linear history, no force push, no deletion, and 0 approvals (solo) or 1 approval
-after a second maintainer exists.
+The active `main-protection` ruleset (id `26587270`) requires a PR, strict
+`CI gate` + `Kilo Code Review`, linear history, and blocks force-push/deletion.
+It uses **0 approvals** under the agent review gate; see `MERGE-GUARDIAN.md`.
+The repository currently allows **rebase merges only** (squash is disabled).
+`review-gate` CI wiring, conversation resolution, and a merge queue are the next hardening
+steps (#108).
 
 ## Coverage
 
@@ -76,7 +81,8 @@ checklist.
 
 ## Release (planned)
 
-- release-please with Conventional Commits and squash merges.
+- release-please with Conventional Commits and the configured merge method
+  (currently rebase).
 - Version consistency check across root, packages, `__version__`, `CITATION.cff`.
 - TestPyPI dry run -> PyPI Trusted Publishing -> sigstore -> GitHub Release.
 - Attach wheel, sdist, SBOM, SHA256SUMS, `.sigstore.json`.

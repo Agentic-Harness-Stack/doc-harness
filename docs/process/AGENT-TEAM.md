@@ -1,7 +1,7 @@
 # Agent team
 
-Doc-Harness uses a small, typed agent team. Agents do not replace human sign-off;
-they make work parallel, evidence-backed, and reviewable.
+Doc-Harness uses a small, typed agent team. Agents do not replace legally required
+human signatures; routine merge approval is agent review under policy v7.
 
 ## Roles
 
@@ -17,7 +17,9 @@ they make work parallel, evidence-backed, and reviewable.
 | Release | version, tag, release notes, rollback | skip gates; delete published tags |
 
 Author and reviewer must be different sessions/identities. No reciprocal approvals.
-An agent reviewer is advisory; it is never a human approval or sign-off.
+Under operating policy v7, independent agent review is the merge approval gate;
+the owner retains hold/veto and R2 policy sign-off. Agent review is never a
+human signature where law or a release contract requires one.
 
 ## Handoff contract
 
@@ -56,17 +58,18 @@ Rules:
 Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
 [#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12).
 
-| Issue | Primary | Agent reviewer (advisory) | Human sign-off | Notes |
-|---|---|---|---|---|
-| #4 contract v0.2 | Contracts | Reviewer | Yes: external expert for breaking schema | RFC first |
-| #5 block-aware span | Contracts | Reviewer | No | docx tables/comments/revisions |
-| #6 ledger-lite | Contracts + Rules | Reviewer | No | no LLM/network |
-| #7 ledger rules | Rules | Reviewer | No | 5 positive + 5 negative per family |
-| #8 rule registry | Rules + Contracts | Reviewer | No | stable IDs, migration map |
-| #9 CI hardening | CI | Reviewer | Maintainer approval | required checks; branch protection fallback |
-| #10 benchmark design | Architect | Reviewer (different session) | Yes: 2 humans outside author, incl. external expert | 30 cases + 6 pilots |
-| #11 public/private + license | Security | Reviewer | Yes: legal + maintainer + external expert | release blocker |
-| #12 docs | Docs | Reviewer | No | contract/ledger/rule/data policy |
+| Issue | Primary | Agent reviewer | Notes |
+|---|---|---|---|
+| #4 contract v0.2 | Contracts | Reviewer | RFC first; external evidence for breaking schema |
+| #5 block-aware span | Contracts | Reviewer | docx tables/comments/revisions |
+| #6 ledger-lite | Contracts + Rules | Reviewer | no LLM/network |
+| #7 ledger rules | Rules | Reviewer | 5 positive + 5 negative per family |
+| #8 rule registry | Rules + Contracts | Reviewer | stable IDs, migration map |
+| #9 CI hardening | CI | Reviewer | required checks; branch protection fallback |
+| #10 benchmark design | Architect | Reviewer (different session) | 30 cases + 6 pilots |
+| #11 public/private + license | Security | Reviewer | release blocker; legal handled in release checklist |
+| #12 docs | Docs | Reviewer | contract/ledger/rule/data policy |
+
 
 ## Parallel and serial work
 
@@ -75,7 +78,7 @@ writing; benchmark annotation; read-only research.
 
 **Serial:** contracts -> schema -> rules/engine -> CLI/docs; RFC -> schema ->
 migration -> release; required checks -> branch protection -> merge; L3 behavior ->
-human sign-off -> release; security review -> public release.
+owner policy sign-off -> release; security review -> public release.
 
 **Hot files:** one open PR at a time (`lock:contracts`, `lock:ci`):
 `packages/doc-harness-contracts/**`, `schema/**`, `.github/workflows/**`,
@@ -95,4 +98,4 @@ human sign-off -> release; security review -> public release.
 - Technical disagreement -> two evidence rounds -> decision memo -> ADR/RFC.
 - Security/privacy/license -> Security veto.
 - Breaking schema -> Contracts veto.
-- L3 application -> human sign-off only.
+- L3 application -> owner policy sign-off only; no per-PR human approval.
