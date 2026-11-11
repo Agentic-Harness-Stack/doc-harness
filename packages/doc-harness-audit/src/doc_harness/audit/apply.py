@@ -444,7 +444,7 @@ def _aux_signature(document) -> tuple[object, ...]:
 def _section_signature(document) -> tuple[bytes, ...]:
     from lxml import etree
 
-    return tuple(etree.tostring(section._sectPr, method="c14n") for section in document.sections)
+    return tuple(etree.tostring(section._sectPr, method="c14n", exclusive=True) for section in document.sections)
 
 
 def _format_part_signature(document) -> tuple[tuple[str, bytes], ...]:
