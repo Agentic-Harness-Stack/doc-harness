@@ -22,7 +22,7 @@
   the new head SHA and a diff hash. Substantive changes after review require a new
   review.
 - Use Conventional Commits with DCO sign-off (`git commit -s`):
-  `^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert)(\([a-z0-9-]+\))?!?: .{1,72}$`
+  `^(feat|fix|rule|contract|docs|test|ci|chore|refactor|perf|revert|build|style)(\([a-z0-9-]+\))?!?: .{1,72}$`
 - Separate generated files (`schema/`) from handwritten logic.
 - Never put customer names, internal paths, tokens, or private document titles in commits, branches, or fixtures.
 
