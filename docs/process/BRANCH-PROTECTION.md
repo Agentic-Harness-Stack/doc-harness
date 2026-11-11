@@ -10,7 +10,8 @@ Current rules:
 
 - target: `refs/heads/main`
 - pull request required; **0 approving reviews** (agent review gate, policy v7)
-- required checks: **`CI gate`**, **`Kilo Code Review`**
+- required checks: **`CI gate`**, then **`review-gate`** after #132 lands
+- `Kilo Code Review` is advisory (it does not run on dependency-bot PRs)
 - strict required checks (branch must be up to date)
 - linear history; no merge commits
 - no force-push; no deletion

@@ -39,7 +39,7 @@ Build, wheel smoke, benchmark, and the performance gate already run inside the
 ## Branch protection
 
 The active `main-protection` ruleset (id `26587270`) requires a PR, strict
-`CI gate` + `Kilo Code Review`, linear history, and blocks force-push/deletion.
+`CI gate` + `review-gate`, linear history, and blocks force-push/deletion.
 It uses **0 approvals** under the agent review gate; see `MERGE-GUARDIAN.md`.
 The repository currently allows **rebase merges only** (squash is disabled).
 `review-gate` CI wiring, conversation resolution, and a merge queue are the next hardening
