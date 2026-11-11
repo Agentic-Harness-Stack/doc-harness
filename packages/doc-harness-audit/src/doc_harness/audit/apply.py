@@ -444,7 +444,16 @@ def _aux_signature(document) -> tuple[object, ...]:
 def _section_signature(document) -> tuple[bytes, ...]:
     from lxml import etree
 
-    return tuple(etree.tostring(section._sectPr, method="c14n", exclusive=True) for section in document.sections)
+    entries: list[bytes] = []
+    for section in document.sections:
+        clone = copy.deepcopy(section._sectPr)
+        for node in clone.iter():
+            if etree.QName(node).localname in {"headerReference", "footerReference"}:
+                for key in list(node.attrib):
+                    if etree.QName(key).localname == "id":
+                        del node.attrib[key]
+        entries.append(_canonical_xml(clone))
+    return tuple(entries)
 
 
 def _format_part_signature(document) -> tuple[tuple[str, bytes], ...]:
