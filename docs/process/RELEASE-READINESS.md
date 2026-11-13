@@ -62,12 +62,9 @@
 - `audit --validate` can surface an uncaught validation error instead of the
   documented exit code. Track as a post-v0.1 follow-up; the human decides whether
   it blocks this alpha.
-- Review-record refresh/waiver enforcement is tracked in **#134**. Until that
-  decision lands, the normative paths at `WORKING-AGREEMENTS.md:51-53,81-83`,
-  `signoffs/README.md:42-44`, `PR-ISSUE-SOP.md:189-199`, and
-  `MERGE-GUARDIAN.md:56-58` hard-fail validation: unknown fields are dropped,
-  exact `head_sha` is required, and the Kilo/blocking counters must be `0`. The
-  Review-gate row covers exact-head records only.
+- Review-record refresh/waiver behavior is tracked in **#134** (owner
+  decision); current enforcement is defined by
+  `scripts/check_review_record.py`.
 
 ## Pre-filled sign-off
 
