@@ -7,22 +7,22 @@
 - Date (UTC): 2026-11-13
 - Base: `main` @ `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
 - Open issues: **0**
-- Open PRs: **0**
+- Open PRs: **0** (as of 2026-11-13T00:44Z, excluding this PR #133)
 - Agent backlog: **empty** (`#126`, `#108`, `#121`, `#98`, `#124` closed)
 
 ## Verified gates
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Privacy | PASS | `check_privacy.py` and `--public` green in CI; no PII/private paths |
+| Privacy | PASS (private-path/secret scan) | `check_privacy.py` green in CI; `--public` runs only after the public switch and checks the vendor NOTICE/license marker; the public license/provenance check is pending the public switch/release run |
 | CI | PASS | main CI gate green at `369cb4a`; Linux 3.11/3.12/3.13 + Windows 3.11/3.13 |
 | Contract/schema | PASS | schema v2 export no diff; `check_schema_compat --require-base`; `schema_version` 2.0.0 |
-| Tests/coverage | PASS | root 27, contracts 10, audit 201; contracts ≥90%, audit ≥85%; ruff/format/mypy/import-lint clean |
+| Tests/coverage | PASS | test suites green in CI at `369cb4a`; coverage contracts ≥90%, audit ≥85%; ruff/format/mypy/import-lint clean. The 2026-11-06 per-suite counts in `RELEASE-CHECKLIST.md` are stale; re-collect them on the release tag |
 | Rule registry | PASS | 39 active rules, unique IDs |
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
 | Docs | PASS | README EN/ZH, CLI reference, runnable quickstart, v0.1/v0.2 claims aligned |
-| Review gate | PASS | `review-gate` workflow + required ruleset check (#132, `369cb4a`); `commit-lint` in `CI gate` |
+| Review gate | PASS | `review-gate` workflow + live required ruleset check `main-protection` (`26587270`, #132, `369cb4a`); `commit-lint` in `CI gate` |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
 | Changelog/version | HUMAN | release entry + version consistency decision |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |

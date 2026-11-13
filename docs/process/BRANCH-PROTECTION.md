@@ -10,7 +10,7 @@ Current rules:
 
 - target: `refs/heads/main`
 - pull request required; **0 approving reviews** (agent review gate, policy v7)
-- required checks: **`CI gate`**, then **`review-gate`** after #132 lands
+- required checks: **`CI gate`**, **`review-gate`** (live; ruleset `26587270`; #132)
 - `Kilo Code Review` is advisory (it does not run on dependency-bot PRs)
 - strict required checks (branch must be up to date)
 - linear history; no merge commits
@@ -19,9 +19,9 @@ Current rules:
 - repository merge methods: **rebase only** (`squash=false`, `merge=false`)
 - branch auto-deletion on merge
 
-`commit-lint` is live under `CI gate` (#116). `review-gate` is pending #108
-wiring; add it to the required list when its workflow is green on a real PR.
-Until then the QM applies the review-record check manually.
+`commit-lint` is live under `CI gate` (#116). `review-gate` is live (#132,
+`369cb4a`) and is a required ruleset check; the QM posts the `review-record: v1`
+on the exact head.
 
 ## Multi-member policy
 
@@ -38,7 +38,7 @@ Until then the QM applies the review-record check manually.
 When the repository plan supports them, keep the ruleset as the source of truth
 and add:
 
-- required checks: `CI gate` (includes `commit-lint`), `Kilo Code Review`; add `review-gate` when #108 wiring lands
+- required checks: `CI gate` (includes `commit-lint`), `review-gate`; `Kilo Code Review` stays advisory
 - conversation resolution
 - merge queue, once the team wants it
 - Actions pinned by SHA
