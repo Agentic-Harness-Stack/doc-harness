@@ -6,9 +6,8 @@
 
 - Date (UTC): 2026-11-13
 - Base: `main` @ `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
-- Open issues: **0**
-- Open PRs: **0 excluding this PR #133** (GitHub API `GET /issues?state=open`
-  and `GET /pulls?state=open`, 2026-11-13T17:01Z)
+- Open issues: **0** (`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`, 2026-11-13T17:07Z)
+- Open PRs: **0 excluding this PR #133** (`GET /pulls?state=open`, same time)
 - Agent backlog: **empty** (`#98`, `#107`, `#108`, `#121`, `#124`, `#126`
   closed; `#103` merged, `#119` merged as `#120`)
 
@@ -26,7 +25,7 @@
 | Docs | **PENDING (release blocker)** | `README.md:14-16`, `docs/reference/cli.md:1-8,72-85`, and `RELEASE-NOTES-v0.1.0-alpha.md:46-47` describe v0.1 as `audit`/`ledger`/`diff` with `review`/`rewrite`/`fix` planned for v0.2, but the built CLI registers `facts`, `claims`, `review`, `rewrite`, `apply` (write path), and `signoff` (`packages/doc-harness-audit/src/doc_harness/audit/cli.py:128-154`). Reconcile the docs with the shipped command set, or gate/remove the commands, before claiming docs ready |
 | Review gate | PASS | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132) |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
-| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`, while the v0.1 feature set is under `[Unreleased]` (`:6-35`); `CITATION.cff:9-10` and `pyproject.toml:3` are `0.1.0`. Decide whether that record/date/tag is authoritative and move the Unreleased entries under it, or retag, and keep all three files consistent |
+| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`, while `[Unreleased]` (`:6-35`) mixes v0.1 ledger/diff/schema work, the `apply` write path, and undocumented commands (`facts`/`claims`/`review`/`rewrite`/`signoff`). Decide which entries ship in this alpha, move only those under the release entry (or retag), document their commands, and keep `CITATION.cff:9-10` and `pyproject.toml:3` at `0.1.0` consistent |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |
 | Release mechanics | PENDING human go | tag, artifacts, SHA256SUMS, SBOM, notes |
 
@@ -39,8 +38,9 @@
    `docs/process/sprints/sprint-1-signoff-packet.md`; status:
    `docs/process/sprints/sprint-1-status.md`).
 2. **Release go/no-go + version/tag** — confirm the existing `0.1.0-alpha`
-   record and `0.1.0` package version (or retag), move the `[Unreleased]`
-   entries into the release entry, then sign
+   record and `0.1.0` package version (or retag), move only the entries that
+   ship in this alpha from `[Unreleased]` into the release entry and document
+   their commands, then sign
    `docs/process/signoffs/YYYY-MM-DD-release-v0.1.0-alpha.md` with
    `Trust level: S1+`, version/tag, and signed head (checklist:
    `RELEASE-CHECKLIST.md`).

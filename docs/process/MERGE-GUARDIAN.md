@@ -79,9 +79,9 @@ All conditions are required:
 2. No `hold` label; `DOC_HARNESS_MERGE_PAUSE=1` is unset.
 3. Latest exact-head checks pass: `CI gate`, `review-gate`, DCO, PR title,
    privacy, license, size, and every test leg. Kilo is advisory and must be
-   recorded as C/W 0 in the review record; dependency-bot PRs are exempt from
-   Kilo, and the exemption makes `review-gate` post success while `CI gate`
-   remains authoritative.
+   recorded as C/W 0 in the review record. Dependency-bot PRs are exempt from
+   Kilo, so `review-gate` posts success from the bot exemption; that exemption
+   affects the check only, and condition 4 still requires a valid record.
 4. `review-record: v1` is valid for the head, with `APPROVE` and `blocking: 0`.
 5. GitHub `mergeable=true` / `mergeable_state=clean`.
 6. Size is within the 800-line hard gate; 400–800 needs `size:justified` with a
