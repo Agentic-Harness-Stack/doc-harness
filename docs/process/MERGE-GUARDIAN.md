@@ -59,10 +59,6 @@ warning). A6 and A7 evidence may be carried in the same record; the reviewer
 session must differ from the author. Only `APPROVE` authorizes merge. `COMMENT`
 is never approval.
 
-Enforcement status (2026-11-13): `scripts/check_review_record.py` requires
-`kilo_warning: 0` and `blocking: 0`; the dated-waiver path above is not yet
-enforced. See `RELEASE-READINESS.md` known issues.
-
 ## Risk tiers
 
 | Tier | Examples | Review requirement |
