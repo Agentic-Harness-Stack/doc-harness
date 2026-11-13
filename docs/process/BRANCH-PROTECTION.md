@@ -21,7 +21,9 @@ Current rules:
 
 `commit-lint` is live under `CI gate` (#116). `review-gate` is live (#132,
 `369cb4a`) and is a required ruleset check; the QM posts the `review-record: v1`
-on the exact head.
+on the exact head. Only the trusted login `ralf003` is accepted
+(`scripts/review_gate.py:26`); a record from another login does not satisfy the
+check.
 
 ## Multi-member policy
 

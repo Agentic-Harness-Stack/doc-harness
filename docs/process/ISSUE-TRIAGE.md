@@ -50,7 +50,14 @@ Exactly one `status:*` label is kept; the timer removes the others.
 - Comments are idempotent: each state carries a marker, so repeat runs do not
   duplicate them.
 
-## Current queue (2026-11-08)
+## Current queue (2026-11-13)
+
+Open issues: **0** and open PRs: **0 excluding #133** (`GET /issues?state=open`
+and `GET /pulls?state=open`, 2026-11-13T17:01Z). All issues in the 2026-11-08
+snapshot below are closed; `#103` merged, `#119` merged as `#120`, and `#108`
+was completed by `#132`. The table is kept as a historical snapshot.
+
+## Historical queue (2026-11-08)
 
 | Issue | Classification |
 |---|---|

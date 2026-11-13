@@ -7,8 +7,10 @@
 - Date (UTC): 2026-11-13
 - Base: `main` @ `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
 - Open issues: **0**
-- Open PRs: **0** (as of 2026-11-13T00:44Z, excluding this PR #133)
-- Agent backlog: **empty** (`#126`, `#108`, `#121`, `#98`, `#124` closed)
+- Open PRs: **0 excluding this PR #133** (GitHub API `GET /issues?state=open`
+  and `GET /pulls?state=open`, 2026-11-13T17:01Z)
+- Agent backlog: **empty** (`#98`, `#107`, `#108`, `#121`, `#124`, `#126`
+  closed; `#103` merged, `#119` merged as `#120`)
 
 ## Verified gates
 
@@ -21,10 +23,10 @@
 | Rule registry | PASS | 39 active rules, unique IDs |
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
-| Docs | PASS | README EN/ZH, CLI reference, runnable quickstart, v0.1/v0.2 claims aligned |
-| Review gate | PASS | `review-gate` is a required check in the live `main-protection` ruleset (`26587270`; #132, `369cb4a`); `commit-lint` runs inside `CI gate` |
+| Docs | **PENDING (release blocker)** | `README.md:14-16`, `docs/reference/cli.md:1-8,72-85`, and `RELEASE-NOTES-v0.1.0-alpha.md:46-47` describe v0.1 as `audit`/`ledger`/`diff` with `review`/`rewrite`/`fix` planned for v0.2, but the built CLI registers `facts`, `claims`, `review`, `rewrite`, `apply` (write path), and `signoff` (`packages/doc-harness-audit/src/doc_harness/audit/cli.py:128-154`). Reconcile the docs with the shipped command set, or gate/remove the commands, before claiming docs ready |
+| Review gate | PASS | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132) |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
-| Changelog/version | HUMAN | release entry + version consistency decision |
+| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`, while the v0.1 feature set is under `[Unreleased]` (`:6-35`); `CITATION.cff:9-10` and `pyproject.toml:3` are `0.1.0`. Decide whether that record/date/tag is authoritative and move the Unreleased entries under it, or retag, and keep all three files consistent |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |
 | Release mechanics | PENDING human go | tag, artifacts, SHA256SUMS, SBOM, notes |
 
@@ -36,8 +38,12 @@
    `docs/process/signoffs/YYYY-MM-DD-ledger-30-case.md` (packet:
    `docs/process/sprints/sprint-1-signoff-packet.md`; status:
    `docs/process/sprints/sprint-1-status.md`).
-2. **Release go/no-go + version/tag** — decide `v0.1.0-alpha` and sign
-   `RELEASE-CHECKLIST.md`; changelog entry + version consistency.
+2. **Release go/no-go + version/tag** — confirm the existing `0.1.0-alpha`
+   record and `0.1.0` package version (or retag), move the `[Unreleased]`
+   entries into the release entry, then sign
+   `docs/process/signoffs/YYYY-MM-DD-release-v0.1.0-alpha.md` with
+   `Trust level: S1+`, version/tag, and signed head (checklist:
+   `RELEASE-CHECKLIST.md`).
 3. **Public switch + license/legal conclusion** — repository visibility, final
    license inventory, external claims.
 4. **Publishing path** — trusted publishing/credentials for TestPyPI/PyPI.
@@ -47,7 +53,8 @@
 - Tag the signed commit; build wheel/sdist from a clean checkout.
 - Produce `SHA256SUMS`, SBOM, and the GitHub release body from
   `RELEASE-NOTES-v0.1.0-alpha.md`.
-- Run the release checklist gates 1/3/10 on the tag commit and attach the CI URL.
+- Run the release checklist gates 1/2/3/5/10/11 on the tag commit and attach
+  the CI URL.
 - Prepare (not execute) the TestPyPI dry run; publishing stays human-authorized.
 
 ## Known issue (not a release gate)
@@ -59,7 +66,9 @@
 ## Pre-filled sign-off
 
 - Release owner: `@ralf003`
-- Version/tag: `v0.1.0-alpha`
+- Required record: `docs/process/signoffs/YYYY-MM-DD-release-v0.1.0-alpha.md`
+  with `Trust level: S1+`
+- Version/tag: `v0.1.0-alpha` (confirm the existing `0.1.0-alpha` record)
 - Base SHA: `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
 - Decision: [ ] go  [ ] no-go
 - Notes:
