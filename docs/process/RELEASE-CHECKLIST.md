@@ -23,7 +23,7 @@
 | 6 | Rule registry | `uv run python scripts/check_rules.py` (39 active, unique IDs) | CI green |
 | 7 | Benchmark | 6 public pilots (`benchmark/public`), 10 synthetic diff pairs (`benchmark/diff` + `tests/test_diff_pairs.py`); no precision/recall claim | CI green |
 | 8 | Changelog/version | `CHANGELOG.md` has the release entry; version consistent across packages/CITATION | human decision |
-| 9 | Docs | README (EN/ZH), `docs/reference/cli.md`, quickstart runnable; v0.1 vs v0.2 claims aligned | reviewed |
+| 9 | Docs | README (EN/ZH), `docs/reference/cli.md`, quickstart runnable; v0.1 vs v0.2 claims aligned | **stale — see `RELEASE-READINESS.md` Docs blocker (shipped CLI vs docs)** |
 | 10 | Security | `SECURITY.md`; no live secrets; gitleaks/full-history scan before public | planned |
 | 11 | Build artifacts | `uv build --all-packages`; install wheel in a clean venv; `doc-harness --version` | CI green |
 | 12 | Release mechanics | tag, GitHub release notes, wheel + sdist, SHA256SUMS, SBOM | proposed |
@@ -77,5 +77,6 @@ uv build --all-packages
 - Release owner: __________
 - Version/tag: __________
 - Base SHA: __________
+- Head SHA (tagged commit): __________
 - Decision: [ ] go  [ ] no-go
 - Notes:

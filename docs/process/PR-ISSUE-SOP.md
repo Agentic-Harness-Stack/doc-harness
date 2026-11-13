@@ -198,6 +198,11 @@ Exceptions to "new head invalidates the record", matching
   record may keep the signoff for its parent `signed_head_sha`; it must state
   that no substantive change is present.
 
+Enforcement status (2026-11-13): `scripts/check_review_record.py` currently
+accepts exact-head records only and requires `kilo_critical: 0`,
+`kilo_warning: 0`, and `blocking: 0`. The two refresh exceptions above are
+documented but not yet enforced; see `RELEASE-READINESS.md` known issues.
+
 ### 3.5 High-risk changes
 
 High-risk means any of: breaking schema, L3/verdict semantics, P0 rule changes,
