@@ -84,7 +84,8 @@ All checks are against the exact head SHA.
 ### 3.1 GitHub checks
 
 The latest workflow run for the head SHA must have these jobs successful:
-`pr-title`, `dco`, `privacy`, `pr-size`, `CI gate`, and every existing test leg.
+`pr-title`, `dco`, `privacy`, `license`, `pr-size`, `CI gate`, `review-gate`,
+and every existing test leg. `commit-lint` runs inside `CI gate`.
 The matrix is exactly: Ubuntu 3.11/3.12/3.13 and Windows 3.11/3.13 (five legs).
 Do not wait for a nonexistent Windows 3.12 leg.
 
