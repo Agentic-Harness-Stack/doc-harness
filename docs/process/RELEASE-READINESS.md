@@ -22,7 +22,7 @@
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
 | Docs | PASS | README EN/ZH, CLI reference, runnable quickstart, v0.1/v0.2 claims aligned |
-| Review gate | PASS | `review-gate` workflow + live required ruleset check `main-protection` (`26587270`, #132, `369cb4a`); `commit-lint` in `CI gate` |
+| Review gate | PASS | `review-gate` is a required check in the live `main-protection` ruleset (`26587270`; #132, `369cb4a`); `commit-lint` runs inside `CI gate` |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
 | Changelog/version | HUMAN | release entry + version consistency decision |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |
@@ -30,9 +30,12 @@
 
 ## Human gates (blocking v0.1.0-alpha)
 
-1. **Sprint 1 exit sign-off** — RFC-0001 acceptance + 30-case human acceptance.
-   Record: `docs/process/signoffs/<date>-sprint-1-exit.md` (packet:
-   `docs/process/sprints/sprint-1-signoff-packet.md`).
+1. **Sprint 1 exit sign-off** — RFC-0001 acceptance and the separate ledger
+   30-case human acceptance, recorded as
+   `docs/process/signoffs/YYYY-MM-DD-rfc-0001.md` and
+   `docs/process/signoffs/YYYY-MM-DD-ledger-30-case.md` (packet:
+   `docs/process/sprints/sprint-1-signoff-packet.md`; status:
+   `docs/process/sprints/sprint-1-status.md`).
 2. **Release go/no-go + version/tag** — decide `v0.1.0-alpha` and sign
    `RELEASE-CHECKLIST.md`; changelog entry + version consistency.
 3. **Public switch + license/legal conclusion** — repository visibility, final

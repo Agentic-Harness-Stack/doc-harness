@@ -172,9 +172,10 @@ or applying L3 without sign-off.
 ## 9. Branch protection status
 
 `main` uses the active ruleset `main-protection` (id `26587270`): PR required,
-strict required checks (`CI gate`, `Kilo Code Review`), 0 approvals, linear
-history, no force-push/deletion, no bypass. The repository currently allows
-**rebase merges only**; squash is disabled. See `BRANCH-PROTECTION.md`.
+strict required checks (`CI gate`, `review-gate`), 0 approvals, linear
+history, no force-push/deletion, no bypass. `Kilo Code Review` is advisory.
+The repository currently allows **rebase merges only**; squash is disabled.
+See `BRANCH-PROTECTION.md`.
 
 - CI is enforced at the GitHub level for the configured checks.
 - Merge only after green exact-head CI + a valid `review-record: v1`.
