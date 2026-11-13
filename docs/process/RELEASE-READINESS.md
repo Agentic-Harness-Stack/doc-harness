@@ -25,7 +25,7 @@
 | Docs | **PENDING (release blocker)** | `README.md:14-16`, `docs/reference/cli.md:1-8,72-85`, and `RELEASE-NOTES-v0.1.0-alpha.md:46-47` describe v0.1 as `audit`/`ledger`/`diff` with `review`/`rewrite`/`fix` planned for v0.2, but the built CLI registers `facts`, `claims`, `review`, `rewrite`, `apply` (write path), and `signoff` (`packages/doc-harness-audit/src/doc_harness/audit/cli.py:128-154`). Reconcile the docs with the shipped command set, or gate/remove the commands, before claiming docs ready |
 | Review gate | PASS (exact-head records) | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132) |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
-| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`; `[Unreleased]` (`:6-35`) has the v0.1 ledger/diff/schema/registry/pilot work and the `apply` write path. The shipped `facts`/`claims`/`review`/`rewrite`/`apply`/`signoff` set is not recorded as v0.1 commands; `review`/`rewrite`/`apply` appear only in planned v0.2 docs, and `facts`/`claims`/`signoff` are undocumented. Decide which entries ship in this alpha, move those under the release entry (or retag), document all shipped commands, and keep the `CITATION.cff:9` version and `pyproject.toml:3` at `0.1.0` consistent |
+| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`; `[Unreleased]` (`:6-35`) has the v0.1 ledger/diff/schema/registry/pilot work and the `apply` write path. The shipped `facts`/`claims`/`review`/`rewrite`/`apply`/`signoff` set is not recorded as v0.1 commands; `review`/`rewrite` appear only in planned v0.2 docs, and `facts`/`claims`/`apply`/`signoff` are undocumented. Decide which entries ship in this alpha, move those under the release entry (or retag), document all shipped commands, and keep the `CITATION.cff:9` version and `pyproject.toml:3` at `0.1.0` consistent |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |
 | Release mechanics | PENDING human go | tag, artifacts, SHA256SUMS, SBOM, notes |
 
@@ -62,6 +62,11 @@
 - `audit --validate` can surface an uncaught validation error instead of the
   documented exit code. Track as a post-v0.1 follow-up; the human decides whether
   it blocks this alpha.
+- Review-record refresh/waiver enforcement is tracked in **#134**. Until that
+  decision lands, treat `WORKING-AGREEMENTS.md:51-53,81-83`,
+  `signoffs/README.md:42-44`, `PR-ISSUE-SOP.md:189-199`, and
+  `MERGE-GUARDIAN.md:56-58` as not enforced; the Review-gate row covers
+  exact-head records only.
 
 ## Pre-filled sign-off
 
