@@ -42,8 +42,8 @@ The active `main-protection` ruleset (id `26587270`) requires a PR, strict
 `CI gate` + `review-gate`, linear history, and blocks force-push/deletion.
 It uses **0 approvals** under the agent review gate; see `MERGE-GUARDIAN.md`.
 The repository currently allows **rebase merges only** (squash is disabled).
-`review-gate` CI wiring, conversation resolution, and a merge queue are the next hardening
-steps (#108).
+Conversation resolution and a merge queue are the next hardening steps;
+`review-gate` wiring is live (#132, `369cb4a`).
 
 ## Coverage
 
