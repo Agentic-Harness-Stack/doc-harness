@@ -53,8 +53,9 @@ Exactly one `status:*` label is kept; the timer removes the others.
 ## Current queue (2026-11-13)
 
 Open issues: **1** (`#134`, owner decision) via
-`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`,
-and open PRs: **0 excluding #133** (`GET /pulls?state=open`, 2026-11-13T17:44Z).
+`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`
+(2026-11-13T17:44Z), and open PRs: **0 excluding #133**
+(`GET /pulls?state=open`, same time).
 All issues in the 2026-11-08 snapshot below are closed; `#103` merged, `#119`
 merged as `#120`, and `#108` was completed by `#132`. The table is kept as a
 historical snapshot.
