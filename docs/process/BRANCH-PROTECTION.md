@@ -37,8 +37,6 @@ on the exact head.
 
 Keep the ruleset as the source of truth (already live: `CI gate` + `review-gate`
 required; `Kilo Code Review` advisory) and extend it with:
-
-- required checks: `CI gate` (includes `commit-lint`), `review-gate`; `Kilo Code Review` stays advisory
 - conversation resolution
 - merge queue, once the team wants it
 - Actions pinned by SHA
