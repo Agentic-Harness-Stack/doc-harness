@@ -35,8 +35,8 @@ on the exact head.
 
 ## Target settings
 
-When the repository plan supports them, keep the ruleset as the source of truth
-and add:
+Keep the ruleset as the source of truth (already live: `CI gate` + `review-gate`
+required; `Kilo Code Review` advisory) and extend it with:
 
 - required checks: `CI gate` (includes `commit-lint`), `review-gate`; `Kilo Code Review` stays advisory
 - conversation resolution
