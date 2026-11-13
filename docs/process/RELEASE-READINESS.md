@@ -6,7 +6,7 @@
 
 - Date (UTC): 2026-11-13
 - Base: `main` @ `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
-- Open issues: **0** (`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`, 2026-11-13T17:07Z)
+- Open issues: **1** (`#134`, owner decision) (`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`, 2026-11-13T17:44Z)
 - Open PRs: **0 excluding this PR #133** (`GET /pulls?state=open`, same time)
 - Agent backlog: **empty** (`#98`, `#107`, `#108`, `#121`, `#124`, `#126`
   closed; `#103` merged, `#119` merged as `#120`)
@@ -63,10 +63,11 @@
   documented exit code. Track as a post-v0.1 follow-up; the human decides whether
   it blocks this alpha.
 - Review-record refresh/waiver enforcement is tracked in **#134**. Until that
-  decision lands, treat `WORKING-AGREEMENTS.md:51-53,81-83`,
+  decision lands, the normative paths at `WORKING-AGREEMENTS.md:51-53,81-83`,
   `signoffs/README.md:42-44`, `PR-ISSUE-SOP.md:189-199`, and
-  `MERGE-GUARDIAN.md:56-58` as not enforced; the Review-gate row covers
-  exact-head records only.
+  `MERGE-GUARDIAN.md:56-58` hard-fail validation: unknown fields are dropped,
+  exact `head_sha` is required, and the Kilo/blocking counters must be `0`. The
+  Review-gate row covers exact-head records only.
 
 ## Pre-filled sign-off
 
