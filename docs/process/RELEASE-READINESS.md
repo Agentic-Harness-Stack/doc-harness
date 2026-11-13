@@ -1,0 +1,62 @@
+# Release readiness — v0.1.0-alpha
+
+> Agent-prepared readiness record, **not a release approval**. The version/tag,
+> public switch, license/legal conclusion, and any external claim require the
+> human sign-off below.
+
+- Date (UTC): 2026-11-13
+- Base: `main` @ `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
+- Open issues: **0**
+- Open PRs: **0**
+- Agent backlog: **empty** (`#126`, `#108`, `#121`, `#98`, `#124` closed)
+
+## Verified gates
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Privacy | PASS | `check_privacy.py` and `--public` green in CI; no PII/private paths |
+| CI | PASS | main CI gate green at `369cb4a`; Linux 3.11/3.12/3.13 + Windows 3.11/3.13 |
+| Contract/schema | PASS | schema v2 export no diff; `check_schema_compat --require-base`; `schema_version` 2.0.0 |
+| Tests/coverage | PASS | root 27, contracts 10, audit 201; contracts ≥90%, audit ≥85%; ruff/format/mypy/import-lint clean |
+| Rule registry | PASS | 39 active rules, unique IDs |
+| Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
+| Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
+| Docs | PASS | README EN/ZH, CLI reference, runnable quickstart, v0.1/v0.2 claims aligned |
+| Review gate | PASS | `review-gate` workflow + required ruleset check (#132, `369cb4a`); `commit-lint` in `CI gate` |
+| License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
+| Changelog/version | HUMAN | release entry + version consistency decision |
+| Security | PENDING release run | gitleaks/full-history scan before the public switch |
+| Release mechanics | PENDING human go | tag, artifacts, SHA256SUMS, SBOM, notes |
+
+## Human gates (blocking v0.1.0-alpha)
+
+1. **Sprint 1 exit sign-off** — RFC-0001 acceptance + 30-case human acceptance.
+   Record: `docs/process/signoffs/<date>-sprint-1-exit.md` (packet:
+   `docs/process/sprints/sprint-1-signoff-packet.md`).
+2. **Release go/no-go + version/tag** — decide `v0.1.0-alpha` and sign
+   `RELEASE-CHECKLIST.md`; changelog entry + version consistency.
+3. **Public switch + license/legal conclusion** — repository visibility, final
+   license inventory, external claims.
+4. **Publishing path** — trusted publishing/credentials for TestPyPI/PyPI.
+
+## Agent work available after go
+
+- Tag the signed commit; build wheel/sdist from a clean checkout.
+- Produce `SHA256SUMS`, SBOM, and the GitHub release body from
+  `RELEASE-NOTES-v0.1.0-alpha.md`.
+- Run the release checklist gates 1/3/10 on the tag commit and attach the CI URL.
+- Prepare (not execute) the TestPyPI dry run; publishing stays human-authorized.
+
+## Known issue (not a release gate)
+
+- `audit --validate` can surface an uncaught validation error instead of the
+  documented exit code. Track as a post-v0.1 follow-up; the human decides whether
+  it blocks this alpha.
+
+## Pre-filled sign-off
+
+- Release owner: `@ralf003`
+- Version/tag: `v0.1.0-alpha`
+- Base SHA: `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
+- Decision: [ ] go  [ ] no-go
+- Notes:
