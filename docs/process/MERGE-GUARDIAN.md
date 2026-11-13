@@ -97,8 +97,8 @@ counts, and merge SHA.
 
 ## Automation and audit
 
-- `review-gate` validates the review record on the PR head. Until it is deployed,
-  the QM must apply the same checks manually and post the record (follow-up #108).
+- `review-gate` validates the review record on the PR head; it is live (#132,
+  `369cb4a`) and required by ruleset `26587270`. The QM posts the record.
 - `commit-lint` checks every commit because rebase merge preserves commit
   messages; PR-title validation alone is insufficient.
 - Audit log: `%TEMP%\kilo\dh-quality\<UTC date>.md` plus the PR comment.

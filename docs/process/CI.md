@@ -14,14 +14,14 @@ wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceilin
 | `license` | vendor NOTICE, public case license/provenance, GPL/AGPL dependency markers, wheel/sdist contents | yes |
 | `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
 | `commit-lint` | Conventional Commits on every commit (rebase merge preserves them) | **live** (#116), aggregated under `CI gate` |
-| `review-gate` | exact-head `review-record: v1`, A6/A7, Kilo C/W, blocking=0 | validator merged (#117); CI wiring pending #108 |
+| `review-gate` | exact-head `review-record: v1`, A6/A7, Kilo C/W, blocking=0 | **live** (#132, `369cb4a`); required ruleset check |
 | `test (ubuntu 3.11/3.12/3.13; windows 3.11/3.13)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |
 | `CI gate` | stable aggregation check | yes |
 
-`CI gate` and `Kilo Code Review` are the current required checks in the active
-`main-protection` ruleset. `commit-lint` is live under `CI gate`; add `review-gate` when #108 wiring lands. Do
-not require every matrix job name directly; renaming a job would silently break
-protection.
+`CI gate` and `review-gate` are the current required checks in the active
+`main-protection` ruleset (`26587270`); `Kilo Code Review` is advisory.
+`commit-lint` is live under `CI gate` (#116). Do not require every matrix job
+name directly; renaming a job would silently break protection.
 
 ## Planned jobs
 
