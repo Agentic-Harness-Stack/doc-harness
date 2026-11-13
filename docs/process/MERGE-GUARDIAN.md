@@ -20,8 +20,9 @@ method.
 - Author session and reviewer session must differ.
 - `qa-verifier` (A6) and `code-reviewer` (A7) are independent read-only roles;
   neither edits the PR.
-- Kilo Code Review is an external required check. A successful check run is not
-  evidence that `CRITICAL=0`/`WARNING=0`; the review record must state both.
+- Kilo Code Review is advisory in the ruleset, but its CRITICAL/WARNING
+  counts are still a hard merge gate. A successful check run is not evidence
+  that `CRITICAL=0`/`WARNING=0`; the review record must state both.
 - The Quality Manager (QM) merges; it does not author the same PR. If the QM
   runs under the same GitHub login as an agent author, its review record must
   name distinct sessions and say `reviewer_kind: agent`; it never counts as a
