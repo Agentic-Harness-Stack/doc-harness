@@ -23,9 +23,9 @@
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
 | Docs | **PENDING (release blocker)** | `README.md:14-16`, `docs/reference/cli.md:1-8,72-85`, and `RELEASE-NOTES-v0.1.0-alpha.md:46-47` describe v0.1 as `audit`/`ledger`/`diff` with `review`/`rewrite`/`fix` planned for v0.2, but the built CLI registers `facts`, `claims`, `review`, `rewrite`, `apply` (write path), and `signoff` (`packages/doc-harness-audit/src/doc_harness/audit/cli.py:128-154`). Reconcile the docs with the shipped command set, or gate/remove the commands, before claiming docs ready |
-| Review gate | PASS | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132) |
+| Review gate | PASS (exact-head records) | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132). The documented refresh exceptions and Kilo-warning waiver are not enforced (see Known issues) |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
-| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`; `[Unreleased]` (`:6-35`) has the v0.1 ledger/diff/schema/registry/pilot work and the `apply` write path, while `facts`/`claims`/`review`/`rewrite`/`signoff` are shipped but absent from the changelog and docs. Decide which entries ship in this alpha, move those under the release entry (or retag), document all shipped commands, and keep `CITATION.cff:9-10` and `pyproject.toml:3` at `0.1.0` consistent |
+| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`; `[Unreleased]` (`:6-35`) has the v0.1 ledger/diff/schema/registry/pilot work and the `apply` write path. `facts`/`claims`/`review`/`rewrite`/`signoff` are shipped but not recorded as v0.1 commands in the changelog; `review`/`rewrite` appear only as planned v0.2 docs, and `facts`/`claims`/`signoff` are undocumented. Decide which entries ship in this alpha, move those under the release entry (or retag), document all shipped commands, and keep the `CITATION.cff:9` version and `pyproject.toml:3` at `0.1.0` consistent |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |
 | Release mechanics | PENDING human go | tag, artifacts, SHA256SUMS, SBOM, notes |
 
@@ -57,11 +57,19 @@
   the CI URL.
 - Prepare (not execute) the TestPyPI dry run; publishing stays human-authorized.
 
-## Known issue (not a release gate)
+## Known issues and gaps
 
 - `audit --validate` can surface an uncaught validation error instead of the
   documented exit code. Track as a post-v0.1 follow-up; the human decides whether
   it blocks this alpha.
+- The review-record refresh exceptions documented in
+  `PR-ISSUE-SOP.md:192-199` (`diff_hash` for a rebase-only refresh,
+  `signed_head_sha` for an administrative signoff commit) and the dated
+  Kilo-warning waiver in `MERGE-GUARDIAN.md:56-58` are **not enforced** by
+  `scripts/check_review_record.py:12-30,100-107`: unknown fields are dropped and
+  `kilo_warning`/`blocking` must be `0`. Treat the Review-gate row as
+  exact-head-only until validation is implemented or the exceptions are
+  removed. The owner decides whether this blocks the alpha.
 
 ## Pre-filled sign-off
 
@@ -70,5 +78,6 @@
   with `Trust level: S1+`
 - Version/tag: `v0.1.0-alpha` (confirm the existing `0.1.0-alpha` record)
 - Base SHA: `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
+- Signed release head/tag commit: __________ (must be the tagged commit)
 - Decision: [ ] go  [ ] no-go
 - Notes:
