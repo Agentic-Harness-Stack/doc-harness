@@ -5,6 +5,12 @@ doc-harness --version
 doc-harness audit <file> [options]
 doc-harness ledger <file> [options]
 doc-harness diff <source> <rewrite> [options]
+doc-harness facts <file> [--json PATH]
+doc-harness claims <file> [--json PATH]
+doc-harness review <file> [options]
+doc-harness rewrite <source> --candidate <file> [options]
+doc-harness apply <source> --candidate <file> --signoff <file> [options]
+doc-harness signoff --draft-sha256 <sha> --source-sha256 <sha> --verification-sha256 <sha> --candidate-sha256 <sha> --principal <id> --expires-at <rfc3339> --out <file>
 ```
 
 ## audit options
@@ -55,8 +61,8 @@ owner, dependency, acceptance, and stop/rollback markers.
 | `.pdf` | Rejected with `E_FORMAT_READ_ONLY`; read-only audit is not implemented yet |
 | `.pptx`, `.xlsx`, anything else | Rejected with `E_UNSUPPORTED_FORMAT` |
 
-Format validation runs before extraction for `audit`, `ledger`, and `diff`, and
-the extractor repeats the check. See the [format matrix](formats.md) for the full
+Format validation runs before extraction for `audit`, `ledger`, `diff`, `review`,
+`rewrite`, and `apply`, and the extractor repeats the check. See the [format matrix](formats.md) for the full
 scope, messages, and design constraints.
 
 ## Exit codes
@@ -69,18 +75,34 @@ scope, messages, and design constraints.
 | 4 | internal error |
 | 5 | audit: fail with a required sign-off, or `needs_human` |
 
-## Planned (v0.2)
+## Read-only graphs and review
 
-`benchmark`, `mcp` subcommands; HTML/SARIF output; `--fail-on`.
+`facts` writes the Fact v2 slot graph; `claims` writes the claim/evidence graph.
+`review` combines audit, facts, and claims. All accept `--json PATH` and never
+write the source.
 
-Planned rewrite commands follow the command-level defaults in D12:
+`rewrite SOURCE --candidate FILE` verifies an external rewrite, returns a plan
+plus in-memory draft, and reports fact/claim drift. It accepts `--json PATH` and
+`--markdown PATH`; it never writes the source.
 
-| Command | Default output | Writes source? |
-|---|---|---|
-| `review` | audit findings only | no |
-| `rewrite` | proposal/redline | no |
-| `fix` | complete revised copy + diff + change summary + fact-drift report | no; original unchanged |
-| `fix --in-place` | explicit apply after confirmation + backup | yes for Markdown/TXT; HTML apply is fail-closed with `E_HTML_APPLY_PENDING`; DOCX is copy-only and refused with `E_DOCX_IN_PLACE`; L2/L3 require a signed apply |
-| `diff` | read-only fact-drift report | no |
+## Signed apply
 
-CI `check` uses the `review` behavior: audit only, no source writes.
+`apply` writes only after rewrite verification and a validated `SignoffRecord`
+bound to the source, draft, verification, candidate, scope, and expiry. The
+signoff is HMAC-SHA256 authenticated with `DOC_HARNESS_SIGNOFF_KEY`.
+
+| Option | Meaning |
+|---|---|
+| `--candidate PATH` | external rewrite to verify before apply |
+| `--signoff PATH` | `SignoffRecord` JSON |
+| `--output PATH` | copy destination; default `<name>.fixed<suffix>` |
+| `--in-place` | explicit source write after signed signoff and verified backup; cannot combine with `--output` |
+| `--json PATH` | write `ApplyResult`; must not alias an input or output |
+
+The default is a copy. DOCX writes a copy with Track Changes and refuses
+`--in-place` (`E_DOCX_IN_PLACE`); HTML apply is fail-closed
+(`E_HTML_APPLY_PENDING`); unsupported formatting/structure fails closed.
+
+## Not shipped
+
+`benchmark`, `mcp`, HTML/SARIF output, and `--fail-on` are not v0.1 commands.

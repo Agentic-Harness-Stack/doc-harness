@@ -11,6 +11,8 @@ No dates. Status is evidence-driven.
 - Contract v2 / schema v2; stable rule registry.
 - Ledger-lite (`ledger`, `audit --ledger`) with spans; `diff` for
   source-vs-rewrite protected-fact drift.
+- Fact v2 slot graph (`facts`), claim/evidence graph (`claims`), read-only
+  `review`/`rewrite`, signed `apply`, and DOCX Track Changes copies.
 - Synthetic public smoke suite + 6 pilot benchmark cases.
 - 10 synthetic source/rewrite diff pairs (`benchmark/diff`) as regression
   coverage for protected-fact drift.
@@ -20,8 +22,8 @@ No dates. Status is evidence-driven.
 
 The first beta is the D10 vertical slice, not the full v0.2:
 
-- Command-level rewrite assist: `review`/`check`, `rewrite`, `fix`.
-- HTML report (JSON already ships).
+- HTML report (JSON already ships); command-level `review`/`rewrite`/`apply`
+  already ship in v0.1.
 - An additional roadmap rule + one argument rule (beyond the shipped
   deterministic roadmap/L3 detection).
 - No runtime or MCP.
@@ -36,12 +38,9 @@ benchmark is reproducible; runtime/MCP are explicitly deferred, not half-built.
 - Claim graph + claim-evidence links.
 - MiniCheck/ProvenanceGuard adapters; cross-section consistency.
 - Versioned genre profiles; LLM argument audit with L3 proposals.
-- Command-level rewrite defaults (D12): `review`/`check` audit only; `rewrite`
-  proposal/redline; `fix` complete revised copy + diff; only explicit
-  `fix --in-place` writes for Markdown/TXT, with L2/L3 sign-off. HTML apply is
-  fail-closed with `E_HTML_APPLY_PENDING`. DOCX apply is copy-only with Track
-  Changes and refuses `--in-place`. (`diff` is already read-only and shipped in
-  v0.1.)
+- Command-level defaults already shipped in v0.1: `review` audit only; `rewrite`
+  verified draft; `apply` copy by default, explicit signed `--in-place`; DOCX
+  copy-only Track Changes; HTML fail-closed.
 - MCP server (official SDK / FastMCP): read-only tools + `rewrite_document`
   (returns complete revised content + diff; no write by default).
 - GitHub Action / SARIF for CI.

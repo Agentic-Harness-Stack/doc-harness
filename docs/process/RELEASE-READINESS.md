@@ -5,9 +5,9 @@
 > human sign-off below.
 
 - Date (UTC): 2026-11-13
-- Base: `main` @ `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
-- Open issues: **1** (`#134`, owner decision) (`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`, 2026-11-13T17:44Z)
-- Open PRs: **0 excluding this PR #133** (`GET /pulls?state=open`, same time)
+- Base: `main` @ `059b829dc538d0c07c5b236cd004c6f9df07896e` (docs alignment PR)
+- Open issues: **0** after #134/#135 (`GET /search/issues?q=repo:Agentic-Harness-Stack/doc-harness+is:issue+is:open`, 2026-11-14)
+- Open PRs: **0 excluding this docs PR** (`GET /pulls?state=open`, same time)
 - Agent backlog: **empty** (`#98`, `#107`, `#108`, `#121`, `#124`, `#126`
   closed; `#103` merged, `#119` merged as `#120`)
 
@@ -22,10 +22,10 @@
 | Rule registry | PASS | 39 active rules, unique IDs |
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
-| Docs | **PENDING (release blocker)** | `README.md:14-16`, `docs/reference/cli.md:1-8,72-85`, and `RELEASE-NOTES-v0.1.0-alpha.md:46-47` describe v0.1 as `audit`/`ledger`/`diff` with `review`/`rewrite`/`fix` planned for v0.2, but the built CLI registers `facts`, `claims`, `review`, `rewrite`, `apply` (write path), and `signoff` (`packages/doc-harness-audit/src/doc_harness/audit/cli.py:128-154`). Reconcile the docs with the shipped command set, or gate/remove the commands, before claiming docs ready |
+| Docs | PASS (this PR) | README EN/ZH, CLI reference, release notes, CHANGELOG, and ROADMAP now use the shipped command set and `apply` naming; re-check against the built CLI on the tag commit |
 | Review gate | PASS (exact-head records) | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132) |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
-| Changelog/version | HUMAN | `CHANGELOG.md:37` already records `[0.1.0-alpha] - 2026-11-02`; `[Unreleased]` (`:6-35`) has the v0.1 ledger/diff/schema/registry/pilot work and the `apply` write path. The shipped `facts`/`claims`/`review`/`rewrite`/`apply`/`signoff` set is not recorded as v0.1 commands; `review`/`rewrite` appear only in planned v0.2 docs, and `facts`/`claims`/`apply`/`signoff` are undocumented. Decide which entries ship in this alpha, move those under the release entry (or retag), document all shipped commands, and keep the `CITATION.cff:9` version and `pyproject.toml:3` at `0.1.0` consistent |
+| Changelog/version | HUMAN (entry/tag) | Commands are documented in `[Unreleased]` and release notes. Human still decides which entries move into the release entry, confirms `v0.1.0-alpha`, and checks `CITATION.cff`/`pyproject.toml` at `0.1.0` |
 | Security | PENDING release run | gitleaks/full-history scan before the public switch |
 | Release mechanics | PENDING human go | tag, artifacts, SHA256SUMS, SBOM, notes |
 
@@ -71,7 +71,7 @@
 - Required record: `docs/process/signoffs/YYYY-MM-DD-release-v0.1.0-alpha.md`
   with `Trust level: S1+`
 - Version/tag: `v0.1.0-alpha` (confirm the existing `0.1.0-alpha` record)
-- Base SHA: `369cb4af36ea83a7a166b5fc0ac967e60eb4f4cc`
+- Base SHA: `059b829dc538d0c07c5b236cd004c6f9df07896e` (docs alignment PR)
 - Signed release head/tag commit: __________ (must be the tagged commit)
 - Decision: [ ] go  [ ] no-go
 - Notes:
