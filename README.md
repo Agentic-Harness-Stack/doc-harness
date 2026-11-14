@@ -59,8 +59,8 @@ is fail-closed with `E_HTML_APPLY_PENDING`. Blind auto-rewrite remains a non-goa
 
 ## What it outputs
 
-Output depends on the command: `audit`/`review` return an **audit report**;
-`facts`/`claims` return typed graphs; `rewrite` returns a verified plan/draft;
+Output depends on the command: `audit` returns an **audit report**; `review`
+returns audit + facts + claims; `facts`/`claims` return typed graphs; `rewrite` returns a verified plan/draft;
 `apply` returns an **ApplyResult** and a revised copy with the original untouched.
 
 - a terminal summary;
@@ -183,8 +183,8 @@ Works:
 - Readability and scanability;
 - Fact ledger (`ledger`): explicit numbers, percentages, dates, units,
   negations, modalities, conditions, and sources, with spans; `audit --ledger`
-  adds deterministic candidate rules and marks `fact_fidelity` as `partial`; no
-  claim graph yet;
+  adds deterministic candidate rules and marks `fact_fidelity` as `partial`;
+- Fact v2 graph (`facts`) and claim/evidence graph (`claims`), read-only;
 - Source-vs-rewrite drift (`diff`): protected facts and roadmap markers.
 
 Not yet:
