@@ -62,8 +62,6 @@ See `docs/guides/quickstart.md` for the walkthrough and exit codes.
 
 ## Known issues / next
 
-- `audit --validate` can surface an uncaught validation error instead of the
-  documented exit code (tracked for a follow-up).
 - Full argument audit, document-type packs, and the 30/300-case benchmark remain
   future work.
 
