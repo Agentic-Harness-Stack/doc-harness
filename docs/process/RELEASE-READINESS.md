@@ -59,9 +59,6 @@
 
 ## Known issue (not a release gate)
 
-- `audit --validate` can surface an uncaught validation error instead of the
-  documented exit code. Track as a post-v0.1 follow-up; the human decides whether
-  it blocks this alpha.
 - Review-record refresh/waiver exceptions were removed by #134; the validator's
   exact-head rule is the policy. Any new commit requires a new record.
 
