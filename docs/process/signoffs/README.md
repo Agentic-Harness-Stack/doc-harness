@@ -39,8 +39,7 @@ Minimum fields:
 - Dissent (if any)
 - Scope of sign-off
 - Expiry / follow-up (if any)
-- New commits after Head SHA invalidate the sign-off until re-signed, except an
-  administrative signoff commit that only adds/updates the record; it must state
-  `signed_head_sha` and that no substantive change is present.
+- New commits after Head SHA invalidate the sign-off until re-signed. Commit the
+  signoff before the final review; there is no admin-signoff refresh exception.
 
 A PR comment is an index, not a substitute for this record.

@@ -53,7 +53,7 @@ if no row matches, do not merge and report the ambiguity.
 | # | Condition | Label | Action | Merge |
 |---:|---|---|---|---|
 | 1 | Draft | `status:in-progress` | Comment only if the marker is absent; wait. If idle >21 days, comment and escalate to a human; do not auto-close. | No |
-| 2 | Head SHA or `pushed_at` changed after the review record, unless the §3.4 rebase-only or administrative-signoff exception applies | `status:needs-review` | Apply the §3.4 exception (record new head + diff hash / `signed_head_sha`) or re-review the new head | No |
+| 2 | Head SHA or `pushed_at` changed after the review record | `status:needs-review` | Re-review the new head; there is no refresh exception | No |
 | 3 | Latest CI run for the exact head is missing, pending, or its conclusion is not `success` (failure, cancelled, timed_out, neutral, skipped, action_required) | `status:blocked` | Comment the run/job status; wait | No |
 | 4 | `mergeable` is not true or `mergeable_state` is not `clean` | `status:blocked` | Comment the conflict/rebase request | No |
 | 5 | No linked issue (`Closes #`/`Refs #`), except Dependabot PRs | `status:blocked` | Comment the missing link | No |
@@ -164,8 +164,6 @@ a6: PASS | FAIL
 a7: PASS | FAIL
 kilo_critical: <int>
 kilo_warning: <int>
-diff_hash: <diff sha256; required for a rebase-only refresh>
-signed_head_sha: <parent head; required for an administrative signoff commit>
 head_sha: <exact head SHA>
 verdict: APPROVE | REQUEST_CHANGES | COMMENT
 scope: ...
@@ -174,8 +172,8 @@ evidence: ...
 blocking: <number and links>
 ```
 
-The existing `REVIEW.md` template is valid as-is for the default distinct-login
-case; the extra fields are extensions required only for the exceptions below.
+The existing `REVIEW.md` template is valid as-is; records are always bound to the
+exact head.
 
 Independence rule:
 
@@ -187,17 +185,11 @@ Independence rule:
 - Same login without distinct session fields, or the same session as the author,
   is treated as `status:needs-review` (not silently accepted).
 - `APPROVE` requires `blocking: 0`, `a6: PASS`, `a7: PASS`,
-  `kilo_critical: 0`, and `kilo_warning: 0` (or a dated owner waiver link).
+  `kilo_critical: 0`, and `kilo_warning: 0`.
 
-Exceptions to "new head invalidates the record", matching
-`WORKING-AGREEMENTS.md`:
-
-- **Rebase only:** if the diff hash is unchanged, record the new head SHA and the
-  diff hash; a full re-review is not required.
-- **Administrative signoff commit:** a commit that only adds/updates a signoff
-  record may keep the signoff for its parent `signed_head_sha`; it must state
-  that no substantive change is present.
-
+There are no head-refresh exceptions. Any new commit, including a signoff record
+or rebase, requires a new `review-record: v1` on the resulting head. Signoff
+records are committed before the final review, not in an unreviewed admin commit.
 ### 3.5 High-risk changes
 
 High-risk means any of: breaking schema, L3/verdict semantics, P0 rule changes,

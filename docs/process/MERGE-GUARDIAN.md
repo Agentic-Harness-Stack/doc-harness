@@ -54,8 +54,7 @@ blocking: <count and links>
 ```
 
 `APPROVE` requires `blocking: 0`, `a6: PASS`, `a7: PASS`, `kilo_critical: 0`,
-`kilo_warning: 0` (or a dated owner waiver linked in `blocking` for a specific
-warning). A6 and A7 evidence may be carried in the same record; the reviewer
+`kilo_warning: 0`. A6 and A7 evidence may be carried in the same record; the reviewer
 session must differ from the author. Only `APPROVE` authorizes merge. `COMMENT`
 is never approval.
 
