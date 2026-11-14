@@ -168,6 +168,17 @@ def test_cli_validate_accepts_valid_report():
     assert main(["audit", str(SAMPLE), "--genre", "proposal", "--validate"]) == 5
 
 
+def test_cli_validate_failure_returns_4(monkeypatch, capsys):
+    def boom(report):
+        raise ValueError("invalid report")
+
+    monkeypatch.setattr("doc_harness.contracts.validate_report", boom)
+    assert main(["audit", str(SAMPLE), "--genre", "proposal", "--validate"]) == 4
+    err = capsys.readouterr().err
+    assert "E_VALIDATION_FAILED" in err
+    assert "Traceback" not in err
+
+
 def test_bom_keeps_h1_title():
     report = audit(FIXTURES / "bom-title.md", genre="proposal")
     assert report["document"]["title"] == "BOM 标题"
