@@ -45,7 +45,7 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
 
 ## 输出是什么
 
-输出取决于命令：`audit`/`review` 给审计报告；`facts`/`claims` 给类型化图；`rewrite` 给验证草案；`apply` 给 `ApplyResult` 和修订副本，原文件默认不动。
+输出取决于命令：`audit` 给审计报告；`review` 给 audit + facts + claims；`facts`/`claims` 给类型化图；`rewrite` 给验证草案；`apply` 给 `ApplyResult` 和修订副本，原文件默认不动。
 
 - 终端摘要；
 - `report.json` / `report.md`：问题、位置、原因、建议、严重级别；
@@ -148,14 +148,12 @@ ChatGPT 可以帮你重写，但它可能编造事实，也不能给你可重复
 - 可读性和扫读负担检查；
 - 事实台账（`ledger`）：抽取数字、百分比、日期、单位、否定、模态、条件、来源；
   `audit --ledger` 额外运行确定性候选规则并把 `fact_fidelity` 标为 `partial`；
-  暂无 claim graph；
+- Fact v2 图（`facts`）和 claim/evidence 图（`claims`），只读；
 - 原文 vs 改写稿的受保护事实漂移（`diff`）：数字、日期、单位、否定、模态、条件、来源，以及路线图标记。
 
 还不能做：
 
 - 完整的事实核对（真实性、时效、完整性、来源质量）；`ledger` 抽取、`audit --ledger` 标记候选，均不验证真实性（v0.2）；
-- 命令级改写辅助已提供：`review`、`rewrite`、`apply`、`apply --in-place`；
-  `diff` 已提供且只读；
 - 完整的论点—证据审计（v0.2）；
 - MCP / 编辑器集成（v0.2+）。
 
