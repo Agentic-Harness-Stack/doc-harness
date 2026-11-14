@@ -50,7 +50,7 @@
   blocking comments.
 - **No per-PR human approval is required.** Every merge needs an independent
   `review-record: v1` bound to the exact head, with `APPROVE`, `blocking: 0`,
-  A6 PASS, A7 PASS, and Kilo `CRITICAL=0`/`WARNING=0` (or a dated owner waiver).
+  A6 PASS, A7 PASS, and Kilo `CRITICAL=0`/`WARNING=0`.
 - Risk tiers:
   - R0 docs/tests: independent review with A6+A7 evidence.
   - R1 code: independent review with A6+A7 evidence.
@@ -77,10 +77,8 @@ The solo-maintainer bootstrap is retired: the repository has two maintainers
   invent a per-PR human approval rule.
 - Governance changes to this file, `GOVERNANCE.md`, `CODEOWNERS`, or required
   checks still need an owner instruction and sign-off record; the 7-day comment
-  period may be waived explicitly by the owner and the waiver recorded.
-- Administrative signoff commit: a commit that only adds/updates a signoff
-  record may keep the signoff for its parent `signed_head_sha`; the record must
-  state that no substantive change is present.
+  period may be waived explicitly by the owner and the waiver recorded in that
+  signoff, but the reviewer record still binds the final head.
 
 ## 5. Agent collaboration
 
