@@ -12,11 +12,11 @@
 **Does your technical document survive a hard review?**
 
 Doc-Harness is an audit-first tool for Chinese technical documents. v0.1 ships
-`audit`, `ledger`, and `diff`; `review`/CI and the author-facing `fix` path are
-planned for v0.2. When `fix` ships it will produce a complete revised copy with
-a diff and fact-drift report, leaving the original untouched. Before a review,
-decision meeting, or publication, it finds the parts that look professional but
-do not actually work.
+`audit`, `ledger`, `diff`, `facts`, `claims`, `review`, `rewrite`, `apply`, and
+`signoff`. `apply` writes the verified candidate as a copy by default; explicit
+`--in-place` requires signed approval and a verified backup. DOCX writes Track
+Changes; HTML apply is fail-closed. Before a review, decision meeting, or
+publication, it finds the parts that look professional but do not actually work.
 
 For tech leads, architects, documentation teams, and reviewers.
 
@@ -47,37 +47,33 @@ It is not here to make text sound more human. It is here to make documents
 ```text
 Read the document → find problems → give a report
                                   ├─ where, why, and what to add
-                                  └─ for major rework: `rewrite` proposal or `fix` revised copy; human approves before any in-place apply
+                                  ├─ `facts` / `claims`: typed slots and claim/evidence graph
+                                  └─ `review` / `rewrite`: read-only audit and verified draft; `apply` writes a copy or a signed in-place update
 ```
 
-v0.1 never edits your source and has no automated rewrite. You get an audit report
-first; for a roadmap problem it also produces a rewrite proposal for a human to
-apply. v0.2 adds **command-level rewrite defaults** (D12): `review`/CI `check`
-audit only; `rewrite` returns a proposal/redline; `fix` returns a complete revised
-copy plus diff, change summary, and fact-drift report while leaving the original
-unchanged; only explicit `fix --in-place` writes for Markdown/TXT, with L2/L3
-sign-off. HTML apply is fail-closed with `E_HTML_APPLY_PENDING`. DOCX apply is
-copy-only with Track Changes and refuses `--in-place` with `E_DOCX_IN_PLACE`.
-Blind auto-rewrite remains a non-goal.
+`review` and `rewrite` never write the source. `apply` defaults to a verified
+copy; `--in-place` is explicit, requires a signed `SignoffRecord`, makes a
+verified backup, and replaces atomically. DOCX writes a copy with Track Changes
+via `docx-revisions` and refuses `--in-place` with `E_DOCX_IN_PLACE`; HTML apply
+is fail-closed with `E_HTML_APPLY_PENDING`. Blind auto-rewrite remains a non-goal.
 
 ## What it outputs
 
-Output depends on the command: v0.1 `audit` returns an **audit report**; the
-planned v0.2 `review`/CI also return an audit report, while `fix` will return a
-**complete revised copy** with the original untouched.
+Output depends on the command: `audit`/`review` return an **audit report**;
+`facts`/`claims` return typed graphs; `rewrite` returns a verified plan/draft;
+`apply` returns an **ApplyResult** and a revised copy with the original untouched.
 
 - a terminal summary;
 - `report.json` / `report.md`: problems, locations, reasons, suggestions, severity;
-- with the planned `rewrite` (v0.2), a proposal/redline: which section to change,
-  why, and what to preserve;
-- with the planned `fix` (v0.2), a complete revised copy plus diff, change
-  summary, and fact-drift report; **the original file is unchanged**;
-- with `diff` (shipped), a read-only fact-drift report.
+- with `rewrite`, a verified plan/redline: which section changed, why, and what
+  to preserve;
+- with `apply`, a complete revised copy plus `ApplyResult`; **the original file
+  is unchanged unless `--in-place` is explicit**;
+- with `diff`, a read-only fact-drift report.
 
 Report files are written only when you pass `--json` / `--markdown`. The source
-file is never overwritten by `review`, `check`, `rewrite`, `fix`, or `diff`; v0.2
-adds explicit `fix --in-place`, which requires confirmation, a backup, and L2/L3
-sign-off where required.
+file is never overwritten by `review`, `rewrite`, or `diff`; `apply` defaults to a
+copy, and explicit `--in-place` requires a signed signoff and a verified backup.
 
 ## 30-second demo
 
@@ -152,9 +148,9 @@ supported.
 |---|---|---|
 | Goal | sound more human, smoother | conclusions supported, plans executable, documents deliverable |
 | Unit | sentence | document, section, plan, decision |
-| Default action | rewrite in place | `review`/`check` audit only; `rewrite` proposal; `fix` revised copy without touching the source (`review`/`check`/`rewrite`/`fix` are planned v0.2; `diff` ships) |
+| Default action | rewrite in place | `review` audit only; `rewrite` verified draft; `apply` copy without touching the source, explicit signed in-place |
 | Facts | may be changed or invented | not modified in v0.1; `ledger` extracts, `audit --ledger` runs candidate rules (partial); full fact checking is v0.2 |
-| Major rewrite | overwrite | complete revised copy by default (planned v0.2); only explicit `fix --in-place` writes, with sign-off |
+| Major rewrite | overwrite | complete verified copy by default; only explicit signed `apply --in-place` writes |
 | Success metric | “sounds human” | fewer missed facts, fewer false positives, less over-editing |
 
 ChatGPT can rewrite, but it may invent facts and cannot give you a repeatable
@@ -196,8 +192,8 @@ Not yet:
 - Full fact checking (truth, freshness, completeness, source quality) —
   `ledger` extracts facts and `audit --ledger` flags candidates, but neither
   verifies them (v0.2);
-- Command-level rewrite assist: `review`/`check`, `rewrite`, `fix`, and
-  `fix --in-place` are planned (v0.2); `diff` is already read-only and shipped;
+- `review`, `rewrite`, `apply`, and `apply --in-place` have shipped; DOCX/HTML
+  remain copy-only or fail-closed for unsupported structures;
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
 
@@ -249,7 +245,7 @@ rules (plan, required content, writing quality, readability)
 audit report (problem + location + reason + suggestion)
   │
   └─ major rework: rewrite proposal (L3) → human approval;
-     planned v0.2 `fix`: revised copy + diff, `--in-place` explicit
+     `apply`: verified copy + ApplyResult; `--in-place` explicit and signed
 ```
 
 - Local-first: no network, no LLM in v0.1, no source edits in v0.1.
@@ -264,25 +260,22 @@ audit report (problem + location + reason + suggestion)
    do not hide the problem.
 3. **A document type has required content.** Do not delete risks, decisions, or
    verification just to sound human.
-4. **Report first, don't silently overwrite.** `diff` ships read-only; the
-   planned v0.2 `review`, `check`, `rewrite`, and `fix` commands never write the
-   source; only explicit `fix --in-place` writes, after confirmation + backup and
-   L2/L3 sign-off.
+4. **Report first, don't silently overwrite.** `review`/`rewrite`/`diff` never
+   write the source; `apply` defaults to a copy; only explicit signed
+   `apply --in-place` writes, after a verified backup.
 5. **No detector theater.** Audit documents; do not optimize authorship detectors.
 
 ## Status
 
-- **v0.1.0 (alpha)**: `audit`, `ledger`, and `diff` ship with deterministic
-  checks only; full fact checking is not done.
-- **v0.2.0-beta** (planned): command-level rewrite assist (`review`/`check`,
-  `rewrite`, `fix`), HTML report (JSON ships), roadmap + one argument rule,
-  10-document public benchmark with human ratings.
+- **v0.1.0 (alpha)**: `audit`, `ledger`, `diff`, `facts`, `claims`, `review`,
+  `rewrite`, `apply`, and `signoff` ship; full argument audit and truth checking
+  are not done.
+- **v0.2.0-beta** (planned): HTML report, roadmap + one argument rule, 10-document
+  public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, `fix --in-place` with L2/L3 sign-off, MCP (Model Context Protocol)
-  integrations, 30-document public benchmark.
+  audit, MCP integrations, 30-document public benchmark.
 - **v0.3.0** (planned): 300-document public benchmark, editor integrations,
-  domain packs, enterprise deployment. DOCX Track Changes apply is already part
-  of the v0.2.0 rewrite path.
+  domain packs, enterprise deployment.
 
 We will not claim “state of the art” before a public benchmark. See
 [`ROADMAP.md`](ROADMAP.md).
@@ -306,20 +299,17 @@ We will not claim “state of the art” before a public benchmark. See
 
 ## Glossary for contributors
 
-- **Rewrite proposal (L3)**: `audit` already emits an L3 proposal in v0.1; the
-  planned v0.2 `rewrite` command exposes it as a redline/patch. It proposes a
-  delete/replace/restructure, with reasons and facts to preserve; a human must
-  approve it.
-- **`fix` (planned v0.2)**: the author-facing output: a complete revised copy
-  plus diff, change summary, and fact-drift report; the original is unchanged.
-  `fix --in-place` is the explicit write path.
+- **Rewrite proposal (L3)**: `audit` emits an L3 proposal; `rewrite` verifies a
+  candidate and returns a plan/draft. A human approves the apply.
+- **`apply`**: the author-facing output: a complete verified copy plus
+  `ApplyResult`; the original is unchanged unless `--in-place` is explicit.
 - **Must fix / should fix / note (P0/P1/P2)**: severity.
 - **Fact ledger**: a checkable list of numbers, dates, units, sources, negations,
   and risks.
 - **Required content**: the questions a document type must answer, e.g. a proposal
   needs risks and trade-offs; a decision memo needs a decision request.
 - **Audit / rewrite separation**: audit finds problems; it does not edit the source.
-  Only explicit `fix --in-place` writes, with L2/L3 sign-off.
+  Only explicit `apply --in-place` writes, with L2/L3 sign-off.
 
 ## If this project is useful
 

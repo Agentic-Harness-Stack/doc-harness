@@ -7,6 +7,13 @@ Format: Keep a Changelog; versioning: SemVer.
 
 ### Added
 
+- `facts`: Fact v2 slot graph (entity/metric/value/unit/dimension/time/
+  polarity/modality/conditions/context/source).
+- `claims`: claim/evidence graph over Fact v2 spans.
+- `review`: read-only audit + facts + claims.
+- `rewrite`: verified candidate plan/draft with fact/claim drift.
+- `signoff` + `apply`: HMAC-signed apply; copy by default, explicit in-place
+  with verified backup and atomic replace.
 - `apply` writes the verified candidate bytes; Markdown/TXT structure, BOM, and
   CRLF are preserved. DOCX apply writes a copy with tracked changes via
   `docx-revisions`; `--in-place` is refused with `E_DOCX_IN_PLACE`, and
