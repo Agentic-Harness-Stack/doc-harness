@@ -35,7 +35,7 @@ benchmark is reproducible; runtime/MCP are explicitly deferred, not half-built.
 
 ## v0.2.0: full audit layer
 
-- Claim graph + claim-evidence links.
+- Cross-section consistency and argument rules on the shipped claim graph.
 - MiniCheck/ProvenanceGuard adapters; cross-section consistency.
 - Versioned genre profiles; LLM argument audit with L3 proposals.
 - Command-level defaults already shipped in v0.1: `review` audit only; `rewrite`

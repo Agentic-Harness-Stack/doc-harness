@@ -53,9 +53,8 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
 - 用 `apply` 时，给完整验证副本 + `ApplyResult`；**原文件默认不变**；
 - 用 `diff` 时，给只读的事实漂移报告。
 
-只有你显式加 `--json` / `--markdown` 才会写报告文件。`review`、`check`、
-`review`、`rewrite`、`diff` 都不会覆盖源文档；`apply` 默认写副本，显式 `apply --in-place` 需签名，
-需要确认、备份，以及 L2/L3 签核。
+只有你显式加 `--json` / `--markdown` 才会写报告文件。`review`、`rewrite`、
+`diff` 都不会覆盖源文档；`apply` 默认写副本，显式 `apply --in-place` 需签名和备份。
 
 ## 30 秒看懂
 
@@ -207,16 +206,16 @@ uv run doc-harness audit examples/quickstart/sample.md \
   └─ 需要大改时：`rewrite` 验证草案 → `apply` 写副本；`--in-place` 显式且需签名
 ```
 
-- v0.1 不联网、不调用 LLM、不改源文件。
+- v0.1 不联网、不调用 LLM；`review`/`rewrite`/`diff` 不改源文件，`apply` 默认写副本。
 - 报告带引擎/规则版本，便于追溯。
 - 报告是结构化 JSON，可接 CI；MCP 和编辑器集成在 v0.2+。
 
 ## 项目状态
 
-- **v0.1.0（alpha）**：`audit`、`ledger`、`diff` 已可用；只覆盖确定性检查，完整事实核对未做。
+- **v0.1.0（alpha）**：`audit`、`ledger`、`diff`、`facts`、`claims`、`review`、`rewrite`、`apply`、`signoff` 已可用；完整事实核对和论点审计未做。
 - **v0.2.0-beta**（计划）：HTML 报告（JSON 已有）、路线图 + 一个论证规则、10 份文档的公开评测（含人工评分）。
 - **v0.2.0**（计划）：完整论点—证据、文档类型包、LLM 论证审计、MCP（Model Context Protocol，供 AI 编辑器接入）、30 份文档的公开评测。
-- **v0.3.0**（计划）：300 份文档的公开评测、编辑器集成、领域包、企业私有化部署。DOCX Track Changes 应用已在 v0.2.0 的改写路径中。
+- **v0.3.0**（计划）：300 份文档的公开评测、编辑器集成、领域包、企业私有化部署。
 
 我们不会在公开评测之前宣称“业界最强（state of the art）”。路线图见 [`ROADMAP.md`](ROADMAP.md)。
 
