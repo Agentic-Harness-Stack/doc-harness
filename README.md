@@ -192,8 +192,6 @@ Not yet:
 - Full fact checking (truth, freshness, completeness, source quality) —
   `ledger` extracts facts and `audit --ledger` flags candidates, but neither
   verifies them (v0.2);
-- `review`, `rewrite`, `apply`, and `apply --in-place` have shipped; DOCX/HTML
-  remain copy-only or fail-closed for unsupported structures;
 - Full argument audit: does each conclusion have evidence? (v0.2);
 - MCP / editor integrations (v0.2+).
 
@@ -248,7 +246,7 @@ audit report (problem + location + reason + suggestion)
      `apply`: verified copy + ApplyResult; `--in-place` explicit and signed
 ```
 
-- Local-first: no network, no LLM in v0.1, no source edits in v0.1.
+- Local-first: no network, no LLM in v0.1; `review`/`rewrite`/`diff` never write the source, `apply` defaults to a copy.
 - Reports record engine/rule versions for traceability.
 - Reports are structured JSON, ready for CI; MCP and editor integrations are v0.2+.
 

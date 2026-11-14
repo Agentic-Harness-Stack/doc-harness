@@ -61,8 +61,8 @@ owner, dependency, acceptance, and stop/rollback markers.
 | `.pdf` | Rejected with `E_FORMAT_READ_ONLY`; read-only audit is not implemented yet |
 | `.pptx`, `.xlsx`, anything else | Rejected with `E_UNSUPPORTED_FORMAT` |
 
-Format validation runs before extraction for `audit`, `ledger`, `diff`, `review`,
-`rewrite`, and `apply`, and the extractor repeats the check. See the [format matrix](formats.md) for the full
+Format validation runs before extraction for `audit`, `ledger`, `diff`, `facts`,
+`claims`, `review`, `rewrite`, and `apply`, and the extractor repeats the check. See the [format matrix](formats.md) for the full
 scope, messages, and design constraints.
 
 ## Exit codes

@@ -22,7 +22,7 @@
 | Rule registry | PASS | 39 active rules, unique IDs |
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
-| Docs | PASS (this PR) | README EN/ZH, CLI reference, release notes, CHANGELOG, and ROADMAP now use the shipped command set and `apply` naming; re-check against the built CLI on the tag commit |
+| Docs | PENDING (merge/tag) | README EN/ZH, CLI reference, release notes, CHANGELOG, and ROADMAP use the shipped command set and `apply` naming; re-check against the built CLI on the tag commit |
 | Review gate | PASS (exact-head records) | Live `GET /repos/Agentic-Harness-Stack/doc-harness/rulesets/26587270` (2026-11-13T16:47Z): `strict_required_status_checks_policy: true`, required contexts `CI gate` + `review-gate`; `commit-lint` runs inside `CI gate` (#116, #132) |
 | License/provenance | PENDING release run | `check_licenses.py --dist dist --require-deps` must run on the release commit |
 | Changelog/version | HUMAN (entry/tag) | Commands are documented in `[Unreleased]` and release notes. Human still decides which entries move into the release entry, confirms `v0.1.0-alpha`, and checks `CITATION.cff`/`pyproject.toml` at `0.1.0` |
