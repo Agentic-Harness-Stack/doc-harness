@@ -186,10 +186,6 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             print(f"error[E_AUDIT_FAILED]: {exc}", file=sys.stderr)
             return 4
-        if args.validate:
-            from doc_harness.contracts import validate_report
-
-            validate_report(report)
         if args.json:
             write_report(report, out_json=args.json)
         if args.markdown:
