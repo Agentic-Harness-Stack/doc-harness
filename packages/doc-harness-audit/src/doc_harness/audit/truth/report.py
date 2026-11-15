@@ -129,12 +129,19 @@ def _report_id(
     return "TR-" + _sha(serialized)[:16]
 
 
+def _is_document_scope(finding: TruthFinding) -> bool:
+    if len(finding.spans) != 1:
+        return False
+    span = finding.spans[0]
+    return span.start == 0 and span.end == 0 and not span.text and span.span_quality == "degraded"
+
+
 def _downgrade_single_span_p1(findings: list[TruthFinding], policy: TruthPolicy) -> list[TruthFinding]:
     if not policy.require_two_spans_for_p1:
         return findings
     adjusted: list[TruthFinding] = []
     for finding in findings:
-        if finding.severity == "P1" and len(finding.spans) < 2:
+        if finding.severity == "P1" and len(finding.spans) < 2 and not _is_document_scope(finding):
             adjusted.append(finding.model_copy(update={"severity": "P2"}))
         else:
             adjusted.append(finding)
@@ -207,7 +214,10 @@ def build_truth_report(
                 check_id="T8",
                 status="partial",
                 scope="source-side protected fact/claim drift, blocked verification, new claims, and over-editing",
-                reason="candidate-only added facts and partial claim-evidence loss are not surfaced; negation P0 is not implemented",
+                reason=(
+                    "candidate-only added facts and partial claim-evidence loss are not surfaced; "
+                    "T8 re-extracts the source and ignores caller-supplied text/graphs; negation P0 is not implemented"
+                ),
             )
         )
         mode = "rewrite"
@@ -258,12 +268,17 @@ def build_truth_report(
             "candidate-only added facts and partial claim-evidence loss are not surfaced until the candidate "
             "block map and claim matching are exposed. Negation-flip P0 with two spans is not implemented yet."
         )
+        limitations.append(
+            "T8 re-extracts the source with the default extractor and does not reuse caller-supplied text, "
+            "blocks, or fact/claim graphs; custom ingestion may produce different anchors."
+        )
 
     return TruthReport(
         report_id=report_id,
         created_at=datetime.now(UTC).isoformat(),
         document=facts.document,
         mode=cast(Any, mode),
+        candidate_sha256=candidate_sha256,
         policy=policy,
         verdict=_verdict(coverage, findings, grounding),
         findings=findings,

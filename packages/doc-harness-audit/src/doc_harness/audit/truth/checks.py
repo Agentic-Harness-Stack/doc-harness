@@ -20,6 +20,7 @@ from doc_harness.contracts import (
 
 from ..facts.units import decimal_text, parse_number
 from ..ingest.blocks import build_block_map
+from ..rewrite import OVER_EDIT_FAIL, OVER_EDIT_WARN
 
 _TARGET_CUES = ("目标", "计划", "预期", "预计", "预算", "承诺", "规划")
 _ACTUAL_CUES = ("实际", "当前", "目前", "实测", "已完成", "现状")
@@ -458,11 +459,8 @@ def rewrite_preservation(
             )
         )
 
-    anchor = next(iter(source_facts.facts), None)
-    anchor_span = anchor.span if anchor else (source_claims[0].span if source_claims else None)
-    anchor_fact_ids = [anchor.fact_id] if anchor else []
-    anchor_claim_ids = [source_claims[0].claim_id] if source_claims else []
-    if anchor_span is not None and (verification.blocked or verification.reasons) and not findings:
+    document_span = Span(start=0, end=0, text="", quote_hash="", span_quality="degraded")
+    if verification.blocked:
         findings.append(
             _finding(
                 check_id="T8",
@@ -472,15 +470,35 @@ def rewrite_preservation(
                 title="候选改写未通过验证",
                 why="；".join(verification.reasons) or "rewrite verification blocked the candidate.",
                 fix="先修复阻断原因，再重新验证；不要绕过 rewrite/apply 门禁。",
-                spans=[anchor_span],
-                fact_ids=anchor_fact_ids,
-                claim_ids=anchor_claim_ids,
-                evidence=[Evidence(type="rule", ref="rewrite.blocked", text="; ".join(verification.reasons))],
+                spans=[document_span],
+                evidence=[
+                    Evidence(
+                        type="rule",
+                        ref="rewrite.blocked",
+                        text="; ".join(verification.reasons) or "rewrite verification blocked the candidate.",
+                    )
+                ],
                 false_positive_note="阻断可能来自范围/格式/结构问题；需要人工确认具体原因。",
                 salt=f"{result.candidate_sha256}:blocked",
             )
         )
-    if anchor_span is not None and verification.new_claim_count > 0:
+    elif verification.reasons:
+        findings.append(
+            _finding(
+                check_id="T8",
+                rule_id="DH-FACT-REWRITE-001",
+                severity="P2",
+                relation="contradicts",
+                title="候选改写有警告",
+                why="；".join(verification.reasons),
+                fix="核对验证警告；必要时缩小改动范围后重新验证。",
+                spans=[document_span],
+                evidence=[Evidence(type="rule", ref="rewrite.warn", text="; ".join(verification.reasons))],
+                false_positive_note="警告不一定意味着事实错误；需要人工确认改动是否合理。",
+                salt=f"{result.candidate_sha256}:warn",
+            )
+        )
+    if verification.new_claim_count > 0:
         findings.append(
             _finding(
                 check_id="T8",
@@ -490,27 +508,23 @@ def rewrite_preservation(
                 title="候选新增 claim 未验证",
                 why=f"候选稿新增 {verification.new_claim_count} 个 claim，truth 当前不验证新增 claim 的证据。",
                 fix="为新增 claim 补充可定位证据，或明确标为假设；不要自动接受。",
-                spans=[anchor_span],
-                fact_ids=anchor_fact_ids,
-                claim_ids=anchor_claim_ids,
+                spans=[document_span],
                 evidence=[Evidence(type="metric", ref="new_claim_count", text=str(verification.new_claim_count))],
                 false_positive_note="新增 claim 可能是合法的补充说明；需要人工确认。",
                 salt=f"{result.candidate_sha256}:new-claims",
             )
         )
-    if anchor_span is not None and verification.over_editing > 0.5:
+    if verification.over_editing > OVER_EDIT_WARN:
         findings.append(
             _finding(
                 check_id="T8",
                 rule_id="DH-FACT-REWRITE-001",
-                severity="P2",
+                severity="P1" if verification.over_editing > OVER_EDIT_FAIL else "P2",
                 relation="contradicts",
                 title="候选改写过度改写",
                 why=f"候选稿过度改写比例 {verification.over_editing:.0%}，可能引入未审计变化。",
                 fix="缩小改动范围，按最小编辑重新提交候选稿。",
-                spans=[anchor_span],
-                fact_ids=anchor_fact_ids,
-                claim_ids=anchor_claim_ids,
+                spans=[document_span],
                 evidence=[Evidence(type="metric", ref="over_editing", text=f"{verification.over_editing:.2f}")],
                 false_positive_note="大幅改写在重构场景可能合理；需要人工确认范围。",
                 salt=f"{result.candidate_sha256}:over-edit",
