@@ -4,10 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from doc_harness.audit import build_truth_report, render_truth_markdown
-from doc_harness.audit.truth.checks import date_sanity, invalid_dates
+from doc_harness.audit.truth.checks import date_sanity
 from doc_harness.contracts import (
-    DocumentInfo,
-    FactGraph,
     ProtectedFact,
     Span,
     TruthPolicy,
