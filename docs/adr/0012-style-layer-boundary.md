@@ -6,7 +6,8 @@
 - 关联：[`style-layer.md`](../architecture/style-layer.md)、
   [issue #148](https://github.com/Agentic-Harness-Stack/doc-harness/issues/148)、
   [issue #147](https://github.com/Agentic-Harness-Stack/doc-harness/issues/147)、
-  [PR #146](https://github.com/Agentic-Harness-Stack/doc-harness/pull/146)
+  [PR #146](https://github.com/Agentic-Harness-Stack/doc-harness/pull/146)、
+  [ADR-0011](0011-skill-ecosystem-boundary.md)、[ADR-0002](0002-reuse-first.md)
 - 影响面：style 维度、AI-tell 规则来源、可选语义匹配器、编辑/验证契约；
   不改变现有 CLI、schema 或运行时行为
 
@@ -69,7 +70,9 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 
 ### D7. Benchmark-first
 
-- 公开 300 篇中文技术文档 benchmark，6 个 genre，人评 span/编辑/保留约束。
+- 与 `docs/benchmarks/methodology.md` 一致：30 篇 dev + 300 篇冻结（10 genre × 30），
+  人评 span/编辑/保留约束；style 重点覆盖 proposal、architecture/ADR、standard/spec、
+  incident review、security/compliance、release/rollback 六类 genre。
 - 基线包括 Humanizer-zh、通用 LLM 改写、rules-only、hybrid。
 - 指标：span F1、误报/篇、编辑接受率、过度改写、事实/承诺 drift、盲评偏好、
   time-to-fix。
@@ -111,7 +114,7 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 
 - 设计阶段：相对链接、表格、`git diff --check`、术语一致性。
 - S1：现有 30 规则 + span + 抑制的 fixtures；不新增规则。
-- S2：100 篇 benchmark + 基线；公开方法；κ≥0.6。
+- S2：30 篇 dev benchmark + 基线；公开方法；κ≥0.6。
 - S3：style edit plan + verifier；每个编辑有正例/负例；fact drift 0；过度改写可测。
 - S4：语义匹配器对照 rules-only；只在 precision 提升时启用；abstain 测试。
 - S5：300 篇冻结集 + leaderboard；统计显著性和分 genre 报告。
@@ -140,7 +143,7 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 
 1. 将 `style-layer.md` 和本 ADR 纳入设计评审；状态改为 Accepted 后再实现。
 2. 设计 schema v2 的 `StyleFinding`/`StyleProfile`/`StyleEditPlan`/`StyleVerification`。
-3. 建立 100 篇 dev benchmark 和 Humanizer-zh/LLM/rules-only 基线。
+3. 建立 30 篇 dev benchmark 和 Humanizer-zh/LLM/rules-only 基线。
 4. 实现只读 `style` 报告；不新增规则，先证明 precision/误报。
 5. 实现最小编辑 + verifier；`apply` 保持签名和副本优先。
 6. 300 篇冻结集和公开 leaderboard 达标后，才使用“最强”表述。

@@ -28,7 +28,8 @@ oracle，不是产品模型。不做 “undetectable AI”，不承诺通过任�
 一个普通工程师用 AI 起草技术文档，交给 tech lead 评审。tech lead 一眼看出
 明显的 AI 味，就不再信任后面的结论——触发不信任的往往不是个别措辞，而是
 “这段话没有承担任何判断”。工程师于是花数小时手工改写。Doc-Harness 的目标
-是让初稿直接达到 leadership-ready。
+是让初稿直接达到 leadership-ready。这里的 leadership-ready 仅指风格上达到可提交
+状态，不声明事实、claim 或决策正确。
 
 style 层的职责是移除 AI slop，同时不压平合法的技术风格，也不改动事实与承诺：
 诊断优先，编辑可选且最小。它不是 humanization，也不做检测规避。
@@ -122,17 +123,18 @@ parse blocks/spans
   - 不引入新的 AI-tell 信号。
 - 不做全量自动改写；不做 detector evasion；不提供 “humanize” 命令。
 - 编辑接受率由人工评审衡量，不假设。
-- style edit plan 是 lead packet 的一部分；应用后必须重新跑 `rewrite`/`diff`，
+- style edit plan 是提交给 tech lead 的文档包的一部分；应用后必须重新跑 `rewrite`/`diff`，
   没有重新验证的修复不能标为 leadership-ready。
 
 ## 7. Benchmark 与 leaderboard
 
 公开 benchmark：
 
-- 300 篇中文技术文档，覆盖 6 个 genre：proposal、architecture/ADR、standard/spec、
-  incident review、security/compliance、release/rollback。
+- 与 `docs/benchmarks/methodology.md` 一致：30 篇 dev + 300 篇冻结测试
+  （10 genre × 30），冻结集不用于调参；style 重点覆盖 proposal、architecture/ADR、
+  standard/spec、incident review、security/compliance、release/rollback 六类 genre。
 - 人工标注：类别、严重度、可接受编辑、保留约束。
-- public dev/test + private hard cases；冻结集不用于调参。
+- 私有 hard cases 只作补充证据，不替换冻结集。
 - 基线：Humanizer-zh prompt、通用 LLM 改写、Doc-Harness rules-only、hybrid。
 - 指标：span precision/recall/F1、文档级误报率、编辑接受率、过度改写率、
   受保护事实/承诺 drift、盲评读者偏好、time-to-fix、分 genre/分 category。
@@ -145,8 +147,9 @@ parse blocks/spans
 - 编辑接受率 ≥80%；
 - 过度改写 ≤5%；
 - 受保护事实/承诺 drift = 0；
+- 编辑后不引入新的 AI-tell = 0；
 - 盲评读者偏好 ≥60%；
-- time-to-fix 降低 ≥30%。
+- time-to-fix 降低 ≥30%（style 专项；methodology 的 reader-task +20% 为主 gate）。
 
 300 篇冻结集和公开 leaderboard 达标前，不宣称“业界最强/SOTA”。
 
@@ -171,7 +174,7 @@ parse blocks/spans
 | 阶段 | 范围 | 退出条件 |
 |---|---|---|
 | S1 | Style report v0.1：现有 30 规则、span、抑制、category mix | 确定性；不新增规则 |
-| S2 | Benchmark v0.1：100 篇、人工标注、基线（Humanizer-zh、通用 LLM、rules-only） | 可复现；公开方法 |
+| S2 | Benchmark v0.1：30 篇 dev、人工标注、基线（Humanizer-zh、通用 LLM、rules-only） | 可复现；公开方法 |
 | S3 | Style edit plan + verifier；不自动 apply | fact drift 0；过度改写可测 |
 | S4 | 校准语义匹配器，覆盖规则无法确定检测的模式 | 相对 rules-only 提升 precision |
 | S5 | 300 篇冻结集 + 公开 leaderboard | 达到“最强”门槛 |
