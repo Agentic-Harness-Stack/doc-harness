@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -14,6 +13,7 @@ def _write(path: Path, text: str) -> Path:
 
 def test_cli_truth_read_only_default_exit_zero(tmp_path: Path) -> None:
     source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n")
+    before = source.read_text(encoding="utf-8")
     out = tmp_path / "truth.json"
     code = cli.main(["truth", str(source), "--json", str(out)])
     assert code == 0
@@ -22,7 +22,7 @@ def test_cli_truth_read_only_default_exit_zero(tmp_path: Path) -> None:
     assert report["findings"] == []
     assert any(item["status"] == "partial" for item in report["coverage"])
     assert any(item["status"] == "not_audited" for item in report["coverage"])
-    assert hashlib.sha256(source.read_bytes()).hexdigest() == report["document"]["sha256"]
+    assert source.read_text(encoding="utf-8") == before
 
 
 def test_cli_truth_fail_on_is_opt_in(tmp_path: Path) -> None:
