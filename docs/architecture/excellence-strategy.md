@@ -47,6 +47,65 @@
 
 这是一个低频、高风险、评审密集的场景。价值不在“起草更快”，而在“交付更可信”。
 
+### 3.1 核心场景：从 AI 草稿到 leadership-ready
+
+**人物：** 普通工程师或技术骨干，用 AI 起草技术方案/设计文档，需要在评审前交给 tech lead。
+
+**当前失败：** 草稿有明显的 AI 腔（套话、机械排比、翻译腔），结论和数字缺少依据；
+工程师花数小时重写，仍然不敢直接发给 tech lead，因为无法证明关键事实没被编造、
+结论有支撑、计划能执行。
+
+**目标结果：** 经过一个评审周期，文档达到 leadership-ready：
+
+- 没有明显的 AI slop，合法技术写法未被误伤；
+- 关键 claim、数字、来源可核对，或显式标为假设（不假装已验证）；
+- 结论有证据支撑，建议与正文证据不矛盾；
+- 风险、备选方案、决策请求显式存在；
+- 路线图可执行：owner、依赖、验收、停止/回退条件齐全；
+- 体裁必需件完整，读者任务明确；
+- 文档内部无矛盾。
+
+**产品承诺：** 诊断（diagnose）、核实可核的部分（verify what is checkable）、
+最小修复（minimally repair），并产出可签核的报告；不是生成一份“更像人写、但同样
+没有依据”的文档。
+
+**Golden path：**
+
+1. `review` 草稿，得到 audit / fact / claim / drift 发现；truth 判定和 style edit
+   plan 是 v0.2 能力，v0.1 只有抽取、来源存在性和漂移验证；
+2. 逐条查看 evidence、span、严重度和建议；
+3. 人工或外部 AI 修订（Doc-Harness 不静默改写）；
+4. `rewrite` 验证候选稿的受保护事实与 claim 漂移；
+5. 签名 `apply` 写入副本，原文件不动；
+6. 把报告附到评审记录，作为确定性检查与未核实项的证据；它不是事实证明。
+
+> v0.1 已交付：`audit`/`ledger`/`facts`/`claims`/`diff`/`review`/`rewrite`/`apply`/
+> `signoff`。尚未交付：外部真伪核验、语义矛盾、claim-evidence 支持判断、style
+> edit plan、lead packet。leadership-ready 是目标状态，不是 v0.1 现状。
+
+#### Leadership-ready 判定
+
+| Gate | 判定问题 | 可检查证据 |
+|---|---|---|
+| Truth | 关键数字、日期、来源、否定、条件是否可核对？ | 每个受保护事实有 span；未核实项显式标为假设；受保护事实漂移为 0（truth 判定 v0.2；v0.1 只有抽取、来源存在性和漂移验证） |
+| Argument | 结论是否有证据支撑，反方与取舍是否呈现？ | claim 有 evidence link；无 claim-正文矛盾；风险/备选/决策请求存在 |
+| Execution | 计划能否被不同的人按同一标准执行？ | owner、依赖、验收标准、停止/回退条件齐全 |
+| Style | 是否仍有明显 AI slop，且未误伤合法技术写法？ | AI-tell 发现附带剂量/共现/genre 抑制；误报在预算内 |
+| Hygiene | 体裁必需件、术语、交叉引用、内部一致性是否完整？ | genre profile 必需件齐全；无未解释缩写；无内部矛盾 |
+
+**Outcome metrics：**
+
+- time-to-leadership-ready：从拿到 AI 草稿到通过上述五门的时间；
+- % of AI drafts passing after one cycle：一个评审周期内通过五门的 AI 草稿比例；
+- unsupported claims caught per doc：每篇文档被拦截的无依据 claim/数字数；
+- reviewer / tech-lead acceptance：评审一次通过率与返工次数；
+- “would you send this to your tech lead?” 问卷：作者发送意愿的前后对比；
+- false positives：每篇误报数（目标 ≤0.15/篇）；
+- over-editing：不必要改写比例（目标 ≤5%）；
+- fact drift：apply 引入的受保护事实变化（目标 0）。
+
+以上指标与第 5 节 scorecard 的 benchmark gate 绑定；未达标前只作为设计目标，不作为对外声明。
+
 ## 4. 定位与楔子
 
 **定位：技术文档的信任层。**
@@ -90,12 +149,39 @@
 
 ## 6. 七层能力
 
-### 6.1 Truth
+### 6.1 Truth：grounding 与内部一致性
 
-- 事实台账：span、来源、freshness、confidence。
-- Claim 图：证据链接、支持/矛盾、跨章节边。
-- 来源适配器：仓库、标准、内部知识库、Web（显式启用）。
-- 硬规则：未验证的受保护事实不能 pass；`not_audited` 不能变成 `pass`。
+这里的“基本真伪判断”是一个可审计的 **grounding & internal consistency** 检查，
+不是外部事实核验：检查文档是否给出可定位来源、是否自相矛盾、数字/日期/单位/范围
+是否自洽、claim 是否有证据。它不证明来源本身正确、最新或能推出该 claim；没有发现
+也不等于文档为真。
+
+v0.2.0-beta 的 8 个确定性检查：
+
+| ID | 检查 | 默认严重度 |
+|---|---|---|
+| T1 | 同一 metric/entity/时间/条件下出现实质不同的数值 | P2；scope 完全相等且两个 span 精确时 P1 |
+| T2 | 单位/范围/百分比不合理（`5–3`、覆盖率 120%、单位冲突） | P1；歧义时 P2 |
+| T3 | 日期非法或顺序冲突（`2026-02-30`、结束早于开始） | P1/P2 |
+| T4 | 决策相关 claim 无可定位来源，或只有模糊归因 | P1/P2；提取不足时 abstain |
+| T5 | claim 与文档自身证据矛盾（方向、极性、跨节） | P1，必须有两个精确 span；否则 P2 |
+| T6 | 绝对化/普遍化 claim 无支持（所有/从不/100%/唯一） | P2；决策相关且定量时 P1 |
+| T7 | 路线图承诺与依赖/状态证据冲突 | P1，必须有两个精确 span；否则 P2 |
+| T8 | 候选改写丢失否定/条件/情态/来源/claim-evidence | 否定翻转且两个 span 精确时 P0；其余 P1/P2 |
+
+硬规则：
+
+- 事实台账：span、来源、freshness、confidence；claim 图记录 claim→fact mention，
+  不假装语义 NLI。
+- 来源适配器：仓库、标准、内部知识库、Web（显式启用）；v0.2.0-beta 不做外部检索。
+- 未验证的受保护事实不能 pass；`not_audited` 不能变成 `pass`。
+- P0 需要确定性证据 + 精确 span；LLM 不能单独产生 P0。
+- 报告必须输出 `coverage`、`limitations`、`abstained`，并对“没有发现”明确说明
+  不等于“文档为真”。
+
+v0.2.0-beta 用 10 案 truth pilot 验证，不做 precision/recall 声明；v0.2.0 再接
+来源适配器、claim-evidence 支持和跨节矛盾，LLM 只做证据绑定、校准、可 abstain 的
+补充判断。
 
 ### 6.2 Argument
 
@@ -123,6 +209,20 @@
 - 默认写副本；原地写入必须显式、签核、备份、原子替换。
 - 报告 ID、规则/模型版本、coverage、limitations、签核轨迹。
 - 不静默改写；未签核 L3 不 apply。
+
+#### 6.5.1 Repair artifact 与 lead packet
+
+只诊断不修复，工程师仍然要花几小时改稿；这是核心场景缺失的一半。v0.2 需要一个
+**建议性、最小化、可验证**的修复产物：
+
+- `FixPlan`：每条 finding 对应最小编辑（原文、建议、理由、需保留的事实/承诺、
+  预期可读性 delta），只读输出，不自动 apply。
+- `style edit plan`：style 维度的最小编辑计划；规则优先，不引入新 AI-tell。
+- `LeadPacket`：给 tech lead 的一页纸，包含 verdict、blockers、未核实 claim/数字、
+  待决策问题、改动摘要、受保护事实收据、signoff 信任级别和 limitations。
+- 修复后必须重新跑 `rewrite`/`diff`，把漂移和覆盖率写回 packet；没有重新验证的
+  修复不能标为 leadership-ready。
+- 仍然不静默改写：`apply` 需要显式签核；packet 是评审材料，不是自动批准。
 
 ### 6.6 Distribution
 
@@ -163,7 +263,7 @@ v0.2.0 前需要设计的组件：
 | 阶段 | 范围 | 退出条件 |
 |---|---|---|
 | v0.1 现在 | 确定性审计、ledger/facts/claims/diff、review/rewrite/apply/signoff、39 规则、326 测试、7 案 smoke | 当前基线 |
-| v0.2.0-beta | 10 案 benchmark、roadmap + 一个 argument rule、HTML report | 可复现 beta 切片 |
+| v0.2.0-beta | 10 案 truth pilot、fix plan（只读）、lead packet、roadmap + 一个 argument rule、HTML report | 可复现 beta 切片；fix plan 不写源文件 |
 | v0.2.0 | claim graph、MiniCheck/ProvenanceGuard、10 genre、LLM argument/L3、MCP、GitHub Action/SARIF、30 dev | P0 ≥0.85/≥0.80；零未签核 L3；MCP 安全 |
 | v0.3.0 | 300 冻结集、domain packs、编辑器/Word/Feishu、企业、多文档一致性 | P0 ≥0.90/≥0.85；误报 ≤0.15/篇；过度改写 ≤5%；才可谈“最强” |
 
@@ -175,6 +275,23 @@ v0.2.0 前需要设计的组件：
 - **工作流壁垒：** CI/PR、编辑器、MCP、Skill；报告进入评审记录。
 - **生态壁垒：** 与风格/思维 skill 互补；它们优化起草，Doc-Harness 验证交付。
 - **治理壁垒：** 开放契约、规则贡献路径、许可证/provenance、独立评审。
+
+### 9.1 高星项目增长回路
+
+高星是结果，不是目标。回路是：真实痛点 → 可见证据 → 低摩擦试用 → 可分享报告 → 社区共建。
+
+- **30 秒 demo：** 合成 AI 草稿 + `review` 前后对比报告；离线可复现，不依赖 API key。
+- **一行入口：** quickstart、`pip`/`uv` 安装、GitHub Action / pre-commit、MCP、
+  薄 Agent Skill；复用既有安装方式，不自研 installer。
+- **可信度素材：** 公开 benchmark / leaderboard 和可分享报告；每份报告带版本、
+  coverage、limitations，不用“最强”话术。
+- **中文优先：** 先做中文技术文档差异化，再补英文；进入 Feishu/Confluence/Word
+  等用户真正写文档的地方。
+- **社区共建：** genre profile 与规则接受社区贡献，路径 ≤30 分钟（模板 + fixture +
+  registry 校验）。
+- **诚实边界：** 公开 limitations；永不承诺通过 AI 检测器。
+- **不直接追 star：** 优化 time-to-first-useful-report 与报告分享率；star 跟随
+  “painful gap + visible proof”。
 
 ## 10. 非目标
 
