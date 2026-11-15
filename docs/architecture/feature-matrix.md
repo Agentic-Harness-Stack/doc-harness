@@ -5,6 +5,11 @@ Release slices (D10): **v0.2.0-beta** = diff + ledger-lite + roadmap/one argumen
 Status by release. "Current" means implemented and tested; "next" means designed
 and scheduled; "later" means not committed.
 
+> **2026-11-15 implementation note:** v0.1 now ships
+> `audit`/`ledger`/`facts`/`claims`/`diff`/`review`/`rewrite`/`apply`/`signoff`;
+> rows below that use `fix`/`check` describe the planned D12 authoring UX, not the
+> current CLI. See [CLI reference](../reference/cli.md).
+
 | Dimension | v0.1 current | v0.2 next | v0.3 later |
 |---|---|---|---|
 | Input formats | DOCX/MD/TXT/HTML writable; PDF read-only, not implemented (`E_FORMAT_READ_ONLY`); PPTX/XLSX/all other suffixes rejected (`E_UNSUPPORTED_FORMAT`) | PDF read-only audit/ingest adapter | no PPTX/XLSX; no new slide/spreadsheet scope |

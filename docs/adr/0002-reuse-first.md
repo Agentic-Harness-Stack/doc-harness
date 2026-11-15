@@ -153,3 +153,8 @@ v0.2/v0.3 输入范围按 D13 排除 PPTX/XLSX。
 - **解析、NLP、lint、事实核查、引用、MCP、评测、可观测性**：复用社区轮子。
 - **中文技术文档体裁、L1/L2/L3、事实台账、论证审计、报告契约、benchmark**：自研。
 - 先做“薄引擎 + 厚规则 + 强评测”，不要先造解析器、Agent 框架或 MCP 协议。
+
+## 相关决策
+
+- Skill 生态（Humanizer-zh、cc-thinking-skills、ArchSight Cognition）的复用边界见
+  [ADR-0011](0011-skill-ecosystem-boundary.md)。

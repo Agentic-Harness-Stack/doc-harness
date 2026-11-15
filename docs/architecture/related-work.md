@@ -6,7 +6,9 @@
 2. 哪些可以复用，哪些只能借设计，哪些不能碰？
 3. Doc-Harness 的差异化和边界在哪里？
 
-> 数据截至 2026-11-02；star 数会变化，仅用于判断赛道热度，不作为质量结论。
+> 数据截至 2026-11-15。2026-11-02 做过一次全景扫描；2026-11-15 对截图中的
+> ArchSight Cognition、Humanizer-zh、cc-thinking-skills 做了定向复核。star 数会变化，
+> 仅用于判断赛道热度，不作为质量结论。
 
 ## 1. 形态分类
 
@@ -65,12 +67,179 @@
 - Wikipedia “Signs of AI writing” 是 CC BY-SA：引用需署名，不能大段复制。
 - `Marker` GPL-3.0、`PyMuPDF` AGPL-3.0：核心不 in-process 使用。
 
+### 2.4 定向复核：截图中的三个 Agent Skill 项目（2026-11-15）
+
+**复核方法。** 全仓检索 `ash-cognition`、`Humanizer-zh`、`cc-thinking-skills`、
+`thinking-skills`、`red-team`、`认知增强` 等关键词；读取三个仓库的 README、
+`SKILL.md`、LICENSE 和目录结构；对照当前 CLI（`docs/reference/cli.md`）与 39 条
+规则注册表（其中 30 条是 AI-tell）。没有复制代码或正文。
+
+#### 2.4.1 先给结论
+
+| 问题 | 结论 | 证据 |
+|---|---|---|
+| 是否仔细参考过这三个项目？ | **没有** | 复核前三个项目名在本仓库零命中；`related-work` 没有引用 Humanizer-zh、thinking/cognition 项目；§1 另引用 `im-not-ai`、`humanize-text` 等相邻 humanizer |
+| 是否重复造轮子？ | **整体没有；AI-tell 规则层和 skill 分发层有局部重复** | 事实/claim/drift/apply 治理三个项目都没有；但 Humanizer-zh 的 31 个检查点中，15 个可直接对应到现有规则、9 个部分对应、7 个无直接对应 |
+| 是否充分借鉴？ | **不够** | 没有复用 Agent Skills 的分发约定；没有把 Humanizer-zh 作为规则来源/评测 oracle；没有把 thinking models 映射为可检查的文档产物 |
+| 设计结论 | **做审计/验证层，不做 humanizer 或 thinking-skill 目录** | 见 [ADR-0011](../adr/0011-skill-ecosystem-boundary.md) |
+
+#### 2.4.2 三个项目是什么
+
+| 项目 | 形态 | 核心资产 | 与 Doc-Harness 的重叠 | 许可 | 决策 |
+|---|---|---|---|---|---|
+| [`ArchSightLabs/archsight-cognition`](https://github.com/ArchSightLabs/archsight-cognition)（截图写作 `asrh/ash-cognition`） | Skill catalog + 多宿主 adapter + installer + 验证脚本 | 六前缀分类（`cogp/cogm/cogt/cogx/cogv/cogd`）、去人物中心的方法、组合/团队、deliverable 模板 | 低：认知/生成层；中：skill 包装、组合、适配器 | Apache-2.0 | 借分类、组合、adapter 约定；不引入 persona/voice；不复制内容 |
+| [`op7418/Humanizer-zh`](https://github.com/op7418/Humanizer-zh) | Skill（由 agent 执行的编辑指导，不是独立检测程序） | 31 个 A–F 中文检查点、保留事实/确定程度/作者声音的优先级、before/after 与保留边界、18 个短文本测试 | **高：AI-tell 词法/句式/结构** | MIT | 作为规则来源和评测 oracle；不采用 humanizer 定位；不复制 `SKILL.md` 正文/示例 |
+| [`tjboudreaux/cc-thinking-skills`](https://github.com/tjboudreaux/cc-thinking-skills) | Skill catalog + router + structural/routing evals | 28 个思维模型、`thinking-model-router`/组合、pre-mortem、red-team、证据审计（明确不宣称准确率提升） | 中：论证/风险/L3 概念；低：实现 | MIT | 选择性映射为可检查的文档 artifact；不批量导入 28 个 skill |
+
+> 截图里的 `asrh/ash-cognition` 在当前 GitHub 上对应
+> `ArchSightLabs/archsight-cognition`（概念、六前缀和 README 描述一致）；若两者
+> 并非同一仓库，引用时以当前仓库为准并再核对。截图前缀与当前 README 有差异
+> （当前为 `cogp/cogm/cogt/cogx/cogv/cogd`），避免引用失效的旧名。Humanizer-zh
+> 的截图标注为 21.0k stars，2026-11-15 页面显示约 22.9k；数量只说明生态热度。
+
+#### 2.4.3 重叠到底在哪里
+
+| 层 | Humanizer-zh | cc-thinking-skills | ArchSight Cognition | Doc-Harness |
+|---|---|---|---|---|
+| AI-tell 词法/句式/结构 | 31 检查点 | 无 | `cogt-write` 部分覆盖 | 30 条规则 |
+| 论证/决策/风险 | 无 | 28 个模型，概念层 | `cogt`/`cogd`/`cogx` | 路线图规则 + L3（面窄） |
+| 事实/claim/保真 | 保真/确定程度/作者声音约束（无台账/图） | 无 | 无 | `ledger`/`facts`/`claims`/`diff`/`rewrite` 验证 |
+| Skill 分发/多宿主安装 | 强 | 强 | 强 | **未实现** |
+| 认知模型目录/路由 | 无 | 强 | 强 | 不做（边界外） |
+| 签核/写入治理 | 文件写入边界（无签核） | 无 | 部分（review 指引，无签核） | `signoff` + `apply` |
+
+**AI-tell 规则不是代码抄袭，但确实是知识库重复建设。** `tech-deai` 是项目自有
+原型（见 vendored NOTICE），Humanizer-zh 是 MIT 的 prompt skill；从 NOTICE 和
+提交历史看，没有证据表明复制了 Humanizer-zh 的正文或代码。问题在于：同一批
+中文写作模式被维护了两份，术语、误报边界和评测口径会漂移。下面是完整映射
+（按规则标题做工程映射，不是语义等价；部分 = 只覆盖一个侧面；A1…F31 是本仓库
+按上游节字母 + 条目序号合成的标签；上游 `SKILL.md` 以 A.–F. 六节分组、条目连续
+编号 1–31（A 1–5、B 6–11 … F 26–31））：
+
+| Humanizer-zh 检查点 | Doc-Harness 规则 | 映射强度 |
+|---|---|---|
+| A1 不是 X，而是 Y | `DH-AI-SYN-001` 否定式对比 | 直接 |
+| A2 单句收尾与戏剧性碎片 | `DH-AI-SYN-004` 句尾伪深度 / `DH-AI-STRUCT-001` 正确废话 | 部分 |
+| A3 格言与伪深度 | `DH-AI-STRUCT-006` 本质化断言 | 直接 |
+| A4 起跑式铺垫 | `DH-AI-META-002` 节前预告式元叙述 | 直接 |
+| A5 与假想敌辩论 | `DH-AI-META-003` 自证式元叙述 | 部分 |
+| B6 强凑三段式 | `DH-AI-SYN-011` 空泛三段式/四字排比 | 直接 |
+| B7 句式开头复读 | 无语篇重复规则 | 无直接 |
+| B8 破折号当万能连接 | `DH-AI-SYN-005` 破折号插入 | 直接 |
+| B9 限定词堆叠 | 无直接规则；`ledger` 只保证事实情态不被改写 | 无直接 |
+| B10 生造复合词与连接号 | `DH-AI-TRANS-001` 翻译腔 | 部分 |
+| B11 被动与缺主语 | `DH-AI-SYN-008` 被字句堆叠 | 部分 |
+| C12 AI 高频词 | `DH-AI-LEX-002` / `DH-AI-LEX-003` 硬套话、软性抽象词 | 直接 |
+| C13 意义拔高 | `DH-AI-STRUCT-002` 过度拔高 | 直接 |
+| C14 模糊关联 | `DH-AI-SRC-001` 模糊归因 | 部分 |
+| C15 句尾补充式拔高 | `DH-AI-SYN-004` 句尾伪深度 | 直接 |
+| C16 宣传语 | `DH-AI-LEX-001` 宣传语/极致化表达 | 直接 |
+| C17 借权威 | `DH-AI-SRC-001` 模糊归因 | 直接 |
+| C18 回避“是／有” | `DH-AI-TRANS-001` 翻译腔 / `DH-AI-SYN-007` 名词化 | 部分 |
+| D19 粗体当装饰 | 无规则；格式层 | 无直接 |
+| D20 装饰性标题 | 无规则；格式层 | 无直接 |
+| D21 引号与中文标点 | 无规则；格式层 | 无直接 |
+| E22 客服腔 | 无直接规则；问候/客套语不在现有规则内 | 无直接 |
+| E23 知识边界免责与猜测填充 | 无规则；由 `facts`/`claims` 的证据边界处理 | 无直接 |
+| E24 首句复读标题 | `DH-AI-META-002` 节前预告式元叙述 | 部分 |
+| E25 谈论上一稿 | `DH-AI-META-003` 自证式元叙述 | 部分 |
+| F26 层叠的“的” | `DH-AI-SYN-006` 的字链/紧密偏正嵌套 | 直接 |
+| F27 “进行＋动词” | `DH-AI-SYN-007` 名词化 | 直接 |
+| F28 被字句堆叠 | `DH-AI-SYN-008` 被字句堆叠 | 直接 |
+| F29 四字词排比 | `DH-AI-SYN-011` 空泛三段式/四字排比 | 直接 |
+| F30 “随着……发展” | `DH-AI-STRUCT-007` “随着……发展”铺垫 | 直接 |
+| F31 套话收尾 | `DH-AI-STRUCT-004` 空泛支撑句 | 部分 |
+
+15/31 直接、9/31 部分、7/31 无直接或属于格式/语篇层；这些检查点共指向
+19 条不同规则，剩余 11 条 AI-tell 规则不由 Humanizer-zh 覆盖。A2 与 C15 共用
+`DH-AI-SYN-004`：C15 是句尾补充式拔高，直接；A2 还包含戏剧性碎片，故为部分。
+Doc-Harness 不应为了“覆盖”把格式层和语篇层扩成规则堆；需要时交给风格层
+adapter，并保留 Humanizer-zh 的“模式是线索，不是黑名单”原则。
+
+**分发层是另一个明确的轮子。** 三个项目都提供 Agent Skill 目录、宿主目录、
+`npx skills add` 或插件市场安装；Doc-Harness 目前只有 CLI。再自研一套安装器
+没有收益，应复用 Agent Skills 格式，把 `SKILL.md` 做成 CLI 的薄适配器。
+
+**认知模型层不应重建。** cc-thinking-skills 和 ArchSight 已经把数十个模型/视角
+做成可调用 skill。Doc-Harness 的价值不是“模型更多”，而是把少量模型变成
+**可检查的文档产物**：路线图是否有 owner/依赖/验收/停止条件，决策材料是否
+给出可逆性判断，L3 是否记录 steelman/反方意见。没有 artifact 的模型不进入
+核心规则。
+
+#### 2.4.4 复用登记（Reuse register）
+
+| ID | 能力 | 来源 | 形式/许可 | 决策 | 边界与下一步 |
+|---|---|---|---|---|---|
+| R-01 | Agent Skills 目录与安装 | 三个项目 + Agent Skills 生态 | `SKILL.md` 目录，MIT/Apache-2.0 | **Adopt** | 未来只加 `skills/doc-harness/SKILL.md` 薄适配器；不自研 installer |
+| R-02 | 31 个中文 AI 写作检查点 | Humanizer-zh | Prompt skill，MIT | **Adapt/Reference** | 维护映射表（见 §2.4.3）；不复制正文；新增规则先查重 |
+| R-03 | 保留事实/确定程度/作者声音的优先级 | Humanizer-zh | 编辑约束 | **Adopt** | 作为负例和回归测试的 oracle；不作为产品定位 |
+| R-04 | before/after + “保留”边界 | Humanizer-zh | 教学样例 | **Reference** | 只借结构；样例需自写或确认许可 |
+| R-05 | 模型路由/组合 | cc-thinking-skills | Skill + router，MIT | **Reference** | 未来可选 lens packs；核心不依赖 |
+| R-06 | pre-mortem / reversibility / steelman / opportunity cost / theory of constraints | cc-thinking-skills | 思维模型 | **Adapt** | 只映射为可检查 artifact；无 artifact 不建规则 |
+| R-07 | 红队独立性 | cc-thinking-skills + 本仓库治理 | 角色/流程 | **Adopt** | 独立会话；不得自审自签；L3 记录 dissent |
+| R-08 | 证据审计的诚实姿态 | cc-thinking-skills | 评测报告 | **Adopt** | 没有 benchmark 不宣称准确率提升；报告 limitations |
+| R-09 | 前缀分类、组合、adapter | ArchSight Cognition | Skill catalog，Apache-2.0 | **Reference** | 借词汇和适配器约定；不引入 persona/voice |
+| R-10 | deliverable 模板 | ArchSight Cognition | `cogx-*` | **Adapt** | 映射为 genre profiles（proposal/decision memo/standard） |
+| R-11 | persona/voice/创意生成 | ArchSight Cognition | Prompt skill | **Reject** | 与审计层定位冲突 |
+| R-12 | 数十个 skill 批量导入 | 两个 catalog | Prompt skill | **Reject** | 范围膨胀、评测不可控、与现有规则重叠 |
+| R-13 | humanizer 定位/检测规避 | Humanizer 家族 | 产品定位 | **Reject** | 违反 anti-pattern #2；不承诺过检测器 |
+| R-14 | 运行时依赖 prompt skill | 三个项目 | Prompt-only | **Reject** | 核心保持确定性；不把 LLM 输出当真值 |
+
+#### 2.4.5 选择性映射：思维模型 → 可检查的文档 artifact
+
+| 模型 | 可检查 artifact | Doc-Harness 落点 | 决策 |
+|---|---|---|---|
+| pre-mortem | 失败路径、预防措施、停止/回滚条件 | 路线图规则 + 风险/回滚必需件 | 已有，补强 |
+| reversibility | 可逆/不可逆判断、承诺成本 | 决策备忘录 genre profile | 计划 |
+| steel-manning | 最强反方论证、反方证据 | `L3Proposal.steelman/counterargument` | 已有契约，补验证 |
+| opportunity cost | 被放弃选项、机会成本 | 方案对比/取舍必需件 | 计划 |
+| theory of constraints | 瓶颈、依赖、吞吐约束 | 路线图依赖/瓶颈检查 | 计划 |
+| red-team | 攻击路径、可复现发现 | Adversarial Critic 角色 + 独立 review | 计划（L3/签核已有，角色待接） |
+| circle of competence | 证据边界、需要人工判断的点 | `needs_human` + `limitations` | 已有原则 |
+| scientific method | 假设、判别性证据、结论强度 | claim/evidence 图 | v0.1 图，推理待接 |
+
+不进入核心的模型：TRIZ、OODA、first-principles、JTBD、effectuation 等。它们要么
+缺少可检查的文档 artifact，要么属于工程/产品/运行时决策，不是文档审计。
+
+#### 2.4.6 选择性映射：ArchSight 分类 → Doc-Harness 层
+
+| ArchSight | 含义 | Doc-Harness 对应 | 决策 |
+|---|---|---|---|
+| `cogx-*` | 生成型 deliverable | genre profiles（proposal、decision memo、standard） | 借结构，不生成正文 |
+| `cogt-*` | 思维/审查工具 | audit dimensions、可选 lens packs | 借视角，不建 persona |
+| `cogd-*` | 结构化分歧 | steelman、counterargument、dissent 记录 | 借治理 |
+| `cogm-*` | 去人物中心的方法 | 确定性 rule families | 借组织方式 |
+| `cogp-*` | persona/学科视角 | 无 | **Reject** |
+| `cogv-*` | 风格化口吻 | 无 | **Reject** |
+
+#### 2.4.7 不该借的
+
+- **humanizer 定位**：不承诺“去 AI 味”、不承诺过 GPTZero/知网 AIGC/朱雀/Turnitin。
+- **检测规避**：不做 undetectable AI；AI-tell 只是诊断，不是 P0 依据。
+- **persona/voice/创意写作**：不是技术文档审计的核心；会把产品拉回通用写作工具。
+- **数十个 skill 全量导入**：范围失控，且大多数模型没有可检查的文档 artifact。
+- **运行时依赖 prompt skill**：核心必须保持确定性、可复现、无网络。
+- **复制第三方正文/示例**：Humanizer-zh 是 MIT、ArchSight 是 Apache-2.0，仍需
+  attribution 和 NOTICE；不能把别人的 `SKILL.md` 直接搬进本仓库。
+
+#### 2.4.8 这次设计完善落到了哪里
+
+- 新增 [ADR-0011](../adr/0011-skill-ecosystem-boundary.md)：Skill 生态复用与审计层边界。
+- 规则门槛：新增 AI-tell 规则必须写清 Humanizer-zh/tech-deai 的来源映射、负例、
+  误报说明和 benchmark delta（或明确的 no-public-case-change baseline）。
+- Skill 适配器：未来只做 `skills/doc-harness/SKILL.md` 薄封装，复用 Agent Skills
+  安装方式；不自研安装器。
+- Lens packs：未来可选、显式、版本化；只输出 advisory，不单独触发 P0。
+- 文档回收：`fix`/`check` 是未实现的计划稿，当前 CLI 以
+  `review`/`rewrite`/`apply`/`signoff` 为准；D12、feature matrix、system design
+  的同步是独立文档 issue，不与本次生态复核混在一起。
+
 ## 3. 竞品空白
 
 | 能力 | Humanizer | Linter | LLM output audit | 中文领域审校 | Doc-Harness |
 |---|---|---|---|---|---|
 | 中文技术文档 | 弱 | 弱 | 弱 | 医学/学术/公文 | **核心** |
-| 事实/来源审计 | 无 | 无 | 有（英文通用） | 部分 | **计划中** |
+| 事实/来源审计 | 无 | 无 | 有（英文通用） | 部分 | **v0.1 台账/图；真值核验 v0.2** |
 | 论证/路线图审计 | 无 | 无 | 部分 | 无 | **核心** |
 | 体裁必需件 | 无 | 无 | 无 | 有（领域） | **核心** |
 | L3 治理 | 无 | 无 | 无 | 无 | **核心** |
@@ -84,7 +253,8 @@
 ### 不做
 
 - 不做通用 humanizer；不承诺过 GPTZero/知网 AIGC/朱雀/Turnitin。
-- 不默认覆盖原文；`rewrite` 只提案，`fix` 给完整修订副本但不改原文，L3 需人工签核。
+- 不默认覆盖原文；`review` 只读，`rewrite` 只验证外部候选并给出 plan/draft/drift，
+  `apply` 默认写副本，只有显式签核的 `apply --in-place` 才写源文件，L3 需人工签核。
 - 不编造事实、数字、来源、案例、经历。
 - 不复制 CC BY-NC-SA 内容；不把 GPL/AGPL 代码放进核心。
 
@@ -98,4 +268,4 @@
 ## 5. 一句话
 
 **站在巨人肩上，但不站在他们的影子里。**  
-现有项目要么是 skill，要么是 linter，要么是玩具级 agent；Doc-Harness 的位置是“有类型契约、有 L3 治理、有 benchmark 的中文技术文档审计 Agent Runtime”。
+现有项目要么是 skill，要么是 linter，要么是生成层或玩具级 agent；Doc-Harness 的位置是“有类型契约、事实/claim 图、drift 与签核 apply 的中文技术文档审计/验证层”。
