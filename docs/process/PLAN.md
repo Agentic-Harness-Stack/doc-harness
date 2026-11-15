@@ -1,6 +1,7 @@
 # Execution plan
 
 Status: active. One big bet per sprint; no new scope until the exit gate passes.
+Strategy and scorecard: [excellence-strategy.md](../architecture/excellence-strategy.md).
 
 ## Principles
 

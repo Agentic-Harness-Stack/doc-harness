@@ -9,6 +9,8 @@
 
 **Audit first. Then fix it.**
 
+**You used AI to draft this. Run Doc-Harness before you send it to your tech lead.**
+
 **Does your technical document survive a hard review?**
 
 Doc-Harness is an audit-first tool for Chinese technical documents. v0.1 ships
@@ -41,15 +43,37 @@ Chinese technical writing has its own failure modes: translationese, officialese
 template language, and “correct but useless” statements. Generic English tools
 miss them. Doc-Harness is built for this kind of document.
 
-It is not here to make text sound more human. It is here to make documents
-**verifiable, decision-ready, and deliverable**.
+It is not here to make text sound more human. It is here to find what prevents a
+document from being **verifiable, decision-ready, and deliverable**.
+
+## Core scenario
+
+An ordinary engineer uses AI to draft a design doc or proposal. It reads well and
+looks visibly AI-generated; its numbers and conclusions have no source. Rewriting
+it takes hours, and it still feels risky to send to the tech lead.
+
+Doc-Harness targets that gap: the goal is a leadership-ready document after
+review; this is not a v0.1 shipped claim.
+
+- It extracts claims and facts, checks internal consistency and source presence
+  where implemented, and marks what cannot be verified as unverified/assumption;
+  external truth checking is v0.2.
+- It diagnoses AI style with dosage and genre suppression, so legal technical
+  writing is not flagged as “sounds like AI”.
+- It verifies candidate rewrites for fact and claim drift before a tamper-evident
+  local `apply`; it does not silently rewrite.
+
+**What v0.1 does not do:** external fact verification, source freshness, semantic
+contradiction, full argument audit, auto-rewrite, or detector evasion. Those are
+reported as `partial`/`not_applicable` plus `limitations`, not guessed
+(`not_audited` arrives in v0.2).
 
 ## What it does
 
 ```text
 Read the document → find problems → give a report
                                   ├─ where, why, and what to add
-                                  ├─ `facts` / `claims`: typed slots and claim/evidence graph
+                                  ├─ `facts` / `claims`: typed slots and a claim→fact mention graph
                                   └─ `review` / `rewrite`: read-only audit and verified draft; `apply` writes a copy or a signed in-place update
 ```
 
@@ -83,14 +107,13 @@ copy, and explicit `--in-place` requires a signed signoff and a verified backup.
 
 ```text
 FAIL  examples/quickstart/sample.md
-2 problems · 1 rewrite proposal · human approval required
-
-MUST FIX    Roadmap is not executable: missing owner, dependencies, success criteria, stop condition
-SHOULD FIX  Missing required content: risks and mitigations
+2 issues · 1 L3 proposal · signoff required
+  P0  不可执行的计划/路线图
+  P1  体裁必需件可能缺失：风险/应对
 ```
 
-> Illustrative output: the actual CLI prints Chinese issue titles and P0/P1;
-> a major rewrite is shown as an L3 proposal.
+> Actual output shape from `examples/quickstart/sample.md`: Chinese issue titles,
+> P0/P1 severity. See `examples/quickstart/expected_report.json` for the full report.
 
 For text-level findings, the report gives a quote/offset. For missing-content
 findings, it names the requirement that failed. Both include:
@@ -188,7 +211,8 @@ Works:
 - Fact ledger (`ledger`): explicit numbers, percentages, dates, units,
   negations, modalities, conditions, and sources, with spans; `audit --ledger`
   adds deterministic candidate rules and marks `fact_fidelity` as `partial`;
-- Fact v2 graph (`facts`) and claim/evidence graph (`claims`), read-only;
+- Fact v2 graph (`facts`) and a claim→fact mention graph (`claims`), read-only;
+  neither verifies truth or source quality yet;
 - Source-vs-rewrite drift (`diff`): protected facts and roadmap markers.
 
 Not yet:
@@ -238,7 +262,7 @@ for exit codes.
 document
   │
   ▼
-ingest (docx / md / txt / html; PDF read-only)
+ingest (docx / md / txt / html; PDF rejected with `E_FORMAT_READ_ONLY` in v0.1)
   │
   ▼
 rules (plan, required content, writing quality, readability)
@@ -276,8 +300,8 @@ audit report (problem + location + reason + suggestion)
 - **v0.2.0-beta** (planned): HTML report, roadmap + one argument rule, 10-document
   public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
-  audit, MCP integrations, 30-document public benchmark.
-- **v0.3.0** (planned): 300-document public benchmark, editor integrations,
+  audit, MCP integrations, 30-case public dev benchmark.
+- **v0.3.0** (planned): 300-case frozen benchmark, editor integrations,
   domain packs, enterprise deployment.
 
 We will not claim “state of the art” before a public benchmark. See
@@ -322,6 +346,7 @@ wishes.
 
 ## Design docs
 
+- Excellence strategy: [`docs/architecture/excellence-strategy.md`](docs/architecture/excellence-strategy.md)
 - Style layer: [`docs/architecture/style-layer.md`](docs/architecture/style-layer.md)
 - Chinese summary: [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
 - Full design: [`docs/architecture/system-design.md`](docs/architecture/system-design.md)

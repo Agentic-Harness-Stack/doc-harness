@@ -1,6 +1,6 @@
 # Roadmap
 
-Execution plan: [docs/process/PLAN.md](docs/process/PLAN.md) · [Sprint 1 milestone](https://github.com/Agentic-Harness-Stack/doc-harness/milestone/1)
+Execution plan: [docs/process/PLAN.md](docs/process/PLAN.md) · [Sprint 1 milestone](https://github.com/Agentic-Harness-Stack/doc-harness/milestone/1) · [Excellence strategy](docs/architecture/excellence-strategy.md)
 
 No dates. Status is evidence-driven.
 
