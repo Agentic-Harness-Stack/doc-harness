@@ -9,6 +9,8 @@
 
 **先审计，再改到能交付。**
 
+**你用 AI 起了个草稿。发给 tech lead 之前，先跑一遍 Doc-Harness。**
+
 **你的技术文档，经得起追问吗？**
 
 Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audit`、`ledger`、`diff`、`facts`、`claims`、`review`、`truth`、`rewrite`、`apply`、`signoff`。`truth` 是只读的 grounding/内部一致性报告，不做外部真伪核验。`apply` 默认写验证过的副本，显式 `--in-place` 需要签名、备份和原子替换；DOCX 输出带 Track Changes，HTML apply 为 fail-closed。它在汇报、评审、发布之前，帮你找出那些“看起来很专业、实际上没法用”的地方。
@@ -31,7 +33,22 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
 
 中文技术写作还有自己的毛病：翻译腔、公文腔、模板话，以及“正确但没用”的句子。通用英文工具很难覆盖。Doc-Harness 就是为这类文档做的。
 
-它不是为了把文字改得“更像人”，而是为了让文档**可核、可决策、可交付**。
+它不是为了把文字改得“更像人”，而是为了找出阻碍文档**可核、可决策、可交付**的问题。
+
+## 核心场景
+
+普通工程师用 AI 起草技术方案或设计文档：文字流畅、AI 味明显，数字和结论却没有来源。
+自己改几个小时，还是不敢直接发给 tech lead。
+
+Doc-Harness 瞄准这一段：目标是经过一个评审周期让文档在风格/结构上达到
+leadership-ready；这不是 v0.1 现状。
+
+- 抽取 claim 和事实，做已实现的内部一致性/来源存在性检查；核实不了的就标为未核实/假设，而不是编一个依据；外部真伪核验是 v0.2；
+- 诊断 AI 风格（剂量、共现、体裁抑制），而不是只判断“像不像 AI”；
+- 在本地防篡改签核的 `apply` 前验证候选改写的事实/claim 漂移；不静默改写。
+
+**v0.1 不做什么：** 外部事实核验、来源时效、语义矛盾、完整论点审计、自动改写、
+检测规避。这些状态标为 `not_audited`，不猜。
 
 ## 它怎么帮你
 
@@ -148,7 +165,7 @@ ChatGPT 可以帮你重写，但它可能编造事实，也不能给你可重复
 - 可读性和扫读负担检查；
 - 事实台账（`ledger`）：抽取数字、百分比、日期、单位、否定、模态、条件、来源；
   `audit --ledger` 额外运行确定性候选规则并把 `fact_fidelity` 标为 `partial`；
-- Fact v2 图（`facts`）和 claim/evidence 图（`claims`），只读；
+- Fact v2 图（`facts`）和 claim→fact mention 图（`claims`），只读；两者都还不验证真伪或来源质量；
 - 原文 vs 改写稿的受保护事实漂移（`diff`）：数字、日期、单位、否定、模态、条件、来源，以及路线图标记。
 
 还不能做：
@@ -193,7 +210,7 @@ uv run doc-harness audit examples/quickstart/sample.md \
 文档
   │
   ▼
-读取（docx / md / txt / html；PDF 只读）
+读取（docx / md / txt / html；v0.1 中 PDF 返回 `E_FORMAT_READ_ONLY`，不支持只读审计）
   │
   ▼
 规则检查（计划、文档类型、写作质量、可读性）
