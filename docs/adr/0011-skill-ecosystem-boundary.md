@@ -24,8 +24,9 @@
 本仓库现状：39 条规则（30 条 AI-tell）、`ledger`/`facts`/`claims`/`diff`、
 `review`/`rewrite`/`apply`/`signoff` 已实现；没有 skill 适配器（system design
 里只有 planned 的 `skills/doc-harness`），也没有认知模型目录。2026-11-15 的全仓
-检索没有发现对这三个项目的引用，`related-work` 只引用了 `blader/humanizer`
-上游。继续按现状扩 AI-tell 规则或自研 skill 安装器，会重复维护同一批知识，并让
+检索没有发现对这三个项目的引用；`related-work` 也没有引用 Humanizer-zh、
+thinking/cognition 项目，§1 另引用 `im-not-ai`、`humanize-text`、`sloptrim` 等相邻
+humanizer。继续按现状扩 AI-tell 规则或自研 skill 安装器，会重复维护同一批知识，并让
 产品边界向 humanizer/通用写作工具漂移。
 
 ## 决策

@@ -103,12 +103,12 @@
 |---|---|---|---|---|
 | AI-tell 词法/句式/结构 | 31 检查点 | 无 | `cogt-write` 部分覆盖 | 30 条规则 |
 | 论证/决策/风险 | 无 | 28 个模型，概念层 | `cogt`/`cogd`/`cogx` | 路线图规则 + L3（面窄） |
-| 事实/claim/保真 | 保真/情态/声音约束（无台账/图） | 无 | 无 | `ledger`/`facts`/`claims`/`diff`/`rewrite` 验证 |
+| 事实/claim/保真 | 保真/确定程度/作者声音约束（无台账/图） | 无 | 无 | `ledger`/`facts`/`claims`/`diff`/`rewrite` 验证 |
 | Skill 分发/多宿主安装 | 强 | 强 | 强 | **未实现** |
 | 认知模型目录/路由 | 无 | 强 | 强 | 不做（边界外） |
 | 签核/写入治理 | 文件写入边界（无签核） | 无 | 部分（review 指引，无签核） | `signoff` + `apply` |
 
-表中“无”指没有台账/claim 图或签核工件；Humanizer-zh 的保真/情态/声音约束与文件写入边界仍作为 ADR-0011 的评测 oracle 和负向测试来源。
+表中 Humanizer-zh 的“无”指没有台账/claim 图或签核工件；其保真/确定程度/作者声音约束用于规则来源与评测 oracle，文件写入边界仅作对照。
 
 **AI-tell 规则不是代码抄袭，但确实是知识库重复建设。** `tech-deai` 是项目自有
 原型（见 vendored NOTICE），Humanizer-zh 是 MIT 的 prompt skill；从 NOTICE 和
