@@ -140,7 +140,7 @@ parse blocks/spans
 - 基线：Humanizer-zh prompt、通用 LLM 改写、Doc-Harness rules-only、hybrid。
 - 指标：span precision/recall/F1、文档级误报率、编辑接受率、过度改写率、
   受保护事实/承诺 drift、盲评读者偏好、time-to-fix、分 genre/分 category。
-- 公开方法、rubric、标注一致性（κ≥0.6）和结果；leaderboard 让结论可证伪。
+- 公开方法、rubric、标注一致性（Krippendorff's α≥0.6）和结果；leaderboard 让结论可证伪。
 
 “最强”门槛（目标，不是现状）：
 
@@ -165,7 +165,7 @@ parse blocks/spans
   - `StyleEditPlan`：finding_id、original、proposed、preserve、expected_delta。
   - `StyleVerification`：fact_drift、claim_drift、over_editing、readability_delta。
   - `StyleBenchmark`：case、labels、baseline、metrics。
-- CLI：`doc-harness style <doc>` 只读；`audit --style` 集成 findings；`rewrite` 可消费
+- CLI（规划，需 schema v2 与独立 RFC；当前 CLI 不变）：`doc-harness style <doc>` 只读；`audit --style` 集成 findings；`rewrite` 可消费
   candidate；`apply` 保持签名。
 - 配置：per-genre 阈值、waiver、误报预算。
 - 集成：CI style gate（warn/fail）、编辑器 quick fix、MCP tool、Skill adapter。
@@ -185,7 +185,7 @@ parse blocks/spans
 
 | 风险 | 对策 |
 |---|---|
-| 主观性/标注分歧 | rubric、κ≥0.6、adjudication、分类示例 |
+| 主观性/标注分歧 | rubric、Krippendorff's α≥0.6、adjudication、分类示例 |
 | 合法技术写法被误报 | genre profile、上下文抑制、误报预算 |
 | 过度改写 | 最小编辑、接受率、verifier |
 | 事实/承诺丢失 | 受保护 span、diff、签名 apply |
