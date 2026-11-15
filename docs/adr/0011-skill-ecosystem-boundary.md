@@ -24,10 +24,10 @@
 本仓库现状：39 条规则（30 条 AI-tell）、`ledger`/`facts`/`claims`/`diff`、
 `review`/`rewrite`/`apply`/`signoff` 已实现；没有 skill 适配器（system design
 里只有 planned 的 `skills/doc-harness`），也没有认知模型目录。2026-11-15 的全仓
-检索没有发现对这三个项目的引用；`related-work` 也没有引用 Humanizer-zh、
-thinking/cognition 项目，§1 另引用 `im-not-ai`、`humanize-text`、`sloptrim` 等相邻
-humanizer。继续按现状扩 AI-tell 规则或自研 skill 安装器，会重复维护同一批知识，并让
-产品边界向 humanizer/通用写作工具漂移。
+复核前仓内检索没有发现对这三个项目的引用；`related-work` 当时也没有引用
+Humanizer-zh、thinking/cognition 项目，§1 另引用 `im-not-ai`、`humanize-text`、
+`sloptrim` 等相邻 humanizer/detector。继续按现状扩 AI-tell 规则或自研 skill 安装器，
+会重复维护同一批知识，并让产品边界向 humanizer/通用写作工具漂移。
 
 ## 决策
 
@@ -96,7 +96,8 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 任何新能力/规则在实现前，必须在 `related-work.md` 的复用登记中新增一行：
 来源、形式/许可、重叠（可并入能力或边界列）、决策（Adopt/Adapt/Reference/Reject，
 允许组合）、边界与下一步、证据（链接到规则、fixture 或 benchmark）。Owner 由
-对应 ADR/规则的 owner 记录。未登记的能力不进入实现；没有负例的规则不合入。
+对应 ADR/规则的 owner 记录。本轮登记以来源和决策为主；证据在规则/适配器落地时
+补链接。未登记的能力不进入实现；没有负例的规则不合入。
 
 ## 备选方案
 

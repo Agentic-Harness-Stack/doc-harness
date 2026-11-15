@@ -108,8 +108,6 @@
 | 认知模型目录/路由 | 无 | 强 | 强 | 不做（边界外） |
 | 签核/写入治理 | 文件写入边界（无签核） | 无 | 部分（review 指引，无签核） | `signoff` + `apply` |
 
-表中 Humanizer-zh 的“无”指没有台账/claim 图或签核工件；其保真/确定程度/作者声音约束用于规则来源与评测 oracle，文件写入边界仅作对照。
-
 **AI-tell 规则不是代码抄袭，但确实是知识库重复建设。** `tech-deai` 是项目自有
 原型（见 vendored NOTICE），Humanizer-zh 是 MIT 的 prompt skill；从 NOTICE 和
 提交历史看，没有证据表明复制了 Humanizer-zh 的正文或代码。问题在于：同一批
