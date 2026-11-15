@@ -25,6 +25,16 @@ def test_cli_truth_read_only_default_exit_zero(tmp_path: Path) -> None:
     assert source.read_text(encoding="utf-8") == before
 
 
+def test_cli_truth_candidate_surfaces_rewrite_drift(tmp_path: Path) -> None:
+    source = _write(tmp_path / "source.md", "# 方案\n\n资源按 70% 用于平台开发。\n")
+    candidate = _write(tmp_path / "candidate.md", "# 方案\n\n资源按 50% 用于平台开发。\n")
+    out = tmp_path / "truth.json"
+    assert cli.main(["truth", str(source), "--candidate", str(candidate), "--json", str(out)]) == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["mode"] == "rewrite"
+    assert any(finding["rule_id"] == "DH-FACT-REWRITE-001" for finding in report["findings"])
+
+
 def test_cli_truth_fail_on_is_opt_in(tmp_path: Path) -> None:
     source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n")
     assert cli.main(["truth", str(source), "--fail-on", "P1"]) == 0

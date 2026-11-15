@@ -11,8 +11,9 @@ Format: Keep a Changelog; versioning: SemVer.
   polarity/modality/conditions/context/source).
 - `claims`: claim/evidence graph over Fact v2 spans.
 - `truth`: read-only grounding and internal-consistency report with T1
-  same-metric numeric conflicts, T2 reversed ranges/share percentages, and T3
-  full-year invalid dates; T4–T8 are `not_audited`/`skipped`. No LLM, network, or source write.
+  same-metric numeric conflicts, T2 reversed ranges/share percentages, T3
+  full-year invalid dates, and T8 candidate fact/claim drift; T4–T7 are
+  `not_audited`. No LLM, network, or source write.
 - `review --truth`: include the truth report in the read-only review payload.
 - `review`: read-only audit + facts + claims.
 - `rewrite`: verified candidate plan/draft with fact/claim drift.

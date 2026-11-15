@@ -7,12 +7,16 @@ from doc_harness.audit import build_truth_report, render_truth_markdown
 from doc_harness.contracts import TruthPolicy, TruthReport
 
 
-def _report(text: str, *, policy: TruthPolicy | None = None):
+def _report(text: str, candidate: str | None = None, *, policy: TruthPolicy | None = None):
     with TemporaryDirectory() as directory:
         root = Path(directory)
         source = root / "source.md"
         source.write_text(text, encoding="utf-8", newline="\n")
-        return build_truth_report(source, policy=policy)
+        candidate_path = None
+        if candidate is not None:
+            candidate_path = root / "candidate.md"
+            candidate_path.write_text(candidate, encoding="utf-8", newline="\n")
+        return build_truth_report(source, candidate=candidate_path, policy=policy)
 
 
 def test_t1_same_metric_conflict_is_p1() -> None:
@@ -52,6 +56,54 @@ def test_t2_clean_and_absolute_growth_cases() -> None:
 def test_t3_end_to_end_invalid_date() -> None:
     report = _report("# 计划\n\n计划于 2026-02-30 上线。\n")
     assert any(finding.rule_id == "DH-FACT-DATE-002" for finding in report.findings)
+
+
+def test_t8_surfaces_candidate_fact_drift() -> None:
+    report = _report(
+        "# 方案\n\n资源按 70% 用于平台开发，20% 用于试点。\n",
+        candidate="# 方案\n\n资源按 50% 用于平台开发，20% 用于试点。\n",
+    )
+    assert report.mode == "rewrite"
+    assert [finding.check_id for finding in report.findings] == ["T8"]
+    assert report.findings[0].rule_id == "DH-FACT-REWRITE-001"
+    assert report.findings[0].severity == "P2"
+    assert "70%" in report.findings[0].why
+
+
+def test_t8_p1_when_policy_allows_single_span() -> None:
+    report = _report(
+        "# 方案\n\n资源按 70% 用于平台开发。\n",
+        candidate="# 方案\n\n资源按 50% 用于平台开发。\n",
+        policy=TruthPolicy(require_two_spans_for_p1=False),
+    )
+    assert report.findings[0].severity == "P1"
+
+
+def test_t8_identical_candidate_has_no_findings() -> None:
+    source = "# 方案\n\n资源按 70% 用于平台开发，20% 用于试点。\n"
+    report = _report(source, candidate=source)
+    assert report.mode == "rewrite"
+    assert report.findings == []
+
+
+def test_t8_report_id_changes_with_candidate() -> None:
+    source = "# 方案\n\n资源按 70% 用于平台开发。\n"
+    first = _report(source, candidate="# 方案\n\n资源按 50% 用于平台开发。\n")
+    second = _report(source, candidate="# 方案\n\n资源按 60% 用于平台开发。\n")
+    assert first.report_id != second.report_id
+
+
+def test_t8_claim_drift_uses_registered_rule() -> None:
+    report = _report(
+        "# 结果\n\n覆盖率提升 20%，来源：2026 Q3 监控报告。\n",
+        candidate="# 结果\n\n覆盖率有所提升。\n",
+    )
+    rules = {finding.rule_id for finding in report.findings}
+    assert "DH-FACT-CLAIM-001" in rules
+    claim_finding = next(finding for finding in report.findings if finding.rule_id == "DH-FACT-CLAIM-001")
+    assert claim_finding.claim_ids
+    assert claim_finding.severity in {"P1", "P2"}
+
 
 
 def test_unchecked_claims_are_honest() -> None:

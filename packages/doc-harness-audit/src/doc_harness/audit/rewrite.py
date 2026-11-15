@@ -218,10 +218,23 @@ def _rewrite_fact_key(fact) -> tuple[Any, ...]:
 
 
 def _closest_draft_fact(source_fact, draft_facts):
-    for fact in draft_facts:
-        if fact.kind == source_fact.kind:
-            return fact
-    return None
+    candidates = [fact for fact in draft_facts if fact.kind == source_fact.kind]
+    if not candidates:
+        return None
+
+    def score(fact) -> float:
+        value = 0.0
+        for attribute in ("metric", "entity", "dimension", "unit"):
+            source_value = getattr(source_fact, attribute)
+            draft_value = getattr(fact, attribute)
+            if source_value and source_value == draft_value:
+                value += 2.0
+            elif source_value and draft_value:
+                value -= 1.0
+        value -= min(abs(fact.span.start - source_fact.span.start) / 200.0, 2.0)
+        return value
+
+    return max(candidates, key=score)
 
 
 def verify_rewrite(
@@ -337,8 +350,9 @@ def reconstruct_mismatch(source_text: str, draft_text: str, plan: RewritePlan) -
 def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> RewriteResult:
     source_path = Path(source_path)
     candidate_bytes = Path(candidate_path).read_bytes()
-    if Path(candidate_path).suffix.lower() == ".docx":
-        fd, candidate_copy = tempfile.mkstemp(suffix=".docx")
+    candidate_suffix = Path(candidate_path).suffix.lower()
+    if candidate_suffix in {".docx", ".html"}:
+        fd, candidate_copy = tempfile.mkstemp(suffix=candidate_suffix)
         try:
             with os.fdopen(fd, "wb") as handle:
                 handle.write(candidate_bytes)
@@ -359,7 +373,7 @@ def rewrite_document(source_path: str | Path, candidate_path: str | Path) -> Rew
         verification_sha256=verification_digest(verification),
         candidate_b64=base64.b64encode(candidate_bytes).decode("ascii"),
         candidate_sha256=hashlib.sha256(candidate_bytes).hexdigest(),
-        candidate_suffix=Path(candidate_path).suffix.lower(),
+        candidate_suffix=candidate_suffix,
     )
 
 
