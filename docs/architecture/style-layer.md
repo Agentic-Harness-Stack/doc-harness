@@ -81,8 +81,9 @@ style 层的职责是移除 AI slop，同时不压平合法的技术风格，也
 3. **上下文感知**：剂量、共现、章节角色、genre 基线、作者基线、引用/代码/表格保护。
 4. **最小编辑 + 保真验证**：每个编辑绑定 finding；保护数字/日期/单位/否定/承诺；
    验证事实漂移、claim 漂移、过度改写、可读性变化。
-5. **公开 benchmark + leaderboard**：300 篇中文技术文档、6 个 genre、人工标注；
-   基线包括 Humanizer-zh、通用 LLM 改写、纯规则、混合。
+5. **公开 benchmark + leaderboard**：300 篇中文技术文档、10 个 genre（见
+   `docs/benchmarks/case-design.md`）、人工标注；基线包括 Humanizer-zh、通用 LLM
+   改写、纯规则、混合。
 6. **工作流集成**：CI style gate、编辑器 quick fix、MCP/Skill；把 time-to-fix 作为
    产品指标，而不只是检测 F1。
 
@@ -131,8 +132,9 @@ parse blocks/spans
 公开 benchmark：
 
 - 与 `docs/benchmarks/methodology.md` 一致：30 篇 dev + 300 篇冻结测试
-  （10 genre × 30），冻结集不用于调参；style 重点覆盖 proposal、architecture/ADR、
-  standard/spec、incident review、security/compliance、release/rollback 六类 genre。
+  （10 genre × 30，见 `docs/benchmarks/case-design.md`），冻结集不用于调参；style
+  重点覆盖 proposal、architecture、standard，以及 report/prd 中的 incident、
+  security/compliance、release/rollback 场景。
 - 人工标注：类别、严重度、可接受编辑、保留约束。
 - 私有 hard cases 只作补充证据，不替换冻结集。
 - 基线：Humanizer-zh prompt、通用 LLM 改写、Doc-Harness rules-only、hybrid。
