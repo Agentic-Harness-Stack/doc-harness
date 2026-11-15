@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 
@@ -19,6 +20,7 @@ from doc_harness.contracts import (
 )
 
 from ..facts.units import decimal_text, parse_number
+from ..ingest.blocks import build_block_map
 
 _TARGET_CUES = ("目标", "计划", "预期", "预计", "预算", "承诺", "规划")
 _ACTUAL_CUES = ("实际", "当前", "目前", "实测", "已完成", "现状")
@@ -26,8 +28,10 @@ _SPLIT_CUES = ("分别", "其中", "拆分", "各类", "各项")
 _SHARE_CUES = ("覆盖率", "占比", "比例", "完成率", "可用性", "成功率")
 _GROWTH_CUES = ("增长", "同比", "环比", "提升", "下降", "降低", "增速", "百分点")
 _GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高到")
-_TIME_CUE_RE = re.compile(r"(?:19|20)\d{2}|Q[1-4]|第?[一二三四]季度|\d{1,2}\s*月")
+_TIME_CUE_RE = re.compile(r"(?:19|20)\d{2}\s*年|(?:19|20)\d{2}[-/]\d{1,2}|Q[1-4]|第?[一二三四]季度|\d{1,2}\s*月")
 _FULL_DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?")
+_PROSE_BLOCK_TYPES = frozenset({"heading", "paragraph", "list_item"})
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 
 
 def _finding_id(
@@ -110,8 +114,9 @@ def _role_shift(left: ProtectedFact, right: ProtectedFact) -> bool:
 
 
 def _time_cue(fact: ProtectedFact) -> str:
-    scope = " ".join([*fact.section_path, fact.context])
-    match = _TIME_CUE_RE.search(scope)
+    match = _TIME_CUE_RE.search(fact.context or fact.text)
+    if match is None:
+        match = _TIME_CUE_RE.search(" ".join(fact.section_path))
     return match.group(0) if match else ""
 
 
@@ -152,7 +157,11 @@ def _display_normalized(text: str, kind: str) -> str:
 
 
 def numeric_inconsistencies(facts: list[ProtectedFact], *, require_two_spans_for_p1: bool = True) -> list[TruthFinding]:
-    """T1: same extracted metric/entity/unit/dimension has different values."""
+    """T1: same extracted metric/entity/unit/dimension has different values.
+
+    ``require_two_spans_for_p1`` is kept for call-site compatibility; the report
+    applies that policy globally, so a two-span T1 stays P1 when it is disabled.
+    """
     groups: dict[tuple[str, str, str, str], list[ProtectedFact]] = {}
     for fact in facts:
         if fact.kind not in {"number", "percentage"}:
@@ -178,7 +187,7 @@ def numeric_inconsistencies(facts: list[ProtectedFact], *, require_two_spans_for
                     and right.span.span_quality == "exact"
                     and left.section_path == right.section_path
                 )
-                severity = "P1" if exact and require_two_spans_for_p1 else "P2"
+                severity = "P1" if exact else "P2"
                 findings.append(
                     _finding(
                         check_id="T1",
@@ -293,33 +302,63 @@ def date_sanity(facts: list[ProtectedFact]) -> list[TruthFinding]:
     return findings
 
 
-def invalid_dates(text: str) -> list[TruthFinding]:
-    """T3 text-level fallback for full-year dates the fact extractor normalizes."""
+def _date_key(text: str) -> str:
+    return re.sub(r"\s+", "", text)
+
+
+def _blank_comments(text: str) -> str:
+    return _HTML_COMMENT_RE.sub(lambda match: " " * len(match.group(0)), text)
+
+
+def invalid_dates(
+    text: str,
+    blocks: list[dict] | None = None,
+    *,
+    known: Iterable[str] = (),
+) -> list[TruthFinding]:
+    """T3 text-level fallback for full-year dates the fact extractor normalizes.
+
+    Only prose blocks (heading, paragraph, list_item) are scanned; code, tables,
+    comments, and revisions are excluded. Dates already reported by
+    ``date_sanity`` are suppressed through ``known``.
+    """
+    known_keys = {_date_key(item) for item in known}
+    fallback_blocks = blocks if blocks is not None else [{"type": "paragraph", "text": text}]
     findings: list[TruthFinding] = []
-    for match in _FULL_DATE_RE.finditer(text):
-        year, month, day = (int(part) for part in match.groups())
-        try:
-            date(year, month, day)
-        except ValueError:
-            span = Span(
-                start=match.start(),
-                end=match.end(),
-                text=match.group(0),
-                quote_hash=hashlib.sha256(match.group(0).encode("utf-8")).hexdigest(),
-                span_quality="degraded",
-            )
-            findings.append(
-                _finding(
-                    check_id="T3",
-                    rule_id="DH-FACT-DATE-002",
-                    severity="P1",
-                    relation="contradicts",
-                    title="日期非法",
-                    why=f"日期 {match.group(0)} 无法解析为合法日历日期。",
-                    fix="核对年月日、闰年和月份天数；不要猜测正确日期。",
-                    spans=[span],
-                    evidence=[Evidence(type="rule", ref="DH-FACT-DATE-002", text=match.group(0))],
-                    false_positive_note="只在完整年月日无法通过日历时触发；季度、相对时间和自定义格式不在此范围。",
+    for block in build_block_map(text, fallback_blocks).blocks:
+        if not block.anchored or block.type not in _PROSE_BLOCK_TYPES:
+            continue
+        scan_text = _blank_comments(block.text)
+        for match in _FULL_DATE_RE.finditer(scan_text):
+            raw = match.group(0)
+            if _date_key(raw) in known_keys:
+                continue
+            year, month, day = (int(part) for part in match.groups())
+            try:
+                date(year, month, day)
+            except ValueError:
+                span = Span(
+                    start=block.start + match.start(),
+                    end=block.start + match.end(),
+                    text=raw,
+                    block_id=block.block_id,
+                    block_offset_start=match.start(),
+                    block_offset_end=match.end(),
+                    quote_hash=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+                    span_quality="degraded",
                 )
-            )
+                findings.append(
+                    _finding(
+                        check_id="T3",
+                        rule_id="DH-FACT-DATE-002",
+                        severity="P1" if span.span_quality == "exact" else "P2",
+                        relation="contradicts",
+                        title="日期非法",
+                        why=f"日期 {raw} 无法解析为合法日历日期。",
+                        fix="核对年月日、闰年和月份天数；不要猜测正确日期。",
+                        spans=[span],
+                        evidence=[Evidence(type="rule", ref="DH-FACT-DATE-002", text=raw)],
+                        false_positive_note="只在完整年月日无法通过日历时触发；季度、相对时间和自定义格式不在此范围。",
+                    )
+                )
     return findings

@@ -69,7 +69,11 @@ def _verdict(
 ) -> TruthVerdict:
     """Compute the verdict and counters from coverage, findings, and grounding.
 
-    ``clean`` requires every item to be ``audited`` and zero findings.
+    ``clean`` is only possible when every check is ``audited`` and there are no
+    findings. Any ``partial``/``not_audited``/``skipped``/``abstained`` coverage
+    keeps the report in ``review``; it never becomes a pass. The ``clean``
+    branch stays in place for future completeness even though T4–T8 currently
+    make it unreachable.
     """
     grounding_items = grounding or []
     p0 = sum(1 for finding in findings if finding.severity == "P0")
@@ -150,7 +154,8 @@ def build_truth_report(
     inconsistency was found; it does not mean the document is true.
 
     ``fact_graph`` and ``claim_graph`` may be supplied by callers that already
-    extracted them, which avoids a second extraction pass.
+    extracted them, which avoids rebuilding them; block metadata is still
+    extracted so the text-level date fallback stays block-aware.
     """
     path = Path(path)
     policy = policy or TruthPolicy()
@@ -160,6 +165,7 @@ def build_truth_report(
                 raise ValueError("supplied graph document path does not match the report path")
         if fact_graph.document.sha256 != claim_graph.document.sha256:
             raise ValueError("supplied fact_graph/claim_graph document sha256 mismatch")
+    blocks: list[dict]
     if text is None or fact_graph is None or claim_graph is None:
         extracted_text, blocks = extract(path)
         if text is None:
@@ -168,6 +174,8 @@ def build_truth_report(
             fact_graph = build_fact_graph(path, text=extracted_text, blocks=blocks)
         if claim_graph is None:
             claim_graph = build_claim_graph(path, text=extracted_text, blocks=blocks, fact_graph=fact_graph)
+    else:
+        _, blocks = extract(path)
     facts = fact_graph
     claims = claim_graph
 
@@ -176,7 +184,10 @@ def build_truth_report(
     findings.extend(range_sanity(facts.facts))
     findings.extend(percentage_sanity(facts.facts))
     findings.extend(date_sanity(facts.facts))
-    findings.extend(invalid_dates(text))
+    known_invalid_dates = [
+        fact.text for fact in facts.facts if fact.kind == "date" and fact.value.startswith("invalid:")
+    ]
+    findings.extend(invalid_dates(text, blocks, known=known_invalid_dates))
 
     coverage = [item.model_copy() for item in _COVERAGE]
     mode = "deterministic"
