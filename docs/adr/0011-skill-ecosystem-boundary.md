@@ -113,8 +113,6 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 - 不新增运行时依赖；skill 适配器和 lens packs 都是可选的。
 - 现有 AI-tell 规则保持行为不变；映射只用于来源和评测，不改变判定。
 - Humanizer-zh/ArchSight/cc-thinking-skills 的内容不进入核心包。
-- ADR-0002 对 humanizer 工具/定位的拒绝仍然有效；本 ADR 只允许 Humanizer-zh
-  的检查点作为来源与评测 oracle，不引入运行时依赖或 humanizer 产品定位。
 
 ## 安全与许可
 
