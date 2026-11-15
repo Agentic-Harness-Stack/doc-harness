@@ -1,8 +1,8 @@
 # Architecture Decision Records
 
 ADR-0001 and ADR-0002 are accepted. ADR-0003–0010 are required by D11 before the
-corresponding implementation starts; ADR-0011 extends the reuse boundary. All are
-**proposed** until accepted.
+corresponding implementation starts; ADR-0011 extends the reuse boundary.
+ADR-0003–0011 are **proposed** until accepted.
 
 | ADR | Decision | Status | Owner | Target |
 |---|---|---|---|---|

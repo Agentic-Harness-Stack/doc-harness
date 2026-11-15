@@ -48,8 +48,9 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 
 ### D3. Humanizer-zh：参考实现和评测 oracle，不是产品模型
 
-- 31 个 A–F 检查点作为 AI-tell 层的参考目录；现有 30 条 AI-tell 规则中 15 条
-  直接对应、10 条部分对应（完整映射见 `related-work.md` §2.4.3）。
+- 31 个 A–F 检查点作为 AI-tell 层的参考目录；其中 15 个检查点可直接映射到
+  现有规则、10 个部分映射、6 个无直接对应（完整映射见
+  `related-work.md` §2.4.3；多个检查点可能指向同一规则）。
 - 保留其“模式是线索，不是黑名单”和“事实/确定程度/作者声音优先”的约束，作为
   负例与回归测试的 oracle。
 - **不复制** `SKILL.md` 正文、示例或词表；如需引用，保留 MIT attribution。
@@ -152,7 +153,7 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 
 ## 后续
 
-1. 建立 AI-tell 规则到 Humanizer-zh A–F 的完整映射表（当前只有最小样例）。
+1. 维护 AI-tell 规则到 Humanizer-zh A–F 的完整映射表，并在新增/修改规则时更新。
 2. 设计并实现 `skills/doc-harness/SKILL.md` 薄适配器；复用宿主安装方式。
 3. 定义 lens pack 的 data schema 和验证脚本；先做一个只读、无 LLM 的样例。
 4. 完成 D12/feature matrix/system design 的逐段回收：已加 2026-11-15 状态注记，
