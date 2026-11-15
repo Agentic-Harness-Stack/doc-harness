@@ -67,23 +67,23 @@
 - Wikipedia “Signs of AI writing” 是 CC BY-SA：引用需署名，不能大段复制。
 - `Marker` GPL-3.0、`PyMuPDF` AGPL-3.0：核心不 in-process 使用。
 
-## 2.4 定向复核：截图中的三个 Agent Skill 项目（2026-11-15）
+### 2.4 定向复核：截图中的三个 Agent Skill 项目（2026-11-15）
 
 **复核方法。** 全仓检索 `ash-cognition`、`Humanizer-zh`、`cc-thinking-skills`、
 `thinking-skills`、`red-team`、`认知增强` 等关键词；读取三个仓库的 README、
 `SKILL.md`、LICENSE 和目录结构；对照当前 CLI（`docs/reference/cli.md`）与 39 条
 规则注册表（其中 30 条是 AI-tell）。没有复制代码或正文。
 
-### 2.4.1 先给结论
+#### 2.4.1 先给结论
 
 | 问题 | 结论 | 证据 |
 |---|---|---|
 | 是否仔细参考过这三个项目？ | **没有** | 复核前三个项目名在本仓库零命中；`related-work` 只引用了 `blader/humanizer` 上游，没有引用中文修订版 Humanizer-zh；没有任何 thinking/cognition 项目 |
-| 是否重复造轮子？ | **整体没有；AI-tell 规则层和 skill 分发层有局部重复** | 事实/claim/drift/apply 治理三个项目都没有；但 30 条 AI-tell 规则与 Humanizer-zh 的 31 个检查点处于同一问题空间，15 条直接对应、10 条部分对应 |
+| 是否重复造轮子？ | **整体没有；AI-tell 规则层和 skill 分发层有局部重复** | 事实/claim/drift/apply 治理三个项目都没有；但 Humanizer-zh 的 31 个检查点中，15 个可直接对应到现有规则、10 个部分对应、6 个无直接对应 |
 | 是否充分借鉴？ | **不够** | 没有复用 Agent Skills 的分发约定；没有把 Humanizer-zh 作为规则来源/评测 oracle；没有把 thinking models 映射为可检查的文档产物 |
 | 设计结论 | **做审计/验证层，不做 humanizer 或 thinking-skill 目录** | 见 [ADR-0011](../adr/0011-skill-ecosystem-boundary.md) |
 
-### 2.4.2 三个项目是什么
+#### 2.4.2 三个项目是什么
 
 | 项目 | 形态 | 核心资产 | 与 Doc-Harness 的重叠 | 许可 | 决策 |
 |---|---|---|---|---|---|
@@ -97,7 +97,7 @@
 > （当前为 `cogp/cogm/cogt/cogx/cogv/cogd`），避免引用失效的旧名。Humanizer-zh
 > 的截图标注为 21.0k stars，2026-11-15 页面显示约 22.9k；数量只说明生态热度。
 
-### 2.4.3 重叠到底在哪里
+#### 2.4.3 重叠到底在哪里
 
 | 层 | Humanizer-zh | cc-thinking-skills | ArchSight Cognition | Doc-Harness |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@
 | B9 限定词堆叠 | 无直接规则；`ledger` 只保证事实情态不被改写 | 无直接 |
 | B10 生造复合词与连接号 | `DH-AI-TRANS-001` 翻译腔 | 部分 |
 | B11 被动与缺主语 | `DH-AI-SYN-008` 被字句堆叠 | 部分 |
-| C12 AI 高频词 | `DH-AI-LEX-002`/`003` 硬套话、软性抽象词 | 直接 |
+| C12 AI 高频词 | `DH-AI-LEX-002` / `DH-AI-LEX-003` 硬套话、软性抽象词 | 直接 |
 | C13 意义拔高 | `DH-AI-STRUCT-002` 过度拔高 | 直接 |
 | C14 模糊关联 | `DH-AI-SRC-001` 模糊归因 | 部分 |
 | C15 句尾补充式拔高 | `DH-AI-SYN-004` 句尾伪深度 | 直接 |
@@ -148,8 +148,9 @@
 | F30 “随着……发展” | `DH-AI-STRUCT-007` “随着……发展”铺垫 | 直接 |
 | F31 套话收尾 | `DH-AI-STRUCT-004` 空泛支撑句 | 部分 |
 
-15/31 直接、10/31 部分、6/31 无直接或属于格式/语篇层。Doc-Harness 不应为了
-“覆盖”把格式层和语篇层扩成规则堆；需要时交给风格层 adapter，并保留
+15/31 直接、10/31 部分、6/31 无直接或属于格式/语篇层；这些检查点共指向
+20 条不同规则，剩余 10 条 AI-tell 规则不由 Humanizer-zh 覆盖。Doc-Harness 不应
+为了“覆盖”把格式层和语篇层扩成规则堆；需要时交给风格层 adapter，并保留
 Humanizer-zh 的“模式是线索，不是黑名单”原则。
 
 **分发层是另一个明确的轮子。** 三个项目都提供 Agent Skill 目录、宿主目录、
@@ -162,7 +163,7 @@ Humanizer-zh 的“模式是线索，不是黑名单”原则。
 给出可逆性判断，L3 是否记录 steelman/反方意见。没有 artifact 的模型不进入
 核心规则。
 
-### 2.4.4 复用登记（Reuse register）
+#### 2.4.4 复用登记（Reuse register）
 
 | ID | 能力 | 来源 | 形式/许可 | 决策 | 边界与下一步 |
 |---|---|---|---|---|---|
@@ -181,7 +182,7 @@ Humanizer-zh 的“模式是线索，不是黑名单”原则。
 | R-13 | humanizer 定位/检测规避 | Humanizer 家族 | 产品定位 | **Reject** | 违反 anti-pattern #2；不承诺过检测器 |
 | R-14 | 运行时依赖 prompt skill | 三个项目 | Prompt-only | **Reject** | 核心保持确定性；不把 LLM 输出当真值 |
 
-### 2.4.5 选择性映射：思维模型 → 可检查的文档 artifact
+#### 2.4.5 选择性映射：思维模型 → 可检查的文档 artifact
 
 | 模型 | 可检查 artifact | Doc-Harness 落点 | 决策 |
 |---|---|---|---|
@@ -197,7 +198,7 @@ Humanizer-zh 的“模式是线索，不是黑名单”原则。
 不进入核心的模型：TRIZ、OODA、first-principles、JTBD、effectuation 等。它们要么
 缺少可检查的文档 artifact，要么属于工程/产品/运行时决策，不是文档审计。
 
-### 2.4.6 选择性映射：ArchSight 分类 → Doc-Harness 层
+#### 2.4.6 选择性映射：ArchSight 分类 → Doc-Harness 层
 
 | ArchSight | 含义 | Doc-Harness 对应 | 决策 |
 |---|---|---|---|
@@ -208,7 +209,7 @@ Humanizer-zh 的“模式是线索，不是黑名单”原则。
 | `cogp-*` | persona/学科视角 | 无 | **Reject** |
 | `cogv-*` | 风格化口吻 | 无 | **Reject** |
 
-### 2.4.7 不该借的
+#### 2.4.7 不该借的
 
 - **humanizer 定位**：不承诺“去 AI 味”、不承诺过 GPTZero/知网 AIGC/朱雀/Turnitin。
 - **检测规避**：不做 undetectable AI；AI-tell 只是诊断，不是 P0 依据。
@@ -218,7 +219,7 @@ Humanizer-zh 的“模式是线索，不是黑名单”原则。
 - **复制第三方正文/示例**：Humanizer-zh 是 MIT、ArchSight 是 Apache-2.0，仍需
   attribution 和 NOTICE；不能把别人的 `SKILL.md` 直接搬进本仓库。
 
-### 2.4.8 这次设计完善落到了哪里
+#### 2.4.8 这次设计完善落到了哪里
 
 - 新增 [ADR-0011](../adr/0011-skill-ecosystem-boundary.md)：Skill 生态复用与审计层边界。
 - 规则门槛：新增 AI-tell 规则必须写清 Humanizer-zh/tech-deai 的来源映射、负例、
