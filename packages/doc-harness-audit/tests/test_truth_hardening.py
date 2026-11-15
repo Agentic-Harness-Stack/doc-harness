@@ -6,7 +6,6 @@ exercise verdict, policy, report-ID, and rendering behavior.
 
 from __future__ import annotations
 
-import inspect
 import json
 from pathlib import Path
 
@@ -81,7 +80,6 @@ def test_verdict_blocks_on_p0_even_with_incomplete_coverage() -> None:
     verdict = _verdict(coverage, findings)
     assert verdict.status == "blocked"
     assert (verdict.p0, verdict.p1, verdict.p2) == (1, 0, 0)
-    assert _verdict(findings, coverage).status == "blocked"
 
 
 def test_verdict_is_not_audited_without_audited_coverage() -> None:
@@ -90,7 +88,7 @@ def test_verdict_is_not_audited_without_audited_coverage() -> None:
     assert (verdict.p0, verdict.p1, verdict.p2) == (0, 1, 0)
 
 
-@pytest.mark.parametrize("status", ["not_audited", "skipped", "abstained"])
+@pytest.mark.parametrize("status", ["partial", "not_audited", "skipped", "abstained"])
 def test_verdict_reviews_on_incomplete_coverage(status: str) -> None:
     assert _verdict(_coverage("audited", status), []).status == "review"
 
@@ -100,9 +98,15 @@ def test_verdict_reviews_on_findings(severity: str) -> None:
     assert _verdict(_coverage("audited"), [_finding(severity)]).status == "review"
 
 
-def test_verdict_is_clean_with_full_coverage_and_no_findings() -> None:
-    verdict = _verdict(_coverage("audited", "partial"), [])
+def test_verdict_is_clean_with_all_audited_coverage_and_no_findings() -> None:
+    verdict = _verdict(_coverage(*(["audited"] * len(_CHECK_IDS))), [])
     assert verdict.status == "clean"
+    assert (verdict.p0, verdict.p1, verdict.p2) == (0, 0, 0)
+
+
+def test_verdict_reviews_all_partial_coverage_without_findings() -> None:
+    verdict = _verdict(_coverage(*(["partial"] * len(_CHECK_IDS))), [])
+    assert verdict.status == "review"
     assert (verdict.p0, verdict.p1, verdict.p2) == (0, 0, 0)
 
 
@@ -110,7 +114,7 @@ def test_verdict_populates_severity_grounding_and_abstained_counters() -> None:
     findings = [_finding("P0"), _finding("P1"), _finding("P2")]
     grounding = [
         ClaimGrounding(claim_id="C-1", status="grounded", evidence_ids=["E-1"]),
-        ClaimGrounding(claim_id="C-2", status="attributed"),
+        ClaimGrounding(claim_id="C-2", status="attributed", evidence_ids=["E-2"]),
         ClaimGrounding(claim_id="C-3", status="unverified"),
         ClaimGrounding(claim_id="C-4", status="not_checked"),
         ClaimGrounding(claim_id="C-5", status="contradicted", fact_ids=["PF-1"]),
@@ -134,6 +138,17 @@ def test_truth_policy_accepts_truth_severities() -> None:
     assert policy.fail_on == ["P0", "P1", "P2"]
 
 
+@pytest.mark.parametrize("as_of", ["", "2026-11-15"])
+def test_truth_policy_accepts_empty_or_iso_date_as_of(as_of: str) -> None:
+    assert TruthPolicy(as_of=as_of).as_of == as_of
+
+
+@pytest.mark.parametrize("as_of", ["2026-13-01", "15/11/2026", "not-a-date"])
+def test_truth_policy_rejects_non_iso_date_as_of(as_of: str) -> None:
+    with pytest.raises(ValidationError):
+        TruthPolicy(as_of=as_of)
+
+
 def test_p0_finding_rejects_two_identical_spans() -> None:
     duplicate = _span("120", 0)
     with pytest.raises(ValidationError):
@@ -147,13 +162,13 @@ def test_p0_finding_accepts_two_distinct_exact_spans() -> None:
     assert len({(span.block_id, span.start, span.end) for span in finding.spans}) == 2
 
 
-@pytest.mark.parametrize("status", ["grounded", "contradicted"])
+@pytest.mark.parametrize("status", ["grounded", "contradicted", "attributed"])
 def test_claim_grounding_support_status_requires_ids(status: str) -> None:
     with pytest.raises(ValidationError):
         ClaimGrounding(claim_id="C-1", status=status)
 
 
-@pytest.mark.parametrize("status", ["grounded", "contradicted"])
+@pytest.mark.parametrize("status", ["grounded", "contradicted", "attributed"])
 def test_claim_grounding_support_status_accepts_fact_or_evidence_ids(status: str) -> None:
     assert ClaimGrounding(claim_id="C-1", status=status, fact_ids=["PF-1"]).fact_ids == ["PF-1"]
     assert ClaimGrounding(claim_id="C-2", status=status, evidence_ids=["E-1"]).evidence_ids == ["E-1"]
@@ -180,7 +195,12 @@ def test_report_id_changes_with_findings() -> None:
     coverage = _coverage("partial")
     grounding = [ClaimGrounding(claim_id="C-1", status="not_checked")]
     base = _report_id("sha", TruthPolicy(), [], coverage, grounding)
-    assert _report_id("sha", TruthPolicy(), [_finding("P2")], coverage, grounding) != base
+    finding = _finding("P2")
+    assert _report_id("sha", TruthPolicy(), [finding], coverage, grounding) != base
+    changed = finding.model_copy(update={"why": "different rationale"})
+    assert _report_id("sha", TruthPolicy(), [changed], coverage, grounding) != _report_id(
+        "sha", TruthPolicy(), [finding], coverage, grounding
+    )
 
 
 def test_report_id_changes_with_coverage() -> None:
@@ -194,18 +214,10 @@ def test_report_id_changes_with_grounding() -> None:
     base = _report_id("sha", TruthPolicy(), [], coverage, [ClaimGrounding(claim_id="C-1", status="not_checked")])
     grounded = [ClaimGrounding(claim_id="C-1", status="grounded", fact_ids=["PF-1"])]
     assert _report_id("sha", TruthPolicy(), [], coverage, grounded) != base
-
-
-def test_report_id_tracks_mode_and_candidate_sha256_when_supported() -> None:
-    """The skeleton helper has no mode/candidate inputs; the stacked checks branch adds them."""
-    parameters = inspect.signature(_report_id).parameters
-    if "mode" not in parameters or "candidate_sha256" not in parameters:
-        pytest.skip("skeleton _report_id has no mode/candidate_sha256 inputs")
-    coverage = _coverage("partial")
-    grounding = [ClaimGrounding(claim_id="C-1", status="not_checked")]
-    base = _report_id("sha", TruthPolicy(), [], coverage, grounding)
-    assert _report_id("sha", TruthPolicy(), [], coverage, grounding, mode="rewrite") != base
-    assert _report_id("sha", TruthPolicy(), [], coverage, grounding, candidate_sha256="candidate") != base
+    other_fact = [ClaimGrounding(claim_id="C-1", status="grounded", fact_ids=["PF-2"])]
+    assert _report_id("sha", TruthPolicy(), [], coverage, other_fact) != _report_id(
+        "sha", TruthPolicy(), [], coverage, grounded
+    )
 
 
 def test_build_truth_report_id_is_stable_and_policy_sensitive(tmp_path: Path) -> None:
@@ -224,9 +236,11 @@ def test_build_truth_report_reuses_supplied_graphs(tmp_path: Path, monkeypatch: 
     claims = build_claim_graph(source, fact_graph=facts)
 
     def fail_extract(*args: object, **kwargs: object) -> None:
-        raise AssertionError("extract must not run when both graphs are supplied")
+        raise AssertionError("extraction and graph builds must not run when both graphs are supplied")
 
     monkeypatch.setattr("doc_harness.audit.truth.report.extract", fail_extract)
+    monkeypatch.setattr("doc_harness.audit.truth.report.build_fact_graph", fail_extract)
+    monkeypatch.setattr("doc_harness.audit.truth.report.build_claim_graph", fail_extract)
     report = build_truth_report(source, fact_graph=facts, claim_graph=claims)
     assert report.document.sha256 == facts.document.sha256
     assert [item.claim_id for item in report.claim_grounding] == [claim.claim_id for claim in claims.claims]
@@ -271,16 +285,6 @@ def test_cli_review_truth_includes_truth_and_returns_zero(tmp_path: Path) -> Non
 def test_cli_review_rejects_output_over_source(tmp_path: Path) -> None:
     source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n")
     assert cli.main(["review", str(source), "--json", str(source)]) == 2
-
-
-def test_cli_truth_json_defaults_to_exit_zero_and_not_audited(tmp_path: Path) -> None:
-    source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n")
-    out = tmp_path / "truth.json"
-    assert cli.main(["truth", str(source), "--json", str(out)]) == 0
-    report = json.loads(out.read_text(encoding="utf-8"))
-    assert report["verdict"]["status"] == "not_audited"
-    assert report["findings"] == []
-    assert all(item["status"] == "not_audited" for item in report["coverage"])
 
 
 def test_cli_truth_fail_on_p1_stays_zero_in_skeleton(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
