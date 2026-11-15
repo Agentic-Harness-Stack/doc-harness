@@ -8,7 +8,8 @@
 
 ## 1. 目标与边界
 
-让 Doc-Harness 成为**中文技术文档 AI 风格诊断与安全编辑**最优秀的项目。
+把 Doc-Harness 的 **style 审计维度**做到技术文档领域 best-in-class。style 是
+审计/验证层的一等维度，不是产品定位；Doc-Harness 仍然是技术文档的信任层。
 
 这里的“最优秀”不是通用 humanizer，也不是检测规避，而是：
 
@@ -21,10 +22,31 @@
 边界与 ADR-0011 一致：Doc-Harness 是审计/验证层；Humanizer-zh 是参考和评测
 oracle，不是产品模型。不做 “undetectable AI”，不承诺通过任何 AI 检测器。
 
+### 核心场景与 leadership-ready 验收
+
+一个普通工程师用 AI 起草技术文档，交给 tech lead 评审。tech lead 一眼看出
+明显的 AI 味，就不再信任后面的结论——触发不信任的往往不是个别措辞，而是
+“这段话没有承担任何判断”。工程师于是花数小时手工改写。Doc-Harness 的目标
+是让初稿直接达到 leadership-ready。
+
+style 层的职责是移除 AI slop，同时不压平合法的技术风格，也不改动事实与承诺：
+诊断优先，编辑可选且最小。它不是 humanization，也不做检测规避。
+
+验收标准：style pass 之后，tech lead 不再停在“这看起来像 AI 写的”，剩下的
+问题都是实质性的——数据是否有依据、取舍是否成立、决策是否明确。
+
+验收指标（与 §7 门槛一致，达标前只作为目标）：
+
+- 相对基线（Humanizer-zh、通用 LLM 改写、rules-only、hybrid）的 span F1；
+- 误报/篇；编辑接受率；过度改写率；
+- 受保护事实/承诺 drift = 0；
+- 编辑后不引入新的 AI-tell；
+- 盲评问卷中“愿意把这份稿子发给 tech lead”的比例。
+
 ## 2. 为什么现有 30 条规则不够
 
-- Humanizer-zh 有 31 个通用散文检查点；我们的 30 条 AI-tell 规则中，15 个检查点
-  可直接映射、10 个部分映射、6 个无直接对应。继续堆规则只会更像低配版。
+- Humanizer-zh 有 31 个通用散文检查点；其中 15 个可直接映射到我们的 30 条
+  AI-tell 规则、10 个部分映射、6 个无直接对应。继续堆规则只会更像低配版。
 - 技术文档有大量“看起来像 AI、其实合法”的写法：方法章节的被动语态、标准里的
   名词化、API 文档的字段重复、合规文档的模板套话、runbook 的步骤列表。
 - 通用规则直接套用会造成误报和过度改写；技术文档作者对这两点最敏感。
@@ -97,6 +119,8 @@ parse blocks/spans
   - 不引入新的 AI-tell 信号。
 - 不做全量自动改写；不做 detector evasion；不提供 “humanize” 命令。
 - 编辑接受率由人工评审衡量，不假设。
+- style edit plan 是 lead packet 的一部分；应用后必须重新跑 `rewrite`/`diff`，
+  没有重新验证的修复不能标为 leadership-ready。
 
 ## 7. Benchmark 与 leaderboard
 

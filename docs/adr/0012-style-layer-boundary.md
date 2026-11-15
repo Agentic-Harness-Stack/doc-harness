@@ -21,7 +21,9 @@ Doc-Harness 已有 30 条 AI-tell 规则，Humanizer-zh 有 31 个通用散文�
 3. prompt-only humanizer 不可复现，不能保证事实/承诺不丢，无法进入评审流程。
 
 但“去 AI 味”又是技术文档用户明确、强烈的痛点。项目需要在不滑向通用 humanizer
-或检测规避的前提下，把 style 做成一等审计维度。
+或检测规避的前提下，把 style 做成一等审计维度。核心场景是：工程师用 AI 起草，
+tech lead 因明显的 AI 味而怀疑结论；style 层要让初稿在风格上达到
+leadership-ready，同时不触碰事实与承诺。
 
 ## 决策
 
