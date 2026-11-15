@@ -95,6 +95,7 @@ verify external truth, call an LLM, use the network, or write the source.
 
 | Option | Meaning |
 |---|---|
+| `--candidate PATH` | external candidate rewrite; surface protected fact/claim drift (T8) |
 | `--json PATH` | write the full `TruthReport` |
 | `--markdown PATH` | write a Markdown truth report |
 | `--format json\|markdown` | stdout format when no output path is given (default `json`) |
@@ -102,10 +103,12 @@ verify external truth, call an LLM, use the network, or write the source.
 | `--as-of DATE` | recorded evaluation baseline; not used by the current checks |
 
 The deterministic slice covers T1 same-metric conflicts, T2 reversed ranges and
-share percentages, and T3 full-year impossible dates. T4–T8 are
-`not_audited`/`skipped`, not silently passed. `review --truth` adds the report
-under `truth`. `clean` requires all checks audited, so `truth` reports `review`
-even without findings; it still would not mean the document is true.
+share percentages, T3 full-year impossible dates, and T8 source-side fact/claim
+drift, blocked verification, new claims, and over-editing. T4–T7 are reported as
+`not_audited`, not silently passed; T8 is `partial`. `review --truth` adds the
+report under `truth`. A clean report would require all checks audited, so `truth`
+reports `review` even without findings; it still would not mean the document is
+true.
 
 ## Signed apply
 

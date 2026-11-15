@@ -59,7 +59,7 @@ Registry-level keys:
 - `retired` rules keep their IDs and may move to `retired_ids`; they cannot be
   reused.
 
-## Catalog (43 active rules)
+## Catalog (45 active rules)
 
 Layers are the default report layer; severity is the default severity. Rules may
 emit a different effective severity when context requires it.
@@ -85,6 +85,10 @@ emit a different effective severity when context requires it.
 占比/覆盖率超出合理范围 · L2 · P1
 #### DH-FACT-DATE-002
 完整年月日非法 · L2 · P1
+#### DH-FACT-REWRITE-001
+候选改写事实/证据漂移或验证阻断 · L2 · P1
+#### DH-FACT-CLAIM-001
+候选改写丢失 claim 证据 · L2 · P1
 
 ### Argument
 #### DH-ARG-ROAD-001

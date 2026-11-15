@@ -9,8 +9,11 @@ from datetime import date
 from decimal import Decimal
 
 from doc_harness.contracts import (
+    Claim,
     Evidence,
+    FactGraph,
     ProtectedFact,
+    RewriteResult,
     Span,
     TruthFinding,
 )
@@ -408,4 +411,123 @@ def invalid_dates(
                         false_positive_note="只在完整年月日无法通过日历时触发；季度、相对时间和自定义格式不在此范围。",
                     )
                 )
+    return findings
+
+
+def rewrite_preservation(
+    result: RewriteResult,
+    source_facts: FactGraph,
+    source_claims: list[Claim],
+) -> list[TruthFinding]:
+    """T8: surface source-side fact/claim drift and blocked verification."""
+    facts_by_id = {fact.fact_id: fact for fact in source_facts.facts}
+    claims_by_id = {claim.claim_id: claim for claim in source_claims}
+    findings: list[TruthFinding] = []
+    verification = result.verification
+
+    for drift in verification.fact_drifts:
+        source_fact = facts_by_id.get(drift.fact_id)
+        if source_fact is None:
+            continue
+        severity = "P1" if drift.reason in {"changed", "missing"} and source_fact.span.span_quality == "exact" else "P2"
+        findings.append(
+            _finding(
+                check_id="T8",
+                rule_id="DH-FACT-REWRITE-001",
+                severity=severity,
+                relation="missing" if drift.reason == "missing" else "contradicts",
+                title="候选改写改变或丢失受保护事实",
+                why=(
+                    f"事实 {_display(source_fact)} 在候选稿中变为 "
+                    f"{_display_normalized(drift.after, source_fact.kind) or '缺失'}（{drift.reason}）。"
+                ),
+                fix="恢复原事实，或在签核记录中明确说明变更理由；不要静默接受。",
+                spans=[source_fact.span],
+                fact_ids=[source_fact.fact_id],
+                evidence=[Evidence(type="fact", ref=source_fact.fact_id, text=_display(source_fact))],
+                false_positive_note="候选稿可能有意修正错误事实；需要来源和签核，而不是自动阻断。",
+                salt=f"{result.candidate_sha256}:{drift.after}",
+            )
+        )
+
+    for claim_drift in verification.claim_drifts:
+        source_claim = claims_by_id.get(claim_drift.claim_id)
+        if source_claim is None:
+            continue
+        findings.append(
+            _finding(
+                check_id="T8",
+                rule_id="DH-FACT-CLAIM-001",
+                severity="P1" if source_claim.span.span_quality == "exact" else "P2",
+                relation="missing",
+                title="候选改写丢失 claim 证据",
+                why=f"claim {source_claim.text[:80]} 在候选稿中失去了原有事实证据。",
+                fix="恢复证据，或补充新的可定位证据；不要只保留结论。",
+                spans=[source_claim.span],
+                claim_ids=[source_claim.claim_id],
+                fact_ids=list(claim_drift.fact_ids),
+                evidence=[Evidence(type="claim", ref=source_claim.claim_id, text=source_claim.text)],
+                false_positive_note="claim 可能被有意删除或重写；需要人工确认结论是否仍成立。",
+                salt=f"{result.candidate_sha256}:{claim_drift.reason}",
+            )
+        )
+
+    anchor = next(iter(source_facts.facts), None)
+    anchor_span = anchor.span if anchor else (source_claims[0].span if source_claims else None)
+    anchor_fact_ids = [anchor.fact_id] if anchor else []
+    anchor_claim_ids = [source_claims[0].claim_id] if source_claims else []
+    if anchor_span is not None and (verification.blocked or verification.reasons) and not findings:
+        findings.append(
+            _finding(
+                check_id="T8",
+                rule_id="DH-FACT-REWRITE-001",
+                severity="P1",
+                relation="contradicts",
+                title="候选改写未通过验证",
+                why="；".join(verification.reasons) or "rewrite verification blocked the candidate.",
+                fix="先修复阻断原因，再重新验证；不要绕过 rewrite/apply 门禁。",
+                spans=[anchor_span],
+                fact_ids=anchor_fact_ids,
+                claim_ids=anchor_claim_ids,
+                evidence=[Evidence(type="rule", ref="rewrite.blocked", text="; ".join(verification.reasons))],
+                false_positive_note="阻断可能来自范围/格式/结构问题；需要人工确认具体原因。",
+                salt=f"{result.candidate_sha256}:blocked",
+            )
+        )
+    if anchor_span is not None and verification.new_claim_count > 0:
+        findings.append(
+            _finding(
+                check_id="T8",
+                rule_id="DH-FACT-REWRITE-001",
+                severity="P2",
+                relation="missing",
+                title="候选新增 claim 未验证",
+                why=f"候选稿新增 {verification.new_claim_count} 个 claim，truth 当前不验证新增 claim 的证据。",
+                fix="为新增 claim 补充可定位证据，或明确标为假设；不要自动接受。",
+                spans=[anchor_span],
+                fact_ids=anchor_fact_ids,
+                claim_ids=anchor_claim_ids,
+                evidence=[Evidence(type="metric", ref="new_claim_count", text=str(verification.new_claim_count))],
+                false_positive_note="新增 claim 可能是合法的补充说明；需要人工确认。",
+                salt=f"{result.candidate_sha256}:new-claims",
+            )
+        )
+    if anchor_span is not None and verification.over_editing > 0.5:
+        findings.append(
+            _finding(
+                check_id="T8",
+                rule_id="DH-FACT-REWRITE-001",
+                severity="P2",
+                relation="contradicts",
+                title="候选改写过度改写",
+                why=f"候选稿过度改写比例 {verification.over_editing:.0%}，可能引入未审计变化。",
+                fix="缩小改动范围，按最小编辑重新提交候选稿。",
+                spans=[anchor_span],
+                fact_ids=anchor_fact_ids,
+                claim_ids=anchor_claim_ids,
+                evidence=[Evidence(type="metric", ref="over_editing", text=f"{verification.over_editing:.2f}")],
+                false_positive_note="大幅改写在重构场景可能合理；需要人工确认范围。",
+                salt=f"{result.candidate_sha256}:over-edit",
+            )
+        )
     return findings
