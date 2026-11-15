@@ -308,6 +308,9 @@ def main(argv: list[str] | None = None) -> int:
             print(payload)
         return 0
     if args.cmd == "truth":
+        if args.json and args.markdown and _same_file(args.json, args.markdown):
+            print("error[E_OUTPUT_CONFLICT]: --json and --markdown must not alias", file=sys.stderr)
+            return 2
         if args.json and _same_file(args.json, args.file):
             print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
             return 2
@@ -331,10 +334,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error[E_TRUTH_FAILED]: {exc}", file=sys.stderr)
             return 4
         payload = json.dumps(truth_report.to_dict(), ensure_ascii=False, indent=2)
-        if args.json:
-            write_truth(truth_report, out_json=args.json)
-        if args.markdown:
-            write_truth(truth_report, out_md=args.markdown)
+        try:
+            if args.json:
+                write_truth(truth_report, out_json=args.json)
+            if args.markdown:
+                write_truth(truth_report, out_md=args.markdown)
+        except Exception as exc:
+            print(f"error[E_TRUTH_FAILED]: {exc}", file=sys.stderr)
+            return 4
         if not args.json and not args.markdown:
             if args.format == "markdown":
                 print(render_truth_markdown(truth_report), end="")

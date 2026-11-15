@@ -88,10 +88,8 @@ plus in-memory draft, and reports fact/claim drift. It accepts `--json PATH` and
 
 ## Truth / grounding
 
-`truth` is a read-only grounding and internal-consistency report contract and
-CLI skeleton. It does not verify external truth, call an LLM, use the network, or
-write the source. This slice reports every check as `not_audited`; the T1–T8
-checks follow in a separate implementation PR.
+`truth` is a read-only grounding and internal-consistency report. It does not
+verify external truth, call an LLM, use the network, or write the source.
 
 | Option | Meaning |
 |---|---|
@@ -101,8 +99,13 @@ checks follow in a separate implementation PR.
 | `--fail-on P0\|P1\|P2` | repeatable opt-in gate; default is read-only with exit 0 |
 | `--as-of DATE` | recorded evaluation baseline; not used by the current checks |
 
-`review --truth` adds the same report under the `truth` key. A clean report would
-not mean the document is true; absence of findings is not evidence of truth.
+The deterministic slice covers T1 same-metric numeric conflict, T2 reversed
+ranges and share percentages, and T3 full-year impossible dates (canonicalizer
+plus text fallback). T4–T8 are reported as `not_audited`/`skipped`, not silently
+passed. `review --truth` adds the same report under the `truth` key. A clean
+report would require all checks audited; with T4–T8 incomplete, `truth` reports
+`review` even when there are no findings. A clean report still would not mean the
+document is true.
 
 ## Signed apply
 

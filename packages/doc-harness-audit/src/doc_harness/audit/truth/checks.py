@@ -1,0 +1,325 @@
+"""Deterministic truth checks over protected facts and rewrite verification.
+
+These checks intentionally favour precision over recall. A finding means "a human
+should look at this"; it is not a truth verdict.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from datetime import date
+from decimal import Decimal
+
+from doc_harness.contracts import (
+    Evidence,
+    ProtectedFact,
+    Span,
+    TruthFinding,
+)
+
+from ..facts.units import decimal_text, parse_number
+
+_TARGET_CUES = ("目标", "计划", "预期", "预计", "预算", "承诺", "规划")
+_ACTUAL_CUES = ("实际", "当前", "目前", "实测", "已完成", "现状")
+_SPLIT_CUES = ("分别", "其中", "拆分", "各类", "各项")
+_SHARE_CUES = ("覆盖率", "占比", "比例", "完成率", "可用性", "成功率")
+_GROWTH_CUES = ("增长", "同比", "环比", "提升", "下降", "降低", "增速", "百分点")
+_GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高到")
+_TIME_CUE_RE = re.compile(r"(?:19|20)\d{2}|Q[1-4]|第?[一二三四]季度|\d{1,2}\s*月")
+_FULL_DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?")
+
+
+def _finding_id(
+    check_id: str,
+    rule_id: str,
+    fact_ids: list[str],
+    claim_ids: list[str],
+    spans: list[Span],
+    salt: str = "",
+) -> str:
+    anchors = [span.quote_hash or f"{span.start}:{span.end}" for span in spans]
+    raw = "|".join([check_id, rule_id, *fact_ids, *claim_ids, *anchors, salt])
+    return "TF-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def _finding(
+    *,
+    check_id: str,
+    rule_id: str,
+    severity: str,
+    relation: str,
+    title: str,
+    why: str,
+    fix: str,
+    spans: list[Span],
+    fact_ids: list[str] | None = None,
+    claim_ids: list[str] | None = None,
+    evidence: list[Evidence] | None = None,
+    confidence: float = 0.8,
+    needs_human: bool = True,
+    false_positive_note: str = "",
+    salt: str = "",
+) -> TruthFinding:
+    fact_ids = fact_ids or []
+    claim_ids = claim_ids or []
+    return TruthFinding(
+        finding_id=_finding_id(check_id, rule_id, fact_ids, claim_ids, spans, salt),
+        rule_id=rule_id,
+        check_id=check_id,  # type: ignore[arg-type]
+        severity=severity,  # type: ignore[arg-type]
+        relation=relation,  # type: ignore[arg-type]
+        title=title,
+        why=why,
+        fix=fix,
+        spans=spans,
+        fact_ids=fact_ids,
+        claim_ids=claim_ids,
+        evidence=evidence or [],
+        confidence=confidence,
+        needs_human=needs_human,
+        false_positive_note=false_positive_note,
+    )
+
+
+def _context_has(text: str, cues: tuple[str, ...]) -> bool:
+    return any(cue in text for cue in cues)
+
+
+def _local_context(fact: ProtectedFact, window: int = 18) -> str:
+    """Return a bounded window around the fact inside its sentence/context."""
+    context = fact.context or fact.text
+    index = context.find(fact.text)
+    if index < 0:
+        return context
+    start = max(0, index - window)
+    end = min(len(context), index + len(fact.text) + window)
+    return context[start:end]
+
+
+def _role_shift(left: ProtectedFact, right: ProtectedFact) -> bool:
+    left_local = _local_context(left)
+    right_local = _local_context(right)
+    left_target = _context_has(left_local, _TARGET_CUES)
+    left_actual = _context_has(left_local, _ACTUAL_CUES)
+    right_target = _context_has(right_local, _TARGET_CUES)
+    right_actual = _context_has(right_local, _ACTUAL_CUES)
+    if (left_target and right_actual) or (left_actual and right_target):
+        return True
+    return bool(_context_has(left_local, _SPLIT_CUES) or _context_has(right_local, _SPLIT_CUES))
+
+
+def _time_cue(fact: ProtectedFact) -> str:
+    scope = " ".join([*fact.section_path, fact.context])
+    match = _TIME_CUE_RE.search(scope)
+    return match.group(0) if match else ""
+
+
+def _same_scope(left: ProtectedFact, right: ProtectedFact) -> bool:
+    if left.time != right.time:
+        return False
+    left_cue = _time_cue(left)
+    right_cue = _time_cue(right)
+    if left_cue and right_cue and left_cue != right_cue:
+        return False
+    if bool(left_cue) != bool(right_cue):
+        return False
+    if left.source and right.source and left.source != right.source:
+        return False
+    if left.polarity != right.polarity or left.modality != right.modality:
+        return False
+    return left.conditions == right.conditions
+
+
+def _number_value(fact: ProtectedFact) -> Decimal | None:
+    return parse_number(fact.value)
+
+
+def _display(fact: ProtectedFact) -> str:
+    if fact.kind == "percentage":
+        value = parse_number(fact.value)
+        if value is not None:
+            return f"{decimal_text(value * 100)}%"
+    return fact.normalized
+
+
+def _display_normalized(text: str, kind: str) -> str:
+    if kind == "percentage":
+        value = parse_number(text)
+        if value is not None:
+            return f"{decimal_text(value * 100)}%"
+    return text
+
+
+def numeric_inconsistencies(facts: list[ProtectedFact], *, require_two_spans_for_p1: bool = True) -> list[TruthFinding]:
+    """T1: same extracted metric/entity/unit/dimension has different values."""
+    groups: dict[tuple[str, str, str, str], list[ProtectedFact]] = {}
+    for fact in facts:
+        if fact.kind not in {"number", "percentage"}:
+            continue
+        metric = fact.metric.strip().upper()
+        if not metric:
+            continue
+        key = (metric, fact.entity.strip(), fact.dimension, fact.unit)
+        groups.setdefault(key, []).append(fact)
+
+    findings: list[TruthFinding] = []
+    for group in groups.values():
+        for index, left in enumerate(group):
+            for right in group[index + 1 :]:
+                if not _same_scope(left, right) or _role_shift(left, right):
+                    continue
+                left_value = _number_value(left)
+                right_value = _number_value(right)
+                if left_value is None or right_value is None or left_value == right_value:
+                    continue
+                exact = (
+                    left.span.span_quality == "exact"
+                    and right.span.span_quality == "exact"
+                    and left.section_path == right.section_path
+                )
+                severity = "P1" if exact and require_two_spans_for_p1 else "P2"
+                findings.append(
+                    _finding(
+                        check_id="T1",
+                        rule_id="DH-FACT-NUM-002",
+                        severity=severity,
+                        relation="contradicts",
+                        title="同一指标出现不同数值",
+                        why=(f"指标 {left.metric} 在相同口径下出现 {_display(left)} 与 {_display(right)} 两个不同值。"),
+                        fix="核对时间窗口、口径、单位和来源；保留一个值，或明确区分条件并标注假设。",
+                        spans=[left.span, right.span],
+                        fact_ids=[left.fact_id, right.fact_id],
+                        evidence=[
+                            Evidence(type="fact", ref=left.fact_id, text=_display(left)),
+                            Evidence(type="fact", ref=right.fact_id, text=_display(right)),
+                        ],
+                        false_positive_note=(
+                            "目标/实际、不同时间、不同条件、同名指标的不同拆分项可能合法不同；"
+                            "P1 需要同节且两个精确 span。"
+                        ),
+                    )
+                )
+    return findings
+
+
+def range_sanity(facts: list[ProtectedFact]) -> list[TruthFinding]:
+    """T2a: a range whose lower bound is greater than its upper bound."""
+    findings: list[TruthFinding] = []
+    for fact in facts:
+        if fact.kind != "range":
+            continue
+        parts = fact.value.split("..", 1)
+        if len(parts) != 2:
+            continue
+        left = parse_number(parts[0])
+        right = parse_number(parts[1])
+        if left is None or right is None or left <= right:
+            continue
+        severity = "P1" if fact.span.span_quality == "exact" else "P2"
+        findings.append(
+            _finding(
+                check_id="T2",
+                rule_id="DH-FACT-RANGE-001",
+                severity=severity,
+                relation="contradicts",
+                title="区间上下界颠倒",
+                why=f"区间 {fact.text} 的下界 {left} 大于上界 {right}。",
+                fix="交换上下界，或确认原文是否写反；不要自动改写。",
+                spans=[fact.span],
+                fact_ids=[fact.fact_id],
+                evidence=[Evidence(type="fact", ref=fact.fact_id, text=fact.normalized)],
+                false_positive_note="负向区间或坐标轴顺序可能使用反向书写；需人工确认语义。",
+            )
+        )
+    return findings
+
+
+def percentage_sanity(facts: list[ProtectedFact]) -> list[TruthFinding]:
+    """T2b: a share/coverage percentage outside [0, 1]."""
+    findings: list[TruthFinding] = []
+    for fact in facts:
+        if fact.kind != "percentage":
+            continue
+        local = _local_context(fact)
+        if not _context_has(local, _SHARE_CUES):
+            continue
+        if _context_has(local, _GROWTH_CUES) and not _context_has(local, _GROWTH_ABSOLUTE_CUES):
+            continue
+        value = _number_value(fact)
+        if value is None or Decimal(0) <= value <= Decimal(1):
+            continue
+        severity = "P1" if fact.span.span_quality == "exact" else "P2"
+        findings.append(
+            _finding(
+                check_id="T2",
+                rule_id="DH-FACT-PCT-001",
+                severity=severity,
+                relation="contradicts",
+                title="占比/覆盖率超出 0–100%",
+                why=f"占比类数值 {_display(fact)} 超出 0–100% 的合理范围。",
+                fix="核对分子/分母、百分比与小数点的口径；保留原值并标为待核实。",
+                spans=[fact.span],
+                fact_ids=[fact.fact_id],
+                evidence=[Evidence(type="fact", ref=fact.fact_id, text=_display(fact))],
+                false_positive_note="增长率、倍数或非占比类百分比可能超过 100%；仅在占比/覆盖率语境触发。",
+            )
+        )
+    return findings
+
+
+def date_sanity(facts: list[ProtectedFact]) -> list[TruthFinding]:
+    """T3: a date canonicalizer marked invalid."""
+    findings: list[TruthFinding] = []
+    for fact in facts:
+        if fact.kind != "date" or not fact.value.startswith("invalid:"):
+            continue
+        severity = "P1" if fact.span.span_quality == "exact" else "P2"
+        findings.append(
+            _finding(
+                check_id="T3",
+                rule_id="DH-FACT-DATE-002",
+                severity=severity,
+                relation="contradicts",
+                title="日期非法",
+                why=f"日期 {fact.text} 无法解析为合法日历日期。",
+                fix="核对年月日、闰年和月份天数；不要猜测正确日期。",
+                spans=[fact.span],
+                fact_ids=[fact.fact_id],
+                evidence=[Evidence(type="fact", ref=fact.fact_id, text=fact.normalized)],
+                false_positive_note="季度、相对时间和自定义日期格式可能不在当前解析范围；需人工确认。",
+            )
+        )
+    return findings
+
+
+def invalid_dates(text: str) -> list[TruthFinding]:
+    """T3 text-level fallback for full-year dates the fact extractor normalizes."""
+    findings: list[TruthFinding] = []
+    for match in _FULL_DATE_RE.finditer(text):
+        year, month, day = (int(part) for part in match.groups())
+        try:
+            date(year, month, day)
+        except ValueError:
+            span = Span(
+                start=match.start(),
+                end=match.end(),
+                text=match.group(0),
+                quote_hash=hashlib.sha256(match.group(0).encode("utf-8")).hexdigest(),
+                span_quality="degraded",
+            )
+            findings.append(
+                _finding(
+                    check_id="T3",
+                    rule_id="DH-FACT-DATE-002",
+                    severity="P1",
+                    relation="contradicts",
+                    title="日期非法",
+                    why=f"日期 {match.group(0)} 无法解析为合法日历日期。",
+                    fix="核对年月日、闰年和月份天数；不要猜测正确日期。",
+                    spans=[span],
+                    evidence=[Evidence(type="rule", ref="DH-FACT-DATE-002", text=match.group(0))],
+                    false_positive_note="只在完整年月日无法通过日历时触发；季度、相对时间和自定义格式不在此范围。",
+                )
+            )
+    return findings
