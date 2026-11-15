@@ -260,6 +260,7 @@ uv run doc-harness audit examples/quickstart/sample.md \
 
 ## 设计文档
 
+- 卓越策略：[`docs/architecture/excellence-strategy.md`](docs/architecture/excellence-strategy.md)
 - 中文摘要：[`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
 - 完整设计：[`docs/architecture/system-design.md`](docs/architecture/system-design.md)
 - 设计决策：[`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)
