@@ -6,6 +6,12 @@
 > Audience: maintainers, contributors, integrators, reviewers, and operators.
 >
 > Decision log and open review gaps: [system-design-decisions.md](system-design-decisions.md).
+>
+> **2026-11-15 implementation note:** the shipped v0.1 CLI is
+> `audit/ledger/diff/facts/claims/review/rewrite/apply/signoff`. Text below that
+> mentions `fix`/`check` describes the planned D12 authoring UX, not the current
+> CLI. `rewrite` verifies an external candidate; `apply` writes a copy unless an
+> explicitly signed `--in-place` is used. See [CLI reference](../reference/cli.md).
 
 ## 1. Summary
 

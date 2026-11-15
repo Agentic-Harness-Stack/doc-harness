@@ -295,6 +295,11 @@ can link to the ADRs instead of duplicating them.
 and a linked test plan before the corresponding implementation issue starts.
 ## D12. Command-level rewrite defaults
 
+> **2026-11-15 status note:** v0.1 ships `review`/`rewrite`/`apply`/`signoff`.
+> The `fix`/`check` surfaces below remain planned authoring UX, not current CLI.
+> See the implementation note in [system-design.md](system-design.md) and
+> [CLI reference](../reference/cli.md).
+
 **Owner/Target:** Architect + Runtime; Sprint 3 (v0.2.0).
 
 **Problem.** Users want rewriting value, but a blind auto-rewriter can silently
