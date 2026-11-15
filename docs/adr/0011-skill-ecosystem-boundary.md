@@ -49,7 +49,7 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 ### D3. Humanizer-zh：参考实现和评测 oracle，不是产品模型
 
 - 31 个 A–F 检查点作为 AI-tell 层的参考目录；其中 15 个检查点可直接映射到
-  现有规则、10 个部分映射、6 个无直接对应（完整映射见
+  现有规则、9 个部分映射、7 个无直接对应（完整映射见
   `related-work.md` §2.4.3；多个检查点可能指向同一规则）。
 - 保留其“模式是线索，不是黑名单”和“事实/确定程度/作者声音优先”的约束，作为
   负例与回归测试的 oracle。
@@ -93,8 +93,9 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 ### D8. 复用门槛
 
 任何新能力/规则在实现前，必须在 `related-work.md` 的复用登记中新增一行：
-来源、形态、许可、重叠、决策（Adopt/Adapt/Reference/Reject）、边界、Owner、
-证据。未登记的能力不进入实现；没有负例的规则不合入。
+来源、形式/许可、重叠（可并入能力或边界列）、决策（Adopt/Adapt/Reference/Reject，
+允许组合）、边界与下一步、证据（链接到规则、fixture 或 benchmark）。Owner 由
+对应 ADR/规则的 owner 记录。未登记的能力不进入实现；没有负例的规则不合入。
 
 ## 备选方案
 
@@ -112,6 +113,8 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 - 不新增运行时依赖；skill 适配器和 lens packs 都是可选的。
 - 现有 AI-tell 规则保持行为不变；映射只用于来源和评测，不改变判定。
 - Humanizer-zh/ArchSight/cc-thinking-skills 的内容不进入核心包。
+- ADR-0002 对 humanizer 工具/定位的拒绝仍然有效；本 ADR 只允许 Humanizer-zh
+  的检查点作为来源与评测 oracle，不引入运行时依赖或 humanizer 产品定位。
 
 ## 安全与许可
 
