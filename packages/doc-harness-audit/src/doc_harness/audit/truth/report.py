@@ -12,7 +12,7 @@ import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from doc_harness.contracts import (
     ClaimGraph,
@@ -47,34 +47,27 @@ def _sha(text: str) -> str:
 
 
 def _verdict(
-    coverage: list[TruthCoverageItem] | list[TruthFinding],
-    findings: list[TruthFinding] | list[TruthCoverageItem] | None = None,
+    coverage: list[TruthCoverageItem],
+    findings: list[TruthFinding],
     grounding: list[ClaimGrounding] | None = None,
 ) -> TruthVerdict:
     """Compute the verdict and counters from coverage, findings, and grounding.
 
-    Both ``(coverage, findings)`` and ``(findings, coverage)`` call orders are
-    accepted so the helper stays usable from the follow-up check implementation.
+    ``clean`` requires every item to be ``audited`` and zero findings.
     """
-    if (coverage and isinstance(coverage[0], TruthFinding)) or (
-        findings and isinstance(findings[0], TruthCoverageItem)
-    ):
-        coverage, findings = findings or [], coverage
-    coverage_items = cast(list[TruthCoverageItem], coverage)
-    finding_items = cast(list[TruthFinding], findings or [])
     grounding_items = grounding or []
-    p0 = sum(1 for finding in finding_items if finding.severity == "P0")
-    p1 = sum(1 for finding in finding_items if finding.severity == "P1")
-    p2 = sum(1 for finding in finding_items if finding.severity == "P2")
-    audited = any(item.status in {"audited", "partial"} for item in coverage_items)
-    incomplete = any(item.status in {"not_audited", "skipped", "abstained"} for item in coverage_items)
+    p0 = sum(1 for finding in findings if finding.severity == "P0")
+    p1 = sum(1 for finding in findings if finding.severity == "P1")
+    p2 = sum(1 for finding in findings if finding.severity == "P2")
+    audited = any(item.status in {"audited", "partial"} for item in coverage)
+    incomplete = any(item.status != "audited" for item in coverage)
 
     status: TruthVerdictStatus
     if p0:
         status = "blocked"
     elif not audited:
         status = "not_audited"
-    elif incomplete or p1 or p2 or finding_items:
+    elif incomplete or findings:
         status = "review"
     else:
         status = "clean"
@@ -87,7 +80,7 @@ def _verdict(
         grounded=sum(1 for item in grounding_items if item.status == "grounded"),
         unverified=sum(1 for item in grounding_items if item.status in {"attributed", "unverified", "not_checked"}),
         contradicted=sum(1 for item in grounding_items if item.status == "contradicted"),
-        abstained=sum(1 for item in coverage_items if item.status == "abstained"),
+        abstained=sum(1 for item in coverage if item.status == "abstained"),
     )
 
 
@@ -101,24 +94,9 @@ def _report_id(
     payload = {
         "document_sha256": document_sha256,
         "policy": policy.model_dump(mode="json"),
-        "findings": [
-            {
-                "severity": finding.severity,
-                "rule_id": finding.rule_id,
-                "spans": [
-                    {
-                        "block_id": span.block_id,
-                        "start": span.start,
-                        "end": span.end,
-                        "quote_hash": span.quote_hash,
-                    }
-                    for span in finding.spans
-                ],
-            }
-            for finding in findings
-        ],
-        "coverage": [{"check_id": item.check_id, "status": item.status} for item in coverage],
-        "grounding": [{"claim_id": item.claim_id, "status": item.status} for item in grounding],
+        "findings": [finding.model_dump(mode="json") for finding in findings],
+        "coverage": [item.model_dump(mode="json") for item in coverage],
+        "grounding": [item.model_dump(mode="json") for item in grounding],
     }
     serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return "TR-" + _sha(serialized)[:16]
@@ -138,6 +116,12 @@ def build_truth_report(
     """
     path = Path(path)
     policy = policy or TruthPolicy()
+    if fact_graph is not None and claim_graph is not None:
+        for graph in (fact_graph, claim_graph):
+            if Path(graph.document.path).resolve() != path.resolve():
+                raise ValueError("supplied graph document path does not match the report path")
+        if fact_graph.document.sha256 != claim_graph.document.sha256:
+            raise ValueError("supplied fact_graph/claim_graph document sha256 mismatch")
     if fact_graph is None or claim_graph is None:
         text, blocks = extract(path)
         if fact_graph is None:

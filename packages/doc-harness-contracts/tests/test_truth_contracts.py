@@ -98,3 +98,17 @@ def test_p0_requires_two_exact_spans() -> None:
         evidence=[Evidence(type="fact", ref="PF-1", text="120")],
     )
     assert len(finding.spans) == 2
+
+
+def test_as_of_requires_iso_date() -> None:
+    assert TruthPolicy(as_of="2026-11-15").as_of == "2026-11-15"
+    for value in ("2026/11/15", "2026-02-30"):
+        with pytest.raises(ValidationError):
+            TruthPolicy(as_of=value)
+
+
+def test_attributed_requires_support() -> None:
+    with pytest.raises(ValidationError):
+        ClaimGrounding(claim_id="C-1", status="attributed")
+    grounding = ClaimGrounding(claim_id="C-1", status="attributed", source_kinds=["attribution"])
+    assert grounding.source_kinds == ["attribution"]
