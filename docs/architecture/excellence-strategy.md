@@ -193,8 +193,8 @@ v0.2.0-beta 用 10 案 truth pilot 验证，不做 precision/recall 声明；v0.
 
 ### 6.3 Genre
 
-- 版本化 profile：proposal、architecture、ADR、standard、incident review、
-  security/compliance、release/rollback。
+- 版本化 profile：先覆盖 proposal、architecture、ADR、standard、incident review、
+  security/compliance、release/rollback 7 个重点，v0.2.0 扩到 ≥10 个（与 scorecard 一致）。
 - 必需件、章节契约、读者任务、决策请求、waiver 策略。
 - 引擎不包含 genre 字面量；profile 是数据。
 
@@ -265,8 +265,8 @@ v0.2.0 前需要设计的组件：
 | 阶段 | 范围 | 退出条件 |
 |---|---|---|
 | v0.1 现在 | 确定性审计、ledger/facts/claims/diff、review/rewrite/apply/signoff、39 规则、326 测试、1 smoke + 6 pilot（smoke 不计入 pilot 分母） | 当前基线 |
-| v0.2.0-beta | diff/ledger-lite、roadmap + 一个 argument rule、CLI JSON/HTML、10 案 benchmark（T5/T7、fix plan、lead packet 属 v0.2.0） | 可复现 beta 切片；fix plan 不写源文件 |
-| v0.2.0 | claim graph、MiniCheck/ProvenanceGuard、10 genre、LLM argument/L3、MCP、GitHub Action/SARIF、30 dev | P0 ≥0.85/≥0.80；零未签核 L2/L3；MCP 安全 |
+| v0.2.0-beta | diff/ledger-lite、roadmap + 一个 argument rule、CLI JSON/HTML、10 案 benchmark（T5/T7、fix plan、lead packet 属 v0.2.0） | 可复现 beta 切片；无 claim 图/LLM/MCP |
+| v0.2.0 | claim graph、MiniCheck/ProvenanceGuard、10 genre、LLM argument/L3、MCP、GitHub Action/SARIF、T5/T7、fix plan（只读）、lead packet、30 dev | P0 ≥0.85/≥0.80；零未签核 L2/L3；MCP 安全 |
 | v0.3.0 | 300 冻结集、domain packs、编辑器/Word/Feishu、企业、多文档一致性 | P0 ≥0.90/≥0.85；误报 ≤0.15/篇；过度改写 ≤5%；才可谈“最强” |
 
 ## 9. 壁垒
