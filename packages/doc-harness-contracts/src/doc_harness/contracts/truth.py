@@ -1,0 +1,116 @@
+"""Read-only truth and grounding contracts.
+
+These contracts describe *grounding and internal consistency*, not external fact
+verification. A clean report means no deterministic inconsistency was found in
+the audited scope; it does not mean the document is true.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .common import DeterminismClass, DocumentInfo, Evidence, Severity, Span
+from .ledger import SourceKind
+
+TruthCheckId = Literal["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"]
+TruthCheckStatus = Literal["audited", "partial", "not_audited", "abstained", "skipped"]
+TruthSeverity = Literal["P0", "P1", "P2"]
+TruthRelation = Literal["supports", "contradicts", "missing", "mentions"]
+TruthVerdictStatus = Literal["clean", "review", "blocked", "not_audited"]
+GroundingStatus = Literal["grounded", "attributed", "unverified", "contradicted", "not_checked"]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class TruthPolicy(_Strict):
+    """Policy for a read-only truth report.
+
+    The CLI defaults to no failing severities; callers opt in with ``--fail-on``.
+    """
+
+    version: str = "1.0"
+    fail_on: list[Severity] = Field(default_factory=list)
+    require_two_spans_for_p1: bool = True
+    as_of: str = ""
+    llm_enabled: bool = False
+
+
+class TruthFinding(_Strict):
+    finding_id: str
+    rule_id: str
+    check_id: TruthCheckId
+    severity: TruthSeverity
+    relation: TruthRelation
+    title: str
+    why: str
+    fix: str
+    spans: list[Span] = Field(min_length=1, max_length=2)
+    claim_ids: list[str] = Field(default_factory=list)
+    fact_ids: list[str] = Field(default_factory=list)
+    evidence: list[Evidence] = Field(default_factory=list)
+    confidence: float = Field(default=0.7, ge=0, le=1)
+    needs_human: bool = True
+    determinism_class: DeterminismClass = "D0"
+    false_positive_note: str = ""
+
+    @model_validator(mode="after")
+    def _check_evidence(self) -> TruthFinding:
+        if self.severity in {"P0", "P1"} and not self.evidence:
+            raise ValueError("P0/P1 truth findings require evidence")
+        if self.severity == "P0" and len(self.spans) < 2:
+            raise ValueError("P0 truth findings require two exact spans")
+        if self.severity == "P0" and any(span.span_quality != "exact" for span in self.spans):
+            raise ValueError("P0 truth findings require exact spans")
+        return self
+
+
+class ClaimGrounding(_Strict):
+    claim_id: str
+    status: GroundingStatus
+    reason: str = ""
+    source_kinds: list[SourceKind] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
+    fact_ids: list[str] = Field(default_factory=list)
+
+
+class TruthCoverageItem(_Strict):
+    check_id: TruthCheckId
+    status: TruthCheckStatus
+    scope: str = ""
+    reason: str = ""
+
+
+class TruthVerdict(_Strict):
+    status: TruthVerdictStatus
+    p0: int = Field(default=0, ge=0)
+    p1: int = Field(default=0, ge=0)
+    p2: int = Field(default=0, ge=0)
+    grounded: int = Field(default=0, ge=0)
+    unverified: int = Field(default=0, ge=0)
+    contradicted: int = Field(default=0, ge=0)
+    abstained: int = Field(default=0, ge=0)
+
+
+class TruthReport(_Strict):
+    schema_version: str = "1.0.0"
+    report_id: str
+    created_at: str
+    document: DocumentInfo
+    mode: Literal["deterministic", "rewrite"] = "deterministic"
+    policy: TruthPolicy
+    verdict: TruthVerdict
+    findings: list[TruthFinding] = Field(default_factory=list)
+    claim_grounding: list[ClaimGrounding] = Field(default_factory=list)
+    coverage: list[TruthCoverageItem] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.model_dump(mode="json", exclude_none=True)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> TruthReport:
+        return cls.model_validate(data)

@@ -15,12 +15,15 @@ from .api import (
     build_claim_graph,
     build_fact_graph,
     build_ledger,
+    build_truth_report,
     diff_documents,
     render_rewrite_markdown,
+    render_truth_markdown,
     rewrite_document,
     write_diff,
     write_ledger,
     write_report,
+    write_truth,
 )
 from .apply import ApplyError, apply_rewrite, atomic_write, sign_signoff
 from .diff import DiffReport, render_diff_markdown
@@ -136,6 +139,21 @@ def main(argv: list[str] | None = None) -> int:
     review_parser = sub.add_parser("review", help="只读 review：audit + facts + claims")
     review_parser.add_argument("file", type=Path)
     review_parser.add_argument("--json", type=Path, default=None, help="写出 JSON review")
+    review_parser.add_argument("--truth", action="store_true", help="附加只读 truth/grounding 报告")
+
+    truth_parser = sub.add_parser("truth", help="只读真伪/一致性检查（grounding，不是外部事实核验）")
+    truth_parser.add_argument("file", type=Path)
+    truth_parser.add_argument("--json", type=Path, default=None, help="写出 JSON truth 报告")
+    truth_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown truth 报告")
+    truth_parser.add_argument("--format", choices=["json", "markdown"], default="json", help="stdout 格式")
+    truth_parser.add_argument(
+        "--fail-on",
+        action="append",
+        choices=["P0", "P1", "P2"],
+        default=[],
+        help="命中指定 severity 时退出 1；默认只读、退出 0",
+    )
+    truth_parser.add_argument("--as-of", default="", help="评估基准日期（仅记录，不参与当前检查）")
 
     rewrite_parser = sub.add_parser("rewrite", help="验证候选改写：plan + in-memory draft + fact/claim verification")
     rewrite_parser.add_argument("source", type=Path)
@@ -289,6 +307,42 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(payload)
         return 0
+    if args.cmd == "truth":
+        if args.json and _same_file(args.json, args.file):
+            print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
+            return 2
+        if args.markdown and _same_file(args.markdown, args.file):
+            print("error[E_OUTPUT_IS_SOURCE]: --markdown must not overwrite the source", file=sys.stderr)
+            return 2
+        if not args.file.exists():
+            print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
+            return 2
+        format_code = _check_format(args.file)
+        if format_code is not None:
+            return format_code
+        try:
+            from doc_harness.contracts import TruthPolicy
+
+            policy = TruthPolicy(fail_on=args.fail_on, as_of=args.as_of)
+            truth_report = build_truth_report(args.file, policy=policy)
+        except FormatError as exc:
+            return _print_format_error(exc)
+        except Exception as exc:
+            print(f"error[E_TRUTH_FAILED]: {exc}", file=sys.stderr)
+            return 4
+        payload = json.dumps(truth_report.to_dict(), ensure_ascii=False, indent=2)
+        if args.json:
+            write_truth(truth_report, out_json=args.json)
+        if args.markdown:
+            write_truth(truth_report, out_md=args.markdown)
+        if not args.json and not args.markdown:
+            if args.format == "markdown":
+                print(render_truth_markdown(truth_report), end="")
+            else:
+                print(payload)
+        if args.fail_on and any(finding.severity in args.fail_on for finding in truth_report.findings):
+            return 1
+        return 0
     if args.cmd == "review":
         if args.json and _same_file(args.json, args.file):
             print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
@@ -308,11 +362,12 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             print(f"error[E_REVIEW_FAILED]: {exc}", file=sys.stderr)
             return 4
-        payload = json.dumps(
-            {"audit": report, "facts": facts.to_dict(), "claims": claims.to_dict()},
-            ensure_ascii=False,
-            indent=2,
-        )
+        payload_obj: dict = {"audit": report, "facts": facts.to_dict(), "claims": claims.to_dict()}
+        if args.truth:
+            from doc_harness.contracts import TruthPolicy
+
+            payload_obj["truth"] = build_truth_report(args.file, policy=TruthPolicy()).to_dict()
+        payload = json.dumps(payload_obj, ensure_ascii=False, indent=2)
         if args.json:
             args.json.parent.mkdir(parents=True, exist_ok=True)
             with args.json.open("w", encoding="utf-8", newline="\n") as fh:

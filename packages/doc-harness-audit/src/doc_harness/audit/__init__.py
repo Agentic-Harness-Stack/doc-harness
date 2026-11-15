@@ -11,12 +11,14 @@ from .api import (
     build_fact_graph,
     build_ledger,
     build_rewrite_plan,
+    build_truth_report,
     diff_documents,
     equivalent,
     execute_plan,
     render_diff_markdown,
     render_ledger_markdown,
     render_rewrite_markdown,
+    render_truth_markdown,
     rewrite_document,
     sign_signoff,
     verification_digest,
@@ -25,6 +27,7 @@ from .api import (
     write_diff,
     write_ledger,
     write_report,
+    write_truth,
 )
 
 __version__ = "0.1.0"
@@ -41,12 +44,14 @@ __all__ = [
     "build_fact_graph",
     "build_ledger",
     "build_rewrite_plan",
+    "build_truth_report",
     "diff_documents",
     "equivalent",
     "execute_plan",
     "render_diff_markdown",
     "render_ledger_markdown",
     "render_rewrite_markdown",
+    "render_truth_markdown",
     "rewrite_document",
     "sign_signoff",
     "verification_digest",
@@ -55,4 +60,5 @@ __all__ = [
     "write_diff",
     "write_ledger",
     "write_report",
+    "write_truth",
 ]

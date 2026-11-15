@@ -40,6 +40,18 @@ from .rewrite import (
     RewriteVerdict,
     RewriteVerification,
 )
+from .truth import (
+    ClaimGrounding,
+    TruthCheckId,
+    TruthCheckStatus,
+    TruthCoverageItem,
+    TruthFinding,
+    TruthPolicy,
+    TruthReport,
+    TruthSeverity,
+    TruthVerdict,
+    TruthVerdictStatus,
+)
 from .version import CONTRACTS_VERSION, SCHEMA_VERSION
 
 __all__ = [
@@ -53,6 +65,7 @@ __all__ = [
     "Claim",
     "ClaimDrift",
     "ClaimGraph",
+    "ClaimGrounding",
     "ClaimType",
     "Coverage",
     "CoverageItem",
@@ -89,6 +102,15 @@ __all__ = [
     "Source",
     "SourceKind",
     "Span",
+    "TruthCheckId",
+    "TruthCheckStatus",
+    "TruthCoverageItem",
+    "TruthFinding",
+    "TruthPolicy",
+    "TruthReport",
+    "TruthSeverity",
+    "TruthVerdict",
+    "TruthVerdictStatus",
     "Verdict",
     "load_report",
     "upcast_v1",

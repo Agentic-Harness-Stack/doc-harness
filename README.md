@@ -12,11 +12,13 @@
 **Does your technical document survive a hard review?**
 
 Doc-Harness is an audit-first tool for Chinese technical documents. v0.1 ships
-`audit`, `ledger`, `diff`, `facts`, `claims`, `review`, `rewrite`, `apply`, and
-`signoff`. `apply` writes the verified candidate as a copy by default; explicit
-`--in-place` requires signed approval and a verified backup. DOCX writes Track
-Changes; HTML apply is fail-closed. Before a review, decision meeting, or
-publication, it finds the parts that look professional but do not actually work.
+`audit`, `ledger`, `diff`, `facts`, `claims`, `review`, `truth`, `rewrite`,
+`apply`, and `signoff`. `truth` is a read-only grounding and internal-consistency
+report; it does not verify external truth. `apply` writes the verified candidate
+as a copy by default; explicit `--in-place` requires signed approval and a
+verified backup. DOCX writes Track Changes; HTML apply is fail-closed. Before a
+review, decision meeting, or publication, it finds the parts that look
+professional but do not actually work.
 
 For tech leads, architects, documentation teams, and reviewers.
 

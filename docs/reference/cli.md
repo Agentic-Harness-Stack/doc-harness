@@ -8,6 +8,7 @@ doc-harness diff <source> <rewrite> [options]
 doc-harness facts <file> [--json PATH]
 doc-harness claims <file> [--json PATH]
 doc-harness review <file> [options]
+doc-harness truth <file> [options]
 doc-harness rewrite <source> --candidate <file> [options]
 doc-harness apply <source> --candidate <file> --signoff <file> [options]
 doc-harness signoff --draft-sha256 <sha> --source-sha256 <sha> --verification-sha256 <sha> --candidate-sha256 <sha> --principal <id> --expires-at <rfc3339> --out <file>
@@ -62,15 +63,15 @@ owner, dependency, acceptance, and stop/rollback markers.
 | `.pptx`, `.xlsx`, anything else | Rejected with `E_UNSUPPORTED_FORMAT` |
 
 Format validation runs before extraction for `audit`, `ledger`, `diff`, `facts`,
-`claims`, `review`, `rewrite`, and `apply`, and the extractor repeats the check. See the [format matrix](formats.md) for the full
+`claims`, `review`, `truth`, `rewrite`, and `apply`, and the extractor repeats the check. See the [format matrix](formats.md) for the full
 scope, messages, and design constraints.
 
 ## Exit codes
 
 | Code | Meaning |
 |---:|---|
-| 0 | audit: pass / warn; ledger: extracted; diff: no hard drift |
-| 1 | audit: fail without a required sign-off; diff: hard drift (P0/P1) |
+| 0 | audit: pass / warn; ledger: extracted; diff: no hard drift; truth: no `--fail-on` hit |
+| 1 | audit: fail without a required sign-off; diff: hard drift (P0/P1); truth: a `--fail-on` severity was hit |
 | 2 | input error, including `E_INPUT_NOT_FOUND`, `E_UNSUPPORTED_FORMAT`, and `E_FORMAT_READ_ONLY` |
 | 4 | internal error |
 | 5 | audit: fail with a required sign-off, or `needs_human` |
@@ -84,6 +85,24 @@ write the source.
 `rewrite SOURCE --candidate FILE` verifies an external rewrite, returns a plan
 plus in-memory draft, and reports fact/claim drift. It accepts `--json PATH` and
 `--markdown PATH`; it never writes the source.
+
+## Truth / grounding
+
+`truth` is a read-only grounding and internal-consistency report contract and
+CLI skeleton. It does not verify external truth, call an LLM, use the network, or
+write the source. This slice reports every check as `not_audited`; the T1–T8
+checks follow in a separate implementation PR.
+
+| Option | Meaning |
+|---|---|
+| `--json PATH` | write the full `TruthReport` |
+| `--markdown PATH` | write a Markdown truth report |
+| `--format json\|markdown` | stdout format when no output path is given (default `json`) |
+| `--fail-on P0\|P1\|P2` | repeatable opt-in gate; default is read-only with exit 0 |
+| `--as-of DATE` | recorded evaluation baseline; not used by the current checks |
+
+`review --truth` adds the same report under the `truth` key. A clean report would
+not mean the document is true; absence of findings is not evidence of truth.
 
 ## Signed apply
 
@@ -105,4 +124,5 @@ The default is a copy. DOCX writes a copy with Track Changes and refuses
 
 ## Not shipped
 
-`benchmark`, `mcp`, HTML/SARIF output, and `--fail-on` are not v0.1 commands.
+`benchmark`, `mcp`, HTML/SARIF output, and audit-level `--fail-on` are not v0.1
+commands. `truth --fail-on` is a read-only opt-in gate.
