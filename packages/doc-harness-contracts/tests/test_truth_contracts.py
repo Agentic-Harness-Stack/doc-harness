@@ -5,13 +5,16 @@ from doc_harness.contracts import (
     ClaimGrounding,
     DocumentInfo,
     Evidence,
+    GroundingStatus,
     Span,
     TruthCoverageItem,
     TruthFinding,
     TruthPolicy,
+    TruthRelation,
     TruthReport,
     TruthVerdict,
 )
+from doc_harness.contracts.truth import _span_identity
 from pydantic import ValidationError
 
 
@@ -98,3 +101,56 @@ def test_p0_requires_two_exact_spans() -> None:
         evidence=[Evidence(type="fact", ref="PF-1", text="120")],
     )
     assert len(finding.spans) == 2
+
+
+def _p0_finding(spans: list[Span]) -> TruthFinding:
+    return TruthFinding(
+        finding_id="TF-3",
+        rule_id="DH-FACT-NUM-002",
+        check_id="T1",
+        severity="P0",
+        relation="contradicts",
+        title="t",
+        why="w",
+        fix="f",
+        spans=spans,
+        evidence=[Evidence(type="fact", ref="PF-1", text="120")],
+    )
+
+
+def test_p0_rejects_duplicate_spans() -> None:
+    with pytest.raises(ValidationError, match="distinct spans"):
+        _p0_finding([_span("120", 0), _span("120", 0)])
+
+
+def test_span_identity_uses_quote_hash_when_block_id_is_empty() -> None:
+    first = _span("120", 0).model_copy(update={"block_id": "", "quote_hash": "q1", "span_quality": "degraded"})
+    second = _span("120", 0).model_copy(update={"block_id": "", "quote_hash": "q2", "span_quality": "degraded"})
+    assert _span_identity(first) != _span_identity(second)
+    assert _span_identity(first) == _span_identity(first.model_copy(update={"text": "other"}))
+
+
+def test_truth_policy_rejects_info_fail_on() -> None:
+    with pytest.raises(ValidationError):
+        TruthPolicy(fail_on=["info"])
+
+
+def test_truth_policy_records_as_of_without_inert_llm_field() -> None:
+    policy = TruthPolicy(as_of="2026-11-15")
+    assert policy.as_of == "2026-11-15"
+    assert policy.require_two_spans_for_p1 is True
+    assert "llm_enabled" not in TruthPolicy.model_fields
+
+
+@pytest.mark.parametrize("status", ["grounded", "contradicted"])
+def test_grounding_requires_support_ids(status: GroundingStatus) -> None:
+    with pytest.raises(ValidationError):
+        ClaimGrounding(claim_id="C-1", status=status)
+
+    assert ClaimGrounding(claim_id="C-1", status=status, fact_ids=["PF-1"]).fact_ids == ["PF-1"]
+    assert ClaimGrounding(claim_id="C-1", status=status, evidence_ids=["E-1"]).evidence_ids == ["E-1"]
+
+
+def test_truth_relation_and_grounding_status_are_exported() -> None:
+    assert TruthRelation is not None
+    assert GroundingStatus is not None
