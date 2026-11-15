@@ -317,6 +317,7 @@ wishes.
 
 ## Design docs
 
+- Style layer: [`docs/architecture/style-layer.md`](docs/architecture/style-layer.md)
 - Chinese summary: [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
 - Full design: [`docs/architecture/system-design.md`](docs/architecture/system-design.md)
 - Decisions: [`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)

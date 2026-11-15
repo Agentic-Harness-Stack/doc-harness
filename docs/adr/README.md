@@ -1,8 +1,8 @@
 # Architecture Decision Records
 
 ADR-0001 and ADR-0002 are accepted. ADR-0003–0010 are required by D11 before the
-corresponding implementation starts; ADR-0011 extends the reuse boundary.
-ADR-0003–0011 are **proposed** until accepted.
+corresponding implementation starts; ADR-0011 extends the reuse boundary and
+ADR-0012 the style layer. ADR-0003–0012 are **proposed** until accepted.
 
 | ADR | Decision | Status | Owner | Target |
 |---|---|---|---|---|
@@ -17,6 +17,7 @@ ADR-0003–0011 are **proposed** until accepted.
 | 0009 | Parser sandbox and untrusted-input limits | Proposed | Security | Sprint 2 (D8) |
 | 0010 | Config/policy/waiver precedence | Proposed | Contracts + Docs | Sprint 2 (D9) |
 | [0011](0011-skill-ecosystem-boundary.md) | Skill ecosystem reuse and audit-layer boundary | Proposed | Architect | v0.2 adapter |
+| [0012](0012-style-layer-boundary.md) | Style layer: diagnosis + safe edits, not humanization | Proposed | Architect | S1 (style report v0.1) |
 
 Each ADR must include: context, decision, alternatives, compatibility, security
 impact, test plan, status, and owner. Link the ADR from the corresponding issue and
