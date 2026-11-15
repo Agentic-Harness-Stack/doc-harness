@@ -24,12 +24,14 @@ from doc_harness.contracts import (
 from ..claims import build_claim_graph
 from ..facts import build_fact_graph
 from ..ingest import extract
+from ..rewrite import rewrite_document
 from .checks import (
     date_sanity,
     invalid_dates,
     numeric_inconsistencies,
     percentage_sanity,
     range_sanity,
+    rewrite_preservation,
 )
 
 _COVERAGE = [
@@ -142,6 +144,7 @@ def _downgrade_single_span_p1(findings: list[TruthFinding], policy: TruthPolicy)
 def build_truth_report(
     path: str | Path,
     *,
+    candidate: str | Path | None = None,
     policy: TruthPolicy | None = None,
     fact_graph: FactGraph | None = None,
     claim_graph: ClaimGraph | None = None,
@@ -194,13 +197,28 @@ def build_truth_report(
     coverage = [item.model_copy() for item in _COVERAGE]
     mode = "deterministic"
     candidate_sha256 = ""
-    coverage.append(
-        TruthCoverageItem(
-            check_id="T8",
-            status="skipped",
-            reason="rewrite preservation is implemented in the stacked T8 PR",
+    if candidate is not None:
+        candidate_bytes = Path(candidate).read_bytes()
+        candidate_sha256 = hashlib.sha256(candidate_bytes).hexdigest()
+        result = rewrite_document(path, candidate)
+        findings.extend(rewrite_preservation(result, facts, claims.claims))
+        coverage.append(
+            TruthCoverageItem(
+                check_id="T8",
+                status="partial",
+                scope="source-side protected fact/claim drift, blocked verification, new claims, and over-editing",
+                reason="candidate-only added facts and partial claim-evidence loss are not surfaced; negation P0 is not implemented",
+            )
         )
-    )
+        mode = "rewrite"
+    else:
+        coverage.append(
+            TruthCoverageItem(
+                check_id="T8",
+                status="skipped",
+                reason="no candidate supplied; pass --candidate to check rewrite preservation",
+            )
+        )
 
     findings = _downgrade_single_span_p1(findings, policy)
     findings.sort(key=lambda item: (item.spans[0].start, item.check_id, item.finding_id))
@@ -238,7 +256,12 @@ def build_truth_report(
             "so a table-only document cannot be read as audited"
         ),
     ]
-    limitations.append("T8 rewrite preservation is not implemented in this slice; see the stacked T8 PR.")
+    if candidate is not None:
+        limitations.append(
+            "T8 surfaces source-side fact/claim drift, blocked verification, new claims, and over-editing; "
+            "candidate-only added facts and partial claim-evidence loss are not surfaced until the candidate "
+            "block map and claim matching are exposed. Negation-flip P0 with two spans is not implemented yet."
+        )
 
     return TruthReport(
         report_id=report_id,

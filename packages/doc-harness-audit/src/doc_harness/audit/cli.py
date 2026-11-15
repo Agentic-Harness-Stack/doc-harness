@@ -147,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
 
     truth_parser = sub.add_parser("truth", help="只读真伪/一致性检查（grounding，不是外部事实核验）")
     truth_parser.add_argument("file", type=Path)
+    truth_parser.add_argument("--candidate", type=Path, default=None, help="外部候选改写；检查事实/claim 漂移")
     truth_parser.add_argument("--json", type=Path, default=None, help="写出 JSON truth 报告")
     truth_parser.add_argument("--markdown", type=Path, default=None, help="写出 Markdown truth 报告")
     truth_parser.add_argument("--format", choices=["json", "markdown"], default="json", help="stdout 格式")
@@ -327,11 +328,24 @@ def main(argv: list[str] | None = None) -> int:
         format_code = _check_format(args.file)
         if format_code is not None:
             return format_code
+        if args.candidate is not None:
+            if not args.candidate.exists():
+                print(f"error[E_INPUT_NOT_FOUND]: {args.candidate}", file=sys.stderr)
+                return 2
+            format_code = _check_format(args.candidate)
+            if format_code is not None:
+                return format_code
+            if args.json and _same_file(args.json, args.candidate):
+                print("error[E_OUTPUT_CONFLICT]: --json must not overwrite the candidate", file=sys.stderr)
+                return 2
+            if args.markdown and _same_file(args.markdown, args.candidate):
+                print("error[E_OUTPUT_CONFLICT]: --markdown must not overwrite the candidate", file=sys.stderr)
+                return 2
         try:
             from doc_harness.contracts import TruthPolicy
 
             policy = TruthPolicy(fail_on=args.fail_on, as_of=args.as_of)
-            truth_report = build_truth_report(args.file, policy=policy)
+            truth_report = build_truth_report(args.file, candidate=args.candidate, policy=policy)
         except FormatError as exc:
             return _print_format_error(exc)
         except Exception as exc:
