@@ -17,7 +17,7 @@ def _report(text: str, *, policy: TruthPolicy | None = None):
     with TemporaryDirectory() as directory:
         root = Path(directory)
         source = root / "source.md"
-        source.write_text(text, encoding="utf-8")
+        source.write_text(text, encoding="utf-8", newline="\n")
         return build_truth_report(source, policy=policy)
 
 
