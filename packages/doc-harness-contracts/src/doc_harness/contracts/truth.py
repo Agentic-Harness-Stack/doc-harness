@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .common import DeterminismClass, DocumentInfo, Evidence, Severity, Span
+from .common import DeterminismClass, DocumentInfo, Evidence, Span
 from .ledger import SourceKind
 
 TruthCheckId = Literal["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"]
@@ -30,13 +30,21 @@ class TruthPolicy(_Strict):
     """Policy for a read-only truth report.
 
     The CLI defaults to no failing severities; callers opt in with ``--fail-on``.
+    ``as_of`` records the evaluation baseline for auditability; no current check
+    uses it. ``require_two_spans_for_p1`` is consumed by the follow-up check
+    implementation.
     """
 
     version: str = "1.0"
-    fail_on: list[Severity] = Field(default_factory=list)
+    fail_on: list[TruthSeverity] = Field(default_factory=list)
     require_two_spans_for_p1: bool = True
     as_of: str = ""
-    llm_enabled: bool = False
+
+
+def _span_identity(span: Span) -> tuple[str, int, int, str]:
+    if span.block_id:
+        return (span.block_id, span.start, span.end, "")
+    return ("", span.start, span.end, span.quote_hash)
 
 
 class TruthFinding(_Strict):
@@ -63,6 +71,8 @@ class TruthFinding(_Strict):
             raise ValueError("P0/P1 truth findings require evidence")
         if self.severity == "P0" and len(self.spans) < 2:
             raise ValueError("P0 truth findings require two exact spans")
+        if self.severity == "P0" and len({_span_identity(span) for span in self.spans}) < 2:
+            raise ValueError("P0 truth findings require two distinct spans")
         if self.severity == "P0" and any(span.span_quality != "exact" for span in self.spans):
             raise ValueError("P0 truth findings require exact spans")
         return self
@@ -75,6 +85,12 @@ class ClaimGrounding(_Strict):
     source_kinds: list[SourceKind] = Field(default_factory=list)
     evidence_ids: list[str] = Field(default_factory=list)
     fact_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _check_support(self) -> ClaimGrounding:
+        if self.status in {"grounded", "contradicted"} and not (self.fact_ids or self.evidence_ids):
+            raise ValueError("grounded/contradicted claims require at least one fact_id or evidence_id")
+        return self
 
 
 class TruthCoverageItem(_Strict):

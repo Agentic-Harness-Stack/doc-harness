@@ -31,7 +31,7 @@ Format: Keep a Changelog; versioning: SemVer.
 - Report contract v2 (`schema_version` 2.0.0) with block-aware `SpanV2`
   (`block_id`, offsets, `quote_hash`); v1 reports are read and upcast with
   documented limitations.
-- Stable rule registry (45 active rules) with unique IDs, lookup, and fixture
+- Stable rule registry (39 active rules) with unique IDs, lookup, and fixture
   metadata; `scripts/check_rules.py`.
 - Six pilot benchmark cases (`benchmark/public/manifest.json`) with a
   reproducible runner.

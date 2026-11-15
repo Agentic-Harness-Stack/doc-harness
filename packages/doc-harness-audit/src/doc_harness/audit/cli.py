@@ -357,16 +357,24 @@ def main(argv: list[str] | None = None) -> int:
             report = audit(args.file)
             facts = build_fact_graph(args.file)
             claims = build_claim_graph(args.file, fact_graph=facts)
+            truth_payload: dict | None = None
+            if args.truth:
+                from doc_harness.contracts import TruthPolicy
+
+                truth_payload = build_truth_report(
+                    args.file,
+                    policy=TruthPolicy(),
+                    fact_graph=facts,
+                    claim_graph=claims,
+                ).to_dict()
         except FormatError as exc:
             return _print_format_error(exc)
         except Exception as exc:
             print(f"error[E_REVIEW_FAILED]: {exc}", file=sys.stderr)
             return 4
         payload_obj: dict = {"audit": report, "facts": facts.to_dict(), "claims": claims.to_dict()}
-        if args.truth:
-            from doc_harness.contracts import TruthPolicy
-
-            payload_obj["truth"] = build_truth_report(args.file, policy=TruthPolicy()).to_dict()
+        if truth_payload is not None:
+            payload_obj["truth"] = truth_payload
         payload = json.dumps(payload_obj, ensure_ascii=False, indent=2)
         if args.json:
             args.json.parent.mkdir(parents=True, exist_ok=True)
