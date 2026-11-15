@@ -50,8 +50,8 @@ An ordinary engineer uses AI to draft a design doc or proposal. It reads well an
 looks visibly AI-generated; its numbers and conclusions have no source. Rewriting
 it takes hours, and it still feels risky to send to the tech lead.
 
-Doc-Harness closes that gap: after one review cycle, the document is
-leadership-ready.
+Doc-Harness targets that gap: the goal is a leadership-ready document after
+review; this is not a v0.1 shipped claim.
 
 - It extracts claims and facts, checks internal consistency and source presence
   where implemented, and marks what cannot be verified as unverified/assumption;
@@ -63,7 +63,8 @@ leadership-ready.
 
 **What v0.1 does not do:** external fact verification, source freshness, semantic
 contradiction, full argument audit, auto-rewrite, or detector evasion. Those are
-reported as `not_audited`, not guessed.
+reported as `partial`/`not_applicable` plus `limitations`, not guessed
+(`not_audited` arrives in v0.2).
 
 ## What it does
 

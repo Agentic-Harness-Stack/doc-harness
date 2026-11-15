@@ -264,7 +264,7 @@ v0.2.0 前需要设计的组件：
 |---|---|---|
 | v0.1 现在 | 确定性审计、ledger/facts/claims/diff、review/rewrite/apply/signoff、39 规则、326 测试、7 案 smoke | 当前基线 |
 | v0.2.0-beta | 10 案 truth pilot、fix plan（只读）、lead packet、roadmap + 一个 argument rule、HTML report | 可复现 beta 切片；fix plan 不写源文件 |
-| v0.2.0 | claim graph、MiniCheck/ProvenanceGuard、10 genre、LLM argument/L3、MCP、GitHub Action/SARIF、30 dev | P0 ≥0.85/≥0.80；零未签核 L3；MCP 安全 |
+| v0.2.0 | claim graph、MiniCheck/ProvenanceGuard、10 genre、LLM argument/L3、MCP、GitHub Action/SARIF、30 dev | P0 ≥0.85/≥0.80；零未签核 L2/L3；MCP 安全 |
 | v0.3.0 | 300 冻结集、domain packs、编辑器/Word/Feishu、企业、多文档一致性 | P0 ≥0.90/≥0.85；误报 ≤0.15/篇；过度改写 ≤5%；才可谈“最强” |
 
 ## 9. 壁垒
