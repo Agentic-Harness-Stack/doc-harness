@@ -7,9 +7,10 @@ the audited scope; it does not mean the document is true.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .common import DeterminismClass, DocumentInfo, Evidence, Span
 from .ledger import SourceKind
@@ -39,6 +40,13 @@ class TruthPolicy(_Strict):
     fail_on: list[TruthSeverity] = Field(default_factory=list)
     require_two_spans_for_p1: bool = True
     as_of: str = ""
+
+    @field_validator("as_of")
+    @classmethod
+    def _check_as_of(cls, value: str) -> str:
+        if value and (len(value) != 10 or date.fromisoformat(value).isoformat() != value):
+            raise ValueError("as_of must be empty or an ISO YYYY-MM-DD date")
+        return value
 
 
 def _span_identity(span: Span) -> tuple[str, int, int, str]:
@@ -88,8 +96,9 @@ class ClaimGrounding(_Strict):
 
     @model_validator(mode="after")
     def _check_support(self) -> ClaimGrounding:
-        if self.status in {"grounded", "contradicted"} and not (self.fact_ids or self.evidence_ids):
-            raise ValueError("grounded/contradicted claims require at least one fact_id or evidence_id")
+        supported = self.fact_ids or self.evidence_ids or self.source_kinds
+        if self.status in {"grounded", "attributed", "contradicted"} and not supported:
+            raise ValueError("grounded/attributed/contradicted claims require at least one support field")
         return self
 
 

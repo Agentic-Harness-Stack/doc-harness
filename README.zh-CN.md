@@ -45,7 +45,7 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
 
 ## 输出是什么
 
-输出取决于命令：`audit` 给审计报告；`review` 给 audit + facts + claims；`facts`/`claims` 给类型化图；`rewrite` 给验证草案；`apply` 给 `ApplyResult` 和修订副本，原文件默认不动。
+输出取决于命令：`audit` 给审计报告；`review` 给 audit + facts + claims（加 `--truth` 时附带 truth 载荷）；`facts`/`claims` 给类型化图；`truth` 给只读 grounding 报告；`rewrite` 给验证草案；`apply` 给 `ApplyResult` 和修订副本，原文件默认不动。
 
 - 终端摘要；
 - `report.json` / `report.md`：问题、位置、原因、建议、严重级别；
@@ -210,7 +210,7 @@ uv run doc-harness audit examples/quickstart/sample.md \
 
 ## 项目状态
 
-- **v0.1.0（alpha）**：`audit`、`ledger`、`diff`、`facts`、`claims`、`review`、`rewrite`、`apply`、`signoff` 已可用；完整事实核对和论点审计未做。
+- **v0.1.0（alpha）**：`audit`、`ledger`、`diff`、`facts`、`claims`、`review`、`truth`、`rewrite`、`apply`、`signoff` 已可用；`truth` 契约/CLI 骨架把所有检查报告为 `not_audited`；完整事实核对和论点审计未做。
 - **v0.2.0-beta**（计划）：HTML 报告（JSON 已有）、路线图 + 一个论证规则、10 份文档的公开评测（含人工评分）。
 - **v0.2.0**（计划）：完整论点—证据、文档类型包、LLM 论证审计、MCP（Model Context Protocol，供 AI 编辑器接入）、30 份文档的公开评测。
 - **v0.3.0**（计划）：300 份文档的公开评测、编辑器集成、领域包、企业私有化部署。

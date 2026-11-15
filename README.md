@@ -62,7 +62,9 @@ is fail-closed with `E_HTML_APPLY_PENDING`. Blind auto-rewrite remains a non-goa
 ## What it outputs
 
 Output depends on the command: `audit` returns an **audit report**; `review`
-returns audit + facts + claims; `facts`/`claims` return typed graphs; `rewrite` returns a verified plan/draft;
+returns audit + facts + claims, plus a truth payload with `--truth`;
+`facts`/`claims` return typed graphs; `truth` returns a read-only grounding
+report; `rewrite` returns a verified plan/draft;
 `apply` returns an **ApplyResult** and a revised copy with the original untouched.
 
 - a terminal summary;
@@ -268,8 +270,9 @@ audit report (problem + location + reason + suggestion)
 ## Status
 
 - **v0.1.0 (alpha)**: `audit`, `ledger`, `diff`, `facts`, `claims`, `review`,
-  `rewrite`, `apply`, and `signoff` ship; full argument audit and truth checking
-  are not done.
+  `truth`, `rewrite`, `apply`, and `signoff` ship; the `truth` contract/CLI
+  skeleton reports every check as `not_audited`; full argument audit and truth
+  checking are not done.
 - **v0.2.0-beta** (planned): HTML report, roadmap + one argument rule, 10-document
   public benchmark with human ratings.
 - **v0.2.0** (planned): full argument audit, document-type packs, LLM argument
