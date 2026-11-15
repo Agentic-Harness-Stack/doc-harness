@@ -44,12 +44,13 @@ def _finding(severity: str = "P1") -> TruthFinding:
     )
 
 
-def _report(finding: TruthFinding | None = None) -> TruthReport:
+def _report(finding: TruthFinding | None = None, *, candidate_sha256: str = "") -> TruthReport:
     findings = [finding] if finding else []
     return TruthReport(
         report_id="TR-1",
         created_at="2026-01-01T00:00:00+00:00",
         document=DocumentInfo(path="sample.md"),
+        candidate_sha256=candidate_sha256,
         policy=TruthPolicy(),
         verdict=TruthVerdict(status="review" if findings else "clean", p1=len(findings)),
         findings=findings,
@@ -64,6 +65,14 @@ def test_roundtrip() -> None:
     data = report.to_dict()
     assert data["schema_version"] == "1.0.0"
     assert TruthReport.from_dict(data).findings[0].rule_id == "DH-FACT-NUM-002"
+
+
+def test_candidate_sha256_roundtrip() -> None:
+    digest = "a" * 64
+    report = _report(_finding(), candidate_sha256=digest)
+    data = report.to_dict()
+    assert data["candidate_sha256"] == digest
+    assert TruthReport.from_dict(data).candidate_sha256 == digest
 
 
 def test_p1_requires_evidence() -> None:

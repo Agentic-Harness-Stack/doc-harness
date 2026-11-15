@@ -167,3 +167,26 @@ def test_verify_rewrite_derives_rejected_units_by_default(tmp_path: Path) -> Non
     verification = verify_rewrite(source_path, draft.text, plan)
     assert verification.blocked
     assert "rejected units" in " ".join(verification.reasons)
+
+
+def test_changed_fact_pairs_by_metric_not_position(tmp_path: Path) -> None:
+    result, _, _ = _run(
+        tmp_path,
+        "# 性能\n\nP95 120 ms / P99 180 ms\n",
+        "# 性能\n\nP95 120 ms / P99 200 ms\n",
+    )
+    drift = next(item for item in result.verification.fact_drifts if item.before == "180 ms")
+    assert drift.after == "200 ms"
+    assert drift.reason == "changed"
+    assert all(item.after != "120 ms" for item in result.verification.fact_drifts if item.before == "180 ms")
+
+
+def test_dropped_fact_is_missing_not_paired_with_unrelated_fact(tmp_path: Path) -> None:
+    result, _, _ = _run(
+        tmp_path,
+        "# 性能\n\nP95 120 ms / P99 180 ms\n",
+        "# 性能\n\nP95 120 ms\n",
+    )
+    drift = next(item for item in result.verification.fact_drifts if item.before == "180 ms")
+    assert drift.after == ""
+    assert drift.reason == "missing"

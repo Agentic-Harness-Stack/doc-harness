@@ -39,6 +39,7 @@ from .ingest.blocks import normalize_whitespace
 _LEVEL_RE = re.compile(r"[，。；：、,.!?;:]")
 OVER_EDIT_WARN = 0.05
 OVER_EDIT_FAIL = 0.35
+CLOSEST_FACT_MIN_SCORE = 1.0
 
 
 def _sha(text: str) -> str:
@@ -224,17 +225,29 @@ def _closest_draft_fact(source_fact, draft_facts):
 
     def score(fact) -> float:
         value = 0.0
-        for attribute in ("metric", "entity", "dimension", "unit"):
+        metric_match = bool(source_fact.metric) and source_fact.metric == fact.metric
+        entity_match = bool(source_fact.entity) and source_fact.entity == fact.entity
+        for attribute in ("metric", "entity"):
             source_value = getattr(source_fact, attribute)
             draft_value = getattr(fact, attribute)
             if source_value and source_value == draft_value:
                 value += 2.0
             elif source_value and draft_value:
                 value -= 1.0
+        metadata_free = not (source_fact.metric or source_fact.entity or fact.metric or fact.entity)
+        if metric_match or entity_match or metadata_free:
+            for attribute in ("dimension", "unit"):
+                source_value = getattr(source_fact, attribute)
+                draft_value = getattr(fact, attribute)
+                if source_value and source_value == draft_value:
+                    value += 2.0
+                elif source_value and draft_value:
+                    value -= 1.0
         value -= min(abs(fact.span.start - source_fact.span.start) / 200.0, 2.0)
         return value
 
-    return max(candidates, key=score)
+    closest = max(candidates, key=score)
+    return closest if score(closest) >= CLOSEST_FACT_MIN_SCORE else None
 
 
 def verify_rewrite(
