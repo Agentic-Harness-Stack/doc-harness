@@ -70,9 +70,9 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 
 ### D7. Benchmark-first
 
-- 与 `docs/benchmarks/methodology.md` 一致：30 篇 dev + 300 篇冻结（10 genre × 30），
-  人评 span/编辑/保留约束；style 重点覆盖 proposal、architecture/ADR、standard/spec、
-  incident review、security/compliance、release/rollback 六类 genre。
+- 与 `docs/benchmarks/methodology.md` 一致：30 篇 dev + 300 篇冻结（10 genre × 30，
+  per-genre n≥30），人评 span/编辑/保留约束；style 重点 genre 由 `StyleProfile`
+  配置，不另建 genre 或场景切分。
 - 基线包括 Humanizer-zh、通用 LLM 改写、rules-only、hybrid。
 - 指标：span F1、误报/篇、编辑接受率、过度改写、事实/承诺 drift、盲评偏好、
   time-to-fix。

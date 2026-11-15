@@ -124,7 +124,7 @@ parse blocks/spans
   - 不引入新的 AI-tell 信号。
 - 不做全量自动改写；不做 detector evasion；不提供 “humanize” 命令。
 - 编辑接受率由人工评审衡量，不假设。
-- style edit plan 是提交给 tech lead 的文档包的一部分；应用后必须重新跑 `rewrite`/`diff`，
+- style edit plan 随报告交付；应用后必须重新跑 `rewrite`/`diff`，
   没有重新验证的修复不能标为 leadership-ready。
 
 ## 7. Benchmark 与 leaderboard
@@ -132,9 +132,9 @@ parse blocks/spans
 公开 benchmark：
 
 - 与 `docs/benchmarks/methodology.md` 一致：30 篇 dev + 300 篇冻结测试
-  （10 genre × 30，见 `docs/benchmarks/case-design.md`），冻结集不用于调参；style
-  重点覆盖 proposal、architecture、standard，以及 report/prd 中的 incident、
-  security/compliance、release/rollback 场景。
+  （10 genre × 30，per-genre n≥30），冻结集不用于调参。
+- style 维度在上述 10 个 genre 上评估，不另建 genre 或场景切分；重点 genre 由
+  `StyleProfile` 配置（如 proposal、architecture、standard），不改变 benchmark 口径。
 - 人工标注：类别、严重度、可接受编辑、保留约束。
 - 私有 hard cases 只作补充证据，不替换冻结集。
 - 基线：Humanizer-zh prompt、通用 LLM 改写、Doc-Harness rules-only、hybrid。
@@ -151,7 +151,7 @@ parse blocks/spans
 - 受保护事实/承诺 drift = 0；
 - 编辑后不引入新的 AI-tell = 0；
 - 盲评读者偏好 ≥60%；
-- time-to-fix 降低 ≥30%（style 专项；methodology 的 reader-task +20% 为主 gate）。
+- time-to-fix 降低 ≥30%（style 专项指标；不替代 methodology 的 reader-task 指标）。
 
 300 篇冻结集和公开 leaderboard 达标前，不宣称“业界最强/SOTA”。
 
