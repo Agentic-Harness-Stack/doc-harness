@@ -20,6 +20,7 @@ from .rewrite import (
     rewrite_document,
     verify_rewrite,
 )
+from .truth import build_truth_report, render_truth_markdown, write_truth
 
 __all__ = [
     "SIGNOFF_KEY_ENV",
@@ -32,12 +33,14 @@ __all__ = [
     "build_fact_graph",
     "build_ledger",
     "build_rewrite_plan",
+    "build_truth_report",
     "diff_documents",
     "equivalent",
     "execute_plan",
     "render_diff_markdown",
     "render_ledger_markdown",
     "render_rewrite_markdown",
+    "render_truth_markdown",
     "rewrite_document",
     "sign_signoff",
     "verification_digest",
@@ -46,4 +49,5 @@ __all__ = [
     "write_diff",
     "write_ledger",
     "write_report",
+    "write_truth",
 ]

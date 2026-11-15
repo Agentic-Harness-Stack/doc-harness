@@ -11,7 +11,7 @@
 
 **你的技术文档，经得起追问吗？**
 
-Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audit`、`ledger`、`diff`、`facts`、`claims`、`review`、`rewrite`、`apply`、`signoff`。`apply` 默认写验证过的副本，显式 `--in-place` 需要签名、备份和原子替换；DOCX 输出带 Track Changes，HTML apply 为 fail-closed。它在汇报、评审、发布之前，帮你找出那些“看起来很专业、实际上没法用”的地方。
+Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audit`、`ledger`、`diff`、`facts`、`claims`、`review`、`truth`、`rewrite`、`apply`、`signoff`。`truth` 是只读的 grounding/内部一致性报告，不做外部真伪核验。`apply` 默认写验证过的副本，显式 `--in-place` 需要签名、备份和原子替换；DOCX 输出带 Track Changes，HTML apply 为 fail-closed。它在汇报、评审、发布之前，帮你找出那些“看起来很专业、实际上没法用”的地方。
 
 面向技术负责人、架构师、文档团队和评审专家。
 
