@@ -5,7 +5,7 @@ These are the failure modes that make a document-audit project look like a toy.
 | # | Anti-pattern | Hard constraint |
 |---:|---|---|
 | 1 | Word list = AI detector | AI-tell signals cannot trigger P0 alone; require dosage + co-occurrence + genre whitelist. v0.1 scanner computes raw/suppressed/effective internally; the report exposes effective only; v0.2 adds the counts |
-| 2 | "Sounds human" as the goal | No humanizer positioning; metrics are facts, arguments, reader task, over-editing |
+| 2 | "Sounds human" as the goal | No humanizer positioning; Humanizer-zh is a reference, not a product model (ADR-0011); metrics are facts, arguments, reader task, over-editing |
 | 3 | LLM judge as truth | P0 needs deterministic evidence + human arbitration; judge calibrated (κ≥0.6); audit and judge use different model families |
 | 4 | Decorative schema | Contract tests: every P0 has evidence/span; no constant confidence; mode behavior matrix |
 | 5 | One-click rewrite | Command-level defaults (D12): `review`/`check` audit only; `rewrite` returns a proposal/redline; `fix` returns a complete revised copy + diff + change summary + fact-drift with the original unchanged; `diff` is read-only; only explicit `fix --in-place` writes after confirmation + backup, with L2/L3 signed apply; over-editing rate ≤5% before release |

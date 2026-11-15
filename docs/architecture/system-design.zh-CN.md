@@ -2,6 +2,12 @@
 
 > 完整设计见 [System Design](system-design.md)。本文是中文摘要，不替代完整文档。
 > 设计决策与待解决问题见 [Design decisions](system-design-decisions.md)。
+>
+> **2026-11-15 实现状态注记：** 当前 v0.1 CLI 为
+> `audit/ledger/diff/facts/claims/review/rewrite/apply/signoff`；下文中的
+> `fix`/`check` 是 D12 计划稿，不是当前命令。`rewrite` 验证外部候选，
+> `apply` 默认写副本，只有显式签核的 `--in-place` 才写源文件。以
+> [CLI reference](../reference/cli.md) 为准。
 
 ## 1. 定位
 
