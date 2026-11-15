@@ -40,15 +40,16 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
 普通工程师用 AI 起草技术方案或设计文档：文字流畅、AI 味明显，数字和结论却没有来源。
 自己改几个小时，还是不敢直接发给 tech lead。
 
-Doc-Harness 瞄准这一段：目标是经过一个评审周期让文档在风格/结构上达到
-leadership-ready；这不是 v0.1 现状。
+Doc-Harness 瞄准这一段：目标是经过一个评审周期达到 leadership-ready（五门禁）；
+这不是 v0.1 现状。
 
-- 抽取 claim 和事实，做已实现的内部一致性/来源存在性检查；核实不了的就标为未核实/假设，而不是编一个依据；外部真伪核验是 v0.2；
+- 抽取 claim 和事实，做已实现的内部一致性/来源存在性检查；核实不了的标为 `partial`/`not_applicable` + `limitations`；`not_audited` 和外部真伪核验是 v0.2；
 - 诊断 AI 风格（剂量、共现、体裁抑制），而不是只判断“像不像 AI”；
 - 在本地防篡改签核的 `apply` 前验证候选改写的事实/claim 漂移；不静默改写。
 
 **v0.1 不做什么：** 外部事实核验、来源时效、语义矛盾、完整论点审计、自动改写、
-检测规避。这些状态标为 `not_audited`，不猜。
+检测规避。这些状态在 v0.1 标为 `partial`/`not_applicable`（附 `limitations`）；
+`not_audited` 是 v0.2。
 
 ## 它怎么帮你
 

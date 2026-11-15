@@ -56,10 +56,11 @@ Doc-Harness targets that gap: the goal is a leadership-ready document after
 review; this is not a v0.1 shipped claim.
 
 - It extracts claims and facts, checks internal consistency and source presence
-  where implemented, and marks what cannot be verified as unverified/assumption;
-  external truth checking is v0.2.
-- It diagnoses AI style with dosage and genre suppression, so legal technical
-  writing is not flagged as “sounds like AI”.
+  where implemented, and reports unverifiable gaps as `partial`/`not_applicable`
+  plus `limitations`; `not_audited` and external truth checking are v0.2.
+- It diagnoses AI style with dosage and genre suppression to reduce false
+  positives on legal technical writing (strategy budget ≤0.15 findings/doc, not
+  zero);
 - It verifies candidate rewrites for fact and claim drift before a tamper-evident
   local `apply`; it does not silently rewrite.
 

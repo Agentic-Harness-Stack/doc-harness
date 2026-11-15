@@ -156,7 +156,7 @@
 是否自洽、claim 是否有证据。它不证明来源本身正确、最新或能推出该 claim；没有发现
 也不等于文档为真。
 
-v0.2.0-beta 的 8 个确定性检查：
+确定性检查（v0.2.0-beta：T1–T4/T6/T8；T5/T7 属 v0.2.0）：
 
 | ID | 检查 | 默认严重度 |
 |---|---|---|
@@ -168,6 +168,8 @@ v0.2.0-beta 的 8 个确定性检查：
 | T6 | 绝对化/普遍化 claim 无支持（所有/从不/100%/唯一） | P2；决策相关且定量时 P1 |
 | T7 | 路线图承诺与依赖/状态证据冲突 | P1，必须有两个精确 span；否则 P2 |
 | T8 | 候选改写丢失否定/条件/情态/来源/claim-evidence | 否定翻转且两个 span 精确时 P0；其余 P1/P2 |
+
+T5/T7 需要 claim 图与跨节证据，按 PLAN 属 v0.2.0，不列入 beta。
 
 硬规则：
 
@@ -262,8 +264,8 @@ v0.2.0 前需要设计的组件：
 
 | 阶段 | 范围 | 退出条件 |
 |---|---|---|
-| v0.1 现在 | 确定性审计、ledger/facts/claims/diff、review/rewrite/apply/signoff、39 规则、326 测试、7 案 smoke | 当前基线 |
-| v0.2.0-beta | 10 案 truth pilot、fix plan（只读）、lead packet、roadmap + 一个 argument rule、HTML report | 可复现 beta 切片；fix plan 不写源文件 |
+| v0.1 现在 | 确定性审计、ledger/facts/claims/diff、review/rewrite/apply/signoff、39 规则、326 测试、1 smoke + 6 pilot（smoke 不计入 pilot 分母） | 当前基线 |
+| v0.2.0-beta | diff/ledger-lite、roadmap + 一个 argument rule、CLI JSON/HTML、10 案 benchmark（T5/T7、fix plan、lead packet 属 v0.2.0） | 可复现 beta 切片；fix plan 不写源文件 |
 | v0.2.0 | claim graph、MiniCheck/ProvenanceGuard、10 genre、LLM argument/L3、MCP、GitHub Action/SARIF、30 dev | P0 ≥0.85/≥0.80；零未签核 L2/L3；MCP 安全 |
 | v0.3.0 | 300 冻结集、domain packs、编辑器/Word/Feishu、企业、多文档一致性 | P0 ≥0.90/≥0.85；误报 ≤0.15/篇；过度改写 ≤5%；才可谈“最强” |
 
