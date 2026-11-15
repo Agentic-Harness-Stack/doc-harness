@@ -317,6 +317,7 @@ wishes.
 
 ## Design docs
 
+- Excellence strategy: [`docs/architecture/excellence-strategy.md`](docs/architecture/excellence-strategy.md)
 - Chinese summary: [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
 - Full design: [`docs/architecture/system-design.md`](docs/architecture/system-design.md)
 - Decisions: [`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)
