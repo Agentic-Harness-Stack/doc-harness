@@ -156,9 +156,9 @@ Doc-Harness 是**审计/验证层**，不是 humanizer，也不是 thinking-skil
 1. 维护 AI-tell 规则到 Humanizer-zh A–F 的完整映射表，并在新增/修改规则时更新。
 2. 设计并实现 `skills/doc-harness/SKILL.md` 薄适配器；复用宿主安装方式。
 3. 定义 lens pack 的 data schema 和验证脚本；先做一个只读、无 LLM 的样例。
-4. 完成 D12/feature matrix/system design 的逐段回收：已加 2026-11-15 状态注记，
-   但正文仍有未实现的 `fix`/`check` 叙述；这是独立文档 issue，不与本 ADR 的
-   实现混在一起。
+4. 完成 D12/feature matrix/system design/anti-patterns 的逐段回收：已加
+   2026-11-15 状态注记并更新 anti-patterns #5/#10/#11，但正文仍有未实现的
+   `fix`/`check` 叙述；这是独立文档 issue，不与本 ADR 的实现混在一起。
 5. 每次新增相邻项目时更新 `related-work.md` 和本 ADR 的复用登记。
 
 ## 参考
