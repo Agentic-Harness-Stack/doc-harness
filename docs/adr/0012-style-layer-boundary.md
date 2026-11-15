@@ -51,7 +51,7 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 - 单条 AI-tell 最高 P2。
 - 文档级 style gate 可在剂量/共现/genre 超阈值时为 P1/warn。
 - 任何 P0 仍需确定性事实/论证证据。
-- 这与 anti-patterns #1 一致。
+- 这与 anti-patterns #1 的 AI-tell 分级一致；P1/warn 门槛需在 anti-patterns #1/#2 更新后生效。
 
 ### D5. 只读诊断 + 可选最小编辑
 
@@ -76,7 +76,7 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 - 基线包括 Humanizer-zh、通用 LLM 改写、rules-only、hybrid。
 - 指标：span F1、误报/篇、编辑接受率、过度改写、事实/承诺 drift、盲评偏好、
   time-to-fix。
-- 冻结集不用于调参；公开方法、rubric、κ 和结果。
+- 冻结集不用于调参；公开方法、rubric、Krippendorff's α 和结果。
 - 300 篇冻结集和公开 leaderboard 达标前，不宣称“最强/SOTA”。
 
 ### D8. 语义匹配器必须克制
@@ -114,7 +114,7 @@ evidence、suppression_reason。聚合指标可以报 density/percentile，但�
 
 - 设计阶段：相对链接、表格、`git diff --check`、术语一致性。
 - S1：现有 30 规则 + span + 抑制的 fixtures；不新增规则。
-- S2：30 篇 dev benchmark + 基线；公开方法；κ≥0.6。
+- S2：30 篇 dev benchmark + 基线；公开方法；Krippendorff's α≥0.6。
 - S3：style edit plan + verifier；每个编辑有正例/负例；fact drift 0；过度改写可测。
 - S4：语义匹配器对照 rules-only；只在 precision 提升时启用；abstain 测试。
 - S5：300 篇冻结集 + leaderboard；统计显著性和分 genre 报告。
