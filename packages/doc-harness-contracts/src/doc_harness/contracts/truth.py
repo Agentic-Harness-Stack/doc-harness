@@ -128,6 +128,7 @@ class TruthReport(_Strict):
     created_at: str
     document: DocumentInfo
     mode: Literal["deterministic", "rewrite"] = "deterministic"
+    candidate_sha256: str = ""
     policy: TruthPolicy
     verdict: TruthVerdict
     findings: list[TruthFinding] = Field(default_factory=list)

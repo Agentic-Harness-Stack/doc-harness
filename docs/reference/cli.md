@@ -102,13 +102,15 @@ verify external truth, call an LLM, use the network, or write the source.
 | `--fail-on P0\|P1\|P2` | repeatable opt-in gate; default is read-only with exit 0 |
 | `--as-of DATE` | recorded evaluation baseline; not used by the current checks |
 
-The deterministic slice covers T1 same-metric conflicts, T2 reversed ranges and
-share percentages, T3 full-year impossible dates, and T8 source-side fact/claim
-drift, blocked verification, new claims, and over-editing. T4–T7 are reported as
-`not_audited`, not silently passed; T8 is `partial`. `review --truth` adds the
-report under `truth`. A clean report would require all checks audited, so `truth`
-reports `review` even without findings; it still would not mean the document is
-true.
+The deterministic slice covers T1 same-metric numeric conflict, T2 reversed
+ranges and share percentages, T3 full-year impossible dates (canonicalizer plus
+text fallback), and T8 source-side fact/claim drift, blocked verification, new
+claims, and over-editing. T4–T7 are reported as `not_audited`, not silently
+passed; T8 is `skipped` without `--candidate` and `partial` when a candidate is
+evaluated. `review --truth` adds the same report under the `truth`
+key. A clean report would require all checks audited; with T4–T7 not_audited,
+`truth` reports `review` even when there are no findings. A clean report still
+would not mean the document is true.
 
 ## Signed apply
 
