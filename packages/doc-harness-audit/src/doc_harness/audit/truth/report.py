@@ -129,19 +129,12 @@ def _report_id(
     return "TR-" + _sha(serialized)[:16]
 
 
-def _is_document_scope(finding: TruthFinding) -> bool:
-    if len(finding.spans) != 1:
-        return False
-    span = finding.spans[0]
-    return span.start == 0 and span.end == 0 and not span.text and span.span_quality == "degraded"
-
-
 def _downgrade_single_span_p1(findings: list[TruthFinding], policy: TruthPolicy) -> list[TruthFinding]:
     if not policy.require_two_spans_for_p1:
         return findings
     adjusted: list[TruthFinding] = []
     for finding in findings:
-        if finding.severity == "P1" and len(finding.spans) < 2 and not _is_document_scope(finding):
+        if finding.severity == "P1" and len(finding.spans) < 2 and finding.scope != "document":
             adjusted.append(finding.model_copy(update={"severity": "P2"}))
         else:
             adjusted.append(finding)
@@ -170,6 +163,7 @@ def build_truth_report(
     """
     path = Path(path)
     policy = policy or TruthPolicy()
+    supplied_source = text is not None or fact_graph is not None or claim_graph is not None
     if (text is None) != (blocks is None):
         raise ValueError("supplied text and blocks must be provided together")
     if text is None:
@@ -208,7 +202,13 @@ def build_truth_report(
         candidate_bytes = Path(candidate).read_bytes()
         candidate_sha256 = hashlib.sha256(candidate_bytes).hexdigest()
         result = rewrite_document(path, candidate)
-        findings.extend(rewrite_preservation(result, facts, claims.claims))
+        if supplied_source:
+            source_text, source_blocks = extract(path)
+            t8_facts = build_fact_graph(path, text=source_text, blocks=source_blocks)
+            t8_claims = build_claim_graph(path, text=source_text, blocks=source_blocks, fact_graph=t8_facts)
+        else:
+            t8_facts, t8_claims = facts, claims
+        findings.extend(rewrite_preservation(result, t8_facts, t8_claims.claims))
         coverage.append(
             TruthCoverageItem(
                 check_id="T8",
@@ -216,7 +216,9 @@ def build_truth_report(
                 scope="source-side protected fact/claim drift, blocked verification, new claims, and over-editing",
                 reason=(
                     "candidate-only added facts and partial claim-evidence loss are not surfaced; "
-                    "T8 re-extracts the source and ignores caller-supplied text/graphs; negation P0 is not implemented"
+                    "T8 re-extracts the source with the default extractor so drift anchors match "
+                    "rewrite_document, while custom ingestion may yield different anchors; "
+                    "negation P0 is not implemented"
                 ),
             )
         )
@@ -273,8 +275,9 @@ def build_truth_report(
             "block map and claim matching are exposed. Negation-flip P0 with two spans is not implemented yet."
         )
         limitations.append(
-            "T8 re-extracts the source with the default extractor and does not reuse caller-supplied text, "
-            "blocks, or fact/claim graphs; custom ingestion may produce different anchors."
+            "T8 re-extracts the source with the default extractor so fact/claim drift anchors match "
+            "rewrite_document; T1–T3 use caller-supplied text/graphs, so custom ingestion may produce "
+            "different T8 anchors."
         )
 
     return TruthReport(
