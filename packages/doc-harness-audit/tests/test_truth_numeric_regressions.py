@@ -4,9 +4,10 @@ import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pytest
 from doc_harness.audit import build_truth_report
 from doc_harness.audit.facts import build_fact_graph
-from doc_harness.audit.truth.checks import _time_parts, invalid_dates
+from doc_harness.audit.truth.checks import _same_scope, _time_parts, date_sanity, invalid_dates
 from doc_harness.contracts import (
     DocumentInfo,
     FactGraph,
@@ -29,6 +30,11 @@ def _fact_graph(text: str) -> FactGraph:
         source = Path(directory) / "source.md"
         source.write_text(text, encoding="utf-8", newline="\n")
         return build_fact_graph(source)
+
+
+def _metric_facts(text: str) -> list[ProtectedFact]:
+    facts = [fact for fact in _fact_graph(text).facts if fact.kind == "number" and fact.text in {"120", "180"}]
+    return [fact.model_copy(update={"entity": "性能"}) for fact in facts]
 
 
 def _date_fact_report(text: str, *, policy: TruthPolicy | None = None):
@@ -61,6 +67,15 @@ def _date_fact_report(text: str, *, policy: TruthPolicy | None = None):
         return build_truth_report(source, fact_graph=graph, policy=policy)
 
 
+def test_supplied_graph_requires_a_document_sha(tmp_path: Path) -> None:
+    source = tmp_path / "doc.md"
+    source.write_text("# 性能\n\nP95 延迟为 120 ms。\n", encoding="utf-8")
+    facts = build_fact_graph(source)
+    missing = facts.model_copy(update={"document": facts.document.model_copy(update={"sha256": ""})})
+    with pytest.raises(ValueError, match="sha256"):
+        build_truth_report(source, fact_graph=missing)
+
+
 def test_t1_context_year_wins_over_heading_year() -> None:
     text = "# 2025 年计划\n\nP95 延迟为 120 ms（2026 年）。\n\nP95 延迟为 180 ms（2027 年）。\n"
     facts = [fact for fact in _fact_graph(text).facts if fact.kind == "number"]
@@ -87,6 +102,91 @@ def test_t1_quarters_are_distinct_time_cues() -> None:
     assert not [finding for finding in report.findings if finding.check_id == "T1"]
 
 
+def test_t1_chinese_quarters_are_distinct_time_cues() -> None:
+    text = "# 性能\n\nP95 延迟为 120 ms（2025 年一季度）。\n\nP95 延迟为 180 ms（2025 年第三季度）。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[3] for fact in (left, right)] == [1, 3]
+    assert not _same_scope(left, right)
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+def test_t1_chapter_numbers_are_not_quarters() -> None:
+    text = "# 性能\n\nP95 延迟为 120 ms（第2章）。\n\nP95 延迟为 180 ms（第3章）。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[3] for fact in (left, right)] == [None, None]
+    assert _same_scope(left, right)
+    assert any(
+        finding.check_id == "T1" and {span.text for span in finding.spans} == {"120", "180"}
+        for finding in _report(text).findings
+    )
+
+
+def test_t1_year_month_cues_derive_month_granularity() -> None:
+    text = "# 性能\n\n2025-03 P95 延迟为 120 ms。\n\n2025-04 P95 延迟为 180 ms。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[:2] for fact in (left, right)] == [(2025, 3), (2025, 4)]
+    assert not _same_scope(left, right)
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+@pytest.mark.parametrize(
+    ("left_cue", "right_cue"),
+    [("（2025）", "（2026）"), ("2025", "2026")],
+)
+def test_t1_parenthesised_and_bare_years_are_time_cues(left_cue: str, right_cue: str) -> None:
+    text = f"# 性能\n\nP95 延迟为 120 ms，{left_cue}。\n\nP95 延迟为 180 ms，{right_cue}。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[0] for fact in (left, right)] == [2025, 2026]
+    assert not _same_scope(left, right)
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+def test_t1_mixed_cue_granularity_does_not_conflict() -> None:
+    text = "# 性能\n\nP95 延迟为 120 ms（2025 年）。\n\nP95 延迟为 180 ms（2025 年 3 月）。\n"
+    left, right = _metric_facts(text)
+    assert _time_parts(left)[:3] == (2025, None, None)
+    assert _time_parts(right)[:3] == (2025, 3, None)
+    assert not _same_scope(left, right)
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+def test_t1_one_sided_time_cue_does_not_conflict() -> None:
+    text = "# 性能\n\n2025 年 P95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n"
+    left, right = _metric_facts(text)
+    assert _time_parts(left)[0] == 2025
+    assert _time_parts(right)[0] is None
+    assert not _same_scope(left, right)
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+def test_t1_full_date_day_granularity_does_not_conflict() -> None:
+    text = "# 性能\n\n2025-03-01 P95 延迟为 120 ms。\n\n2025-03-15 P95 延迟为 180 ms。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[:3] for fact in (left, right)] == [(2025, 3, 1), (2025, 3, 15)]
+    assert not _same_scope(left, right)
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+def test_t1_different_metrics_do_not_conflict() -> None:
+    report = _report("# 性能\n\nP95 延迟为 120 ms。\n\nP99 延迟为 180 ms。\n")
+    assert not [finding for finding in report.findings if finding.check_id == "T1"]
+
+
+def test_t1_different_time_context_does_not_conflict() -> None:
+    report = _report("# 性能\n\n2025 年 P95 延迟为 120 ms。\n\n2026 年 P95 延迟为 180 ms。\n")
+    assert not [finding for finding in report.findings if finding.check_id == "T1"]
+
+
+def test_t1_target_vs_actual_same_sentence_does_not_conflict() -> None:
+    report = _report("# 性能\n\nP95 延迟当前为 120 ms，P95 延迟目标为 180 ms。\n")
+    assert not [finding for finding in report.findings if finding.check_id == "T1"]
+
+
+def test_t2_relative_growth_is_not_a_share_finding() -> None:
+    report = _report("# 增长\n\n收入同比增长 120%。\n")
+    assert not [finding for finding in report.findings if finding.check_id == "T2"]
+
+
 def test_single_span_policy_keeps_two_span_t1_p1_but_changes_single_span() -> None:
     t1_text = "# 2025 年计划\n\nP95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n"
     default_t1 = [finding for finding in _report(t1_text).findings if finding.check_id == "T1"]
@@ -109,6 +209,30 @@ def test_single_span_policy_keeps_two_span_t1_p1_but_changes_single_span() -> No
     ]
     assert [(finding.severity, len(finding.spans)) for finding in default_date] == [("P2", 1)]
     assert [(finding.severity, len(finding.spans)) for finding in relaxed_date] == [("P1", 1)]
+
+
+def test_t3_invalid_date_fact_is_p1() -> None:
+    fact = ProtectedFact(
+        fact_id="PF-DATE",
+        kind="date",
+        text="2026-02-30",
+        normalized="2026-02-30",
+        span=Span(
+            start=0,
+            end=10,
+            text="2026-02-30",
+            block_id="b1",
+            block_offset_start=0,
+            block_offset_end=10,
+            quote_hash="q1",
+            span_quality="exact",
+        ),
+        value="invalid:2026-02-30",
+    )
+    findings = date_sanity([fact])
+    assert len(findings) == 1
+    assert findings[0].severity == "P1"
+    assert findings[0].rule_id == "DH-FACT-DATE-002"
 
 
 def test_t3_invalid_date_is_reported_once() -> None:
