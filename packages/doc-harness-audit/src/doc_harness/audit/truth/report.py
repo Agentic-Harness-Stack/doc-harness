@@ -25,11 +25,14 @@ from ..claims import build_claim_graph
 from ..facts import build_fact_graph
 from ..ingest import extract
 from .checks import (
+    GROUNDING_TYPES,
+    absolute_claims,
     date_sanity,
     invalid_dates,
     numeric_inconsistencies,
     percentage_sanity,
     range_sanity,
+    ungrounded_claims,
 )
 
 _COVERAGE = [
@@ -51,9 +54,19 @@ _COVERAGE = [
         scope="invalid canonical dates",
         reason="chronological ordering and relative-time normalization are not checked",
     ),
-    TruthCoverageItem(check_id="T4", status="not_audited", reason="claim grounding is not implemented in this slice"),
+    TruthCoverageItem(
+        check_id="T4",
+        status="partial",
+        scope="factual claims with no local fact/source evidence",
+        reason="source quality and external verification are not checked",
+    ),
     TruthCoverageItem(check_id="T5", status="not_audited", reason="cross-claim contradiction is not implemented"),
-    TruthCoverageItem(check_id="T6", status="not_audited", reason="absolute-claim analysis is not implemented"),
+    TruthCoverageItem(
+        check_id="T6",
+        status="partial",
+        scope="absolute/universal factual claims with local fact evidence",
+        reason="local fact association is not proof of universality",
+    ),
     TruthCoverageItem(check_id="T7", status="not_audited", reason="roadmap-vs-status conflict is not implemented"),
 ]
 
@@ -190,6 +203,8 @@ def build_truth_report(
         fact.text for fact in facts.facts if fact.kind == "date" and fact.value.startswith("invalid:")
     ]
     findings.extend(invalid_dates(text, blocks, known=known_invalid_dates))
+    findings.extend(ungrounded_claims(claims.claims))
+    findings.extend(absolute_claims(claims.claims))
 
     coverage = [item.model_copy() for item in _COVERAGE]
     mode = "deterministic"
@@ -206,16 +221,26 @@ def build_truth_report(
     findings.sort(key=lambda item: (item.spans[0].start, item.check_id, item.finding_id))
     coverage.sort(key=lambda item: item.check_id)
 
-    grounding = [
-        ClaimGrounding(
-            claim_id=claim.claim_id,
-            status="not_checked",
-            reason="T4/T5 grounding checks are not implemented in this slice; local fact mentions are not evidence of truth.",
-            fact_ids=list(claim.fact_ids),
-            evidence_ids=list(claim.evidence_ids),
+    grounding = []
+    for claim in claims.claims:
+        if claim.type not in GROUNDING_TYPES:
+            status = "not_checked"
+            reason = "non-factual claim type; grounding is not checked"
+        elif claim.fact_ids or claim.evidence_ids:
+            status = "attributed"
+            reason = "local fact/source mention only; source quality is not verified"
+        else:
+            status = "unverified"
+            reason = "no local fact/source evidence"
+        grounding.append(
+            ClaimGrounding(
+                claim_id=claim.claim_id,
+                status=cast(Any, status),
+                reason=reason,
+                fact_ids=list(claim.fact_ids),
+                evidence_ids=list(claim.evidence_ids),
+            )
         )
-        for claim in claims.claims
-    ]
     report_id = _report_id(
         facts.document.sha256,
         policy,
@@ -230,7 +255,7 @@ def build_truth_report(
         "T1 groups only facts with an extracted metric/entity/unit/dimension and equal scope; entity-only facts and coreference are skipped.",
         "T2 covers reversed ranges and share percentages; unit conflicts remain ledger rules and growth rates are excluded.",
         "T3 covers invalid canonical dates; chronological ordering and relative-time normalization are not checked.",
-        "T4–T7 grounding, cross-claim contradiction, absolute claims, and roadmap-vs-status checks are not implemented in this slice.",
+        "T5/T7 cross-claim contradiction and roadmap-vs-status checks are not implemented in this slice.",
         "A clean report does not mean the document is true; absence of findings is not evidence of truth.",
         "No LLM, network, source retrieval, or source write is used.",
     ]
