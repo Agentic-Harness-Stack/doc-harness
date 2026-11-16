@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 
 import pytest
 from doc_harness.audit import build_truth_report, render_truth_markdown
+from doc_harness.audit.claims import build_claim_graph
+from doc_harness.audit.facts import build_fact_graph
 from doc_harness.audit.rewrite import OVER_EDIT_FAIL, OVER_EDIT_WARN
 from doc_harness.audit.truth.checks import date_sanity, rewrite_preservation
 from doc_harness.contracts import (
@@ -112,10 +114,42 @@ def test_t8_surfaces_candidate_fact_drift() -> None:
     drift = next(finding for finding in report.findings if finding.title == "候选改写改变或丢失受保护事实")
     assert drift.rule_id == "DH-FACT-REWRITE-001"
     assert drift.severity == "P2"
+    assert drift.scope == "span"
     assert "70%" in drift.why
     summary = next(finding for finding in report.findings if finding.title == "候选改写未通过验证")
     assert summary.severity == "P1"
+    assert summary.scope == "document"
     assert "protected fact drift:" in summary.why
+
+
+def test_t8_custom_graphs_still_surface_drift_with_candidate(tmp_path: Path) -> None:
+    source = tmp_path / "source.md"
+    source.write_text("# 方案\n\n资源按 70% 用于平台开发。\n", encoding="utf-8")
+    candidate = tmp_path / "candidate.md"
+    candidate.write_text("# 方案\n\n资源按 50% 用于平台开发。\n", encoding="utf-8")
+    fact_graph = build_fact_graph(source)
+    claim_graph = build_claim_graph(source, fact_graph=fact_graph)
+    custom_facts = fact_graph.model_copy(
+        update={"facts": [fact.model_copy(update={"fact_id": "CUSTOM-" + fact.fact_id}) for fact in fact_graph.facts]}
+    )
+    custom_claims = claim_graph.model_copy(
+        update={
+            "claims": [
+                claim.model_copy(
+                    update={
+                        "claim_id": "CUSTOM-" + claim.claim_id,
+                        "fact_ids": ["CUSTOM-" + fact_id for fact_id in claim.fact_ids],
+                    }
+                )
+                for claim in claim_graph.claims
+            ]
+        }
+    )
+    report = build_truth_report(source, candidate=candidate, fact_graph=custom_facts, claim_graph=custom_claims)
+    drift = next(finding for finding in report.findings if finding.title == "候选改写改变或丢失受保护事实")
+    assert drift.fact_ids
+    assert all(fact_id.startswith("PF-") for fact_id in drift.fact_ids)
+    assert "70%" in drift.why
 
 
 def test_t8_p1_when_policy_allows_single_span() -> None:
@@ -160,6 +194,7 @@ def test_t8_blocked_summary_survives_without_source_facts_or_claims() -> None:
     assert report.mode == "rewrite"
     summary = next(finding for finding in report.findings if finding.title == "候选改写未通过验证")
     assert summary.severity == "P1"
+    assert summary.scope == "document"
     assert summary.spans == [Span(start=0, end=0, text="", quote_hash="", span_quality="degraded")]
     assert summary.fact_ids == []
     assert summary.claim_ids == []
@@ -168,15 +203,28 @@ def test_t8_blocked_summary_survives_without_source_facts_or_claims() -> None:
     assert any(finding.title == "候选改写过度改写" for finding in report.findings)
 
 
-def test_t8_warn_summary_uses_document_span() -> None:
-    result = _result(reasons=["over-editing: 10.00%"], over_editing=0.1)
+def test_t8_warn_summary_uses_document_scope() -> None:
+    result = _result(reasons=["manual review warning"])
     findings = rewrite_preservation(result, _empty_facts(), [])
     summary = next(finding for finding in findings if finding.title == "候选改写有警告")
     assert summary.severity == "P2"
+    assert summary.scope == "document"
     assert summary.spans == [Span(start=0, end=0, text="", quote_hash="", span_quality="degraded")]
     assert summary.fact_ids == []
     assert summary.claim_ids == []
-    assert "over-editing" in summary.why
+    assert "manual review warning" in summary.why
+
+
+def test_t8_dedicated_findings_suppress_generic_warn_summary() -> None:
+    over_editing = rewrite_preservation(_result(reasons=["over-editing: 10.00%"], over_editing=0.1), _empty_facts(), [])
+    assert not any(finding.title == "候选改写有警告" for finding in over_editing)
+    assert any(finding.title == "候选改写过度改写" for finding in over_editing)
+
+    new_claims = rewrite_preservation(
+        _result(reasons=["new unsupported claims: 1"], new_claim_count=1), _empty_facts(), []
+    )
+    assert not any(finding.title == "候选改写有警告" for finding in new_claims)
+    assert any(finding.title == "候选新增 claim 未验证" for finding in new_claims)
 
 
 @pytest.mark.parametrize(
@@ -187,6 +235,7 @@ def test_t8_over_editing_uses_shared_thresholds(ratio: float, severity: str) -> 
     findings = rewrite_preservation(_result(over_editing=ratio), _empty_facts(), [])
     over_editing = next(finding for finding in findings if finding.title == "候选改写过度改写")
     assert over_editing.severity == severity
+    assert over_editing.scope == "document"
     assert over_editing.spans == [Span(start=0, end=0, text="", quote_hash="", span_quality="degraded")]
     assert over_editing.fact_ids == []
     assert over_editing.claim_ids == []

@@ -67,6 +67,15 @@ def test_roundtrip() -> None:
     assert TruthReport.from_dict(data).findings[0].rule_id == "DH-FACT-NUM-002"
 
 
+def test_scope_defaults_to_span_and_roundtrips_document() -> None:
+    finding = _finding()
+    assert finding.scope == "span"
+    data = _report(finding).to_dict()
+    assert data["findings"][0]["scope"] == "span"
+    document = finding.model_copy(update={"scope": "document"})
+    assert TruthReport.from_dict(_report(document).to_dict()).findings[0].scope == "document"
+
+
 def test_candidate_sha256_roundtrip() -> None:
     digest = "a" * 64
     report = _report(_finding(), candidate_sha256=digest)

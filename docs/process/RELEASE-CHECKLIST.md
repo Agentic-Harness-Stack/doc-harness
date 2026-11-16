@@ -20,7 +20,7 @@
 | 3 | CI | `CI gate` on the release commit; Linux 3.11/3.12/3.13 + Windows 3.11/3.13 | pending tag commit |
 | 4 | Contract/schema | `uv run python scripts/export_schema.py` no diff; `check_schema_compat.py --base origin/main --require-base`; `schema_version` 2.0.0 | CI green |
 | 5 | Tests/coverage | root 27, contracts 10, audit 201; coverage contracts ≥90%, audit ≥85%; ruff/format/mypy/lint-imports | measured 2026-11-06 |
-| 6 | Rule registry | `uv run python scripts/check_rules.py` (43 active, unique IDs) | CI green |
+| 6 | Rule registry | `uv run python scripts/check_rules.py` (45 active, unique IDs) | CI green |
 | 7 | Benchmark | 6 public pilots (`benchmark/public`), 10 synthetic diff pairs (`benchmark/diff` + `tests/test_diff_pairs.py`); no precision/recall claim | CI green |
 | 8 | Changelog/version | `CHANGELOG.md` has the release entry; version consistent across packages/CITATION | human decision |
 | 9 | Docs | README (EN/ZH), `docs/reference/cli.md`, quickstart runnable; v0.1 vs v0.2 claims aligned | **stale — see `RELEASE-READINESS.md` Docs blocker (shipped CLI vs docs)** |
