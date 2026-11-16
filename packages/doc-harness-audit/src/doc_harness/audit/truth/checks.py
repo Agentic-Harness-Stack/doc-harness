@@ -26,7 +26,7 @@ _GROWTH_CUES = ("增长", "同比", "环比", "提升", "下降", "降低", "增
 _GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高到")
 _YEAR_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})\s*(?=年|[-/]|Q[1-4]|第?[一二三四]季度|$)")
 _MONTH_RE = re.compile(r"(?<!\d)(\d{1,2})\s*月")
-_QUARTER_RE = re.compile(r"(?:Q|第?)([1-4]|[一二三四])\s*(?:季度)?", re.IGNORECASE)
+_QUARTER_RE = re.compile(r"(?:Q|第)([1-4]|[一二三四])\s*(?:季度)?", re.IGNORECASE)
 _FULL_DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?")
 _PROSE_BLOCK_TYPES = frozenset({"paragraph", "list_item"})
 _SKIP_SECTIONS = ("评论", "批注", "comments", "revision", "修订记录")
