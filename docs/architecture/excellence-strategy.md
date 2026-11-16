@@ -72,7 +72,7 @@
 **Golden path：**
 
 1. `review` 草稿，得到 audit / fact / claim / drift 发现；truth 判定和 style edit
-   plan 是 v0.2 能力，v0.1 只有抽取、来源存在性和漂移验证；
+   plan 是 v0.2 能力，v0.1 有 truth 骨架、抽取、来源存在性和漂移验证；
 2. 逐条查看 evidence、span、严重度和建议；
 3. 人工或外部 AI 修订（Doc-Harness 不静默改写）；
 4. `rewrite` 验证候选稿的受保护事实与 claim 漂移；
@@ -87,7 +87,7 @@
 
 | Gate | 判定问题 | 可检查证据 |
 |---|---|---|
-| Truth | 关键数字、日期、来源、否定、条件是否可核对？ | 每个受保护事实有 span；未核实项显式标为假设；受保护事实漂移为 0（truth 判定 v0.2；v0.1 只有抽取、来源存在性和漂移验证） |
+| Truth | 关键数字、日期、来源、否定、条件是否可核对？ | 每个受保护事实有 span；未核实项显式标为假设；受保护事实漂移为 0（truth 判定 v0.2；v0.1 有 truth 骨架、抽取、来源存在性和漂移验证） |
 | Argument | 结论是否有证据支撑，反方与取舍是否呈现？ | claim 有 evidence link；无 claim-正文矛盾；风险/备选/决策请求存在 |
 | Execution | 计划能否被不同的人按同一标准执行？ | owner、依赖、验收标准、停止/回退条件齐全 |
 | Style | 是否仍有明显 AI slop，且未误伤合法技术写法？ | AI-tell 发现附带剂量/共现/genre 抑制；误报在预算内 |

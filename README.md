@@ -57,7 +57,7 @@ review; this is not a v0.1 shipped claim.
 
 - It extracts claims and facts, checks internal consistency and source presence
   where implemented, and reports unverifiable gaps as `partial`/`not_applicable`
-  plus `limitations`; `not_audited` and external truth checking are v0.2.
+  plus `limitations`; `truth` reports the skeleton as `not_audited`; external truth checking is v0.2.
 - It diagnoses AI style with dosage and genre suppression to reduce false
   positives on legal technical writing (strategy budget ≤0.15 findings/doc, not
   zero);
@@ -67,7 +67,7 @@ review; this is not a v0.1 shipped claim.
 **What v0.1 does not do:** external fact verification, source freshness, semantic
 contradiction, full argument audit, auto-rewrite, or detector evasion. Those are
 reported as `partial`/`not_applicable` plus `limitations`, not guessed
-(`not_audited` arrives in v0.2).
+(`truth` reports `not_audited` in v0.1; external truth checking is v0.2).
 
 ## What it does
 
