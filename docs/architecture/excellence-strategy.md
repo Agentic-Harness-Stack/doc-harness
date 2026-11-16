@@ -214,6 +214,8 @@ v0.2.0-beta 用 10 案 truth pilot 验证，不做 precision/recall 声明；v0.
 
 #### 6.5.1 Repair artifact 与 lead packet
 
+设计细节见 [lead-packet.md](lead-packet.md)。
+
 只诊断不修复，工程师仍然要花几小时改稿；这是核心场景缺失的一半。v0.2 需要一个
 **建议性、最小化、可验证**的修复产物：
 
