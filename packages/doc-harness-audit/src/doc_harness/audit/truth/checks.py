@@ -9,6 +9,7 @@ from datetime import date
 from decimal import Decimal
 
 from doc_harness.contracts import (
+    Claim,
     Evidence,
     ProtectedFact,
     Span,
@@ -394,4 +395,77 @@ def invalid_dates(
                         false_positive_note="只在完整年月日无法通过日历时触发；季度、相对时间和自定义格式不在此范围。",
                     )
                 )
+    return findings
+
+
+GROUNDING_TYPES = frozenset({"metric", "causal", "comparison", "status", "fact", "requirement"})
+_ABSOLUTE_CUES = (
+    "所有",
+    "全部",
+    "任何",
+    "从不",
+    "永远",
+    "唯一",
+    "必然",
+    "一定",
+    "100%",
+    "完全",
+    "毫无",
+    "无一例外",
+)
+
+
+def ungrounded_claims(claims: list[Claim]) -> list[TruthFinding]:
+    """T4: factual claims with no local fact/source evidence."""
+    findings: list[TruthFinding] = []
+    for claim in claims:
+        if claim.type not in GROUNDING_TYPES or claim.fact_ids or claim.evidence_ids:
+            continue
+        findings.append(
+            _finding(
+                check_id="T4",
+                rule_id="DH-FACT-GROUND-001",
+                severity="P2",
+                relation="missing",
+                title="claim 缺少可定位证据",
+                why=f"claim「{claim.normalized[:80]}」没有关联 fact/source 证据。",
+                fix="补充可定位的数据、来源或引用；无法补充时标为假设，不要保留确定性措辞。",
+                spans=[claim.span],
+                claim_ids=[claim.claim_id],
+                evidence=[Evidence(type="claim", ref=claim.claim_id, text=claim.text)],
+                false_positive_note=(
+                    "建议、决策、路线图和风险 claim 天然可能没有来源，不在 T4 范围；本地 fact 关联不等于来源质量。"
+                ),
+            )
+        )
+    return findings
+
+
+def absolute_claims(claims: list[Claim]) -> list[TruthFinding]:
+    """T6: absolute/universal factual claims that have local evidence but no proof of universality."""
+    findings: list[TruthFinding] = []
+    for claim in claims:
+        if claim.type not in GROUNDING_TYPES or not claim.fact_ids:
+            continue
+        matched = [cue for cue in _ABSOLUTE_CUES if cue in claim.normalized]
+        if not matched:
+            continue
+        findings.append(
+            _finding(
+                check_id="T6",
+                rule_id="DH-FACT-ABS-001",
+                severity="P2",
+                relation="missing",
+                title="绝对化 claim 缺少支持",
+                why=f"claim「{claim.normalized[:80]}」使用绝对化表述（{', '.join(matched)}），但本地证据不支持普遍性。",
+                fix="限定范围、补充覆盖证据，或改成可验证的局部结论。",
+                spans=[claim.span],
+                claim_ids=[claim.claim_id],
+                fact_ids=list(claim.fact_ids),
+                evidence=[Evidence(type="claim", ref=claim.claim_id, text=claim.text)],
+                false_positive_note=(
+                    "范围词可能是有意的产品约束或引用标准；需要人工确认，且本地 fact 关联不代表全称证据。"
+                ),
+            )
+        )
     return findings
