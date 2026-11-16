@@ -136,6 +136,10 @@ def test_quarter_tokens_require_a_real_quarter(context: str) -> None:
         "2025 页岩",
         "共 2025 台州",
         "2025 SLO 达成率",
+        "2025 个人数据保护法",
+        "2025 万一",
+        "2025 亿万富翁",
+        "2025 万众一心",
     ],
 )
 def test_bare_years_before_word_like_units_are_years(context: str) -> None:
@@ -158,6 +162,10 @@ def test_bare_years_before_word_like_units_are_years(context: str) -> None:
         "提升至 2025 台",
         "人数 2025 人",
         "单价 2025 元",
+        "营收 2025 万台",
+        "合计 2025 万人次",
+        "营收 2025 万美元",
+        "费用 2025 亿美元",
         "2025个节点",
     ],
 )
