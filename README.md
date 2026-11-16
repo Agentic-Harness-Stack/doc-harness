@@ -349,6 +349,7 @@ wishes.
 
 - Excellence strategy: [`docs/architecture/excellence-strategy.md`](docs/architecture/excellence-strategy.md)
 - Style layer: [`docs/architecture/style-layer.md`](docs/architecture/style-layer.md)
+- Lead packet / FixPlan: [`docs/architecture/lead-packet.md`](docs/architecture/lead-packet.md)
 - Chinese summary: [`docs/architecture/system-design.zh-CN.md`](docs/architecture/system-design.zh-CN.md)
 - Full design: [`docs/architecture/system-design.md`](docs/architecture/system-design.md)
 - Decisions: [`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)
