@@ -5,8 +5,15 @@ from pathlib import Path
 import pytest
 from doc_harness.audit.claims import build_claim_graph
 from doc_harness.audit.facts import build_fact_graph
-from doc_harness.audit.truth.report import _report_id, _verdict, build_truth_report
-from doc_harness.contracts import ClaimGrounding, Evidence, TruthCoverageItem, TruthFinding, TruthPolicy
+from doc_harness.audit.truth.report import _downgrade_single_span_p1, _report_id, _verdict, build_truth_report
+from doc_harness.contracts import (
+    ClaimGrounding,
+    Evidence,
+    Span,
+    TruthCoverageItem,
+    TruthFinding,
+    TruthPolicy,
+)
 
 
 def _cov(*statuses: str) -> list[TruthCoverageItem]:
@@ -42,3 +49,23 @@ def test_supplied_graphs_must_match_the_source(tmp_path: Path) -> None:
     same = other.model_copy(update={"document": other.document.model_copy(update={"path": str(first)})})
     with pytest.raises(ValueError, match="sha256"):
         build_truth_report(first, fact_graph=facts, claim_graph=same)
+
+
+def test_single_span_p1_exemption_uses_explicit_document_scope() -> None:
+    empty_span = Span(start=0, end=0, text="", quote_hash="", span_quality="degraded")
+    finding = TruthFinding(
+        finding_id="TF-1",
+        rule_id="DH-FACT-REWRITE-001",
+        check_id="T8",
+        severity="P1",
+        relation="contradicts",
+        title="t",
+        why="w",
+        fix="f",
+        spans=[empty_span],
+        evidence=[Evidence(type="rule", ref="rewrite.blocked")],
+    )
+    assert finding.scope == "span"
+    assert _downgrade_single_span_p1([finding], TruthPolicy())[0].severity == "P2"
+    document = finding.model_copy(update={"scope": "document"})
+    assert _downgrade_single_span_p1([document], TruthPolicy())[0].severity == "P1"

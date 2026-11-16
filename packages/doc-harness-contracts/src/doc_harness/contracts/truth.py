@@ -61,6 +61,7 @@ class TruthFinding(_Strict):
     check_id: TruthCheckId
     severity: TruthSeverity
     relation: TruthRelation
+    scope: Literal["span", "document"] = "span"
     title: str
     why: str
     fix: str
