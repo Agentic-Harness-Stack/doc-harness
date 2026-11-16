@@ -4,8 +4,10 @@ A 10-case reproducibility pilot for the deterministic truth report:
 
 - 5 signal cases: T1 numeric conflict (metric and quarter scope), T2 reversed
   range, T2 share over 100%, T3 invalid date.
-- 5 clean controls: different metrics, valid range, valid share, growth rate,
+- 5 clean controls: different metrics, valid range, growth rate, valid date,
   target-vs-actual.
+
+Results: [RESULTS.md](RESULTS.md).
 
 Run:
 
