@@ -86,6 +86,7 @@ def test_time_cues_cover_scope_granularity() -> None:
     assert _time_parts(_fact("2025 年一季度")) == (2025, None, None, 1)
     assert _time_parts(_fact("第3章")) == (None, None, None, None)
     assert _time_parts(_fact("共 2025 个节点")) == (None, None, None, None)
+    assert _time_parts(_fact("2025 分钟")) == (None, None, None, None)
     assert not _same_scope(_fact("2025 年"), _fact("2025 年 3 月"))
     assert not _same_scope(_fact("2025 年"), _fact(""))
 
