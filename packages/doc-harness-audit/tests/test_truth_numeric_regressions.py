@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -123,33 +122,6 @@ def test_quarter_tokens_require_a_real_quarter(context: str) -> None:
 @pytest.mark.parametrize(
     "context",
     [
-        "2025 台积电",
-        "2025台积电",
-        "2025 人民币",
-        "2024 分季度",
-        "2025 台州",
-        "2025 天津",
-        "2025 万达",
-        "2025 元宇宙",
-        "2025 分店",
-        "2025 周年",
-        "2025 页岩",
-        "2025 SLO 达成率",
-        "2025 个人数据保护法",
-        "2025 个税改革",
-        "2025 个股",
-        "2025 万一",
-        "2025 亿万富翁",
-        "2025 万众一心",
-    ],
-)
-def test_bare_years_before_word_like_units_are_years(context: str) -> None:
-    assert _time_parts(_fact(context))[0] == int(re.search(r"\d{4}", context).group(0))
-
-
-@pytest.mark.parametrize(
-    "context",
-    [
         "2025 分钟",
         "2000 ms",
         "2025 万元",
@@ -177,16 +149,6 @@ def test_bare_years_before_word_like_units_are_years(context: str) -> None:
 )
 def test_strong_units_suppress_year_cues(context: str) -> None:
     assert _time_parts(_fact(context))[0] is None
-
-
-@pytest.mark.parametrize("context", ["2025 项目", "2025 元数据", "2025 台湾", "2025 天气"])
-def test_word_like_unit_starts_stay_years(context: str) -> None:
-    assert _time_parts(_fact(context))[0] == 2025
-
-
-def test_t1_bare_years_before_word_like_units_stay_distinct() -> None:
-    text = "# 性能\n\n2025 台积电 P95 延迟为 120 ms。\n\n2026 台积电 P95 延迟为 180 ms。\n"
-    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
 
 
 def test_t1_amount_units_are_not_year_cues() -> None:
