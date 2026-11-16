@@ -96,9 +96,11 @@ class ClaimGrounding(_Strict):
 
     @model_validator(mode="after")
     def _check_support(self) -> ClaimGrounding:
-        supported = self.fact_ids or self.evidence_ids or self.source_kinds
-        if self.status in {"grounded", "attributed", "contradicted"} and not supported:
-            raise ValueError("grounded/attributed/contradicted claims require at least one support field")
+        strong_sources = {kind for kind in self.source_kinds if kind not in {"none", "vague"}}
+        if self.status in {"grounded", "contradicted"} and not (self.fact_ids or self.evidence_ids):
+            raise ValueError("grounded/contradicted claims require a fact or evidence reference")
+        if self.status == "attributed" and not (self.fact_ids or self.evidence_ids or strong_sources):
+            raise ValueError("attributed claims require a fact, evidence, or non-vague source kind")
         return self
 
 
