@@ -112,3 +112,10 @@ def test_attributed_requires_support() -> None:
         ClaimGrounding(claim_id="C-1", status="attributed")
     grounding = ClaimGrounding(claim_id="C-1", status="attributed", source_kinds=["attribution"])
     assert grounding.source_kinds == ["attribution"]
+    for status in ("grounded", "contradicted"):
+        with pytest.raises(ValidationError):
+            ClaimGrounding(claim_id="C-1", status=status, source_kinds=["none"])
+    ClaimGrounding(claim_id="C-1", status="grounded", fact_ids=["F-1"])
+    ClaimGrounding(claim_id="C-1", status="contradicted", evidence_ids=["E-1"])
+    with pytest.raises(ValidationError):
+        ClaimGrounding(claim_id="C-1", status="attributed", source_kinds=["vague"])
