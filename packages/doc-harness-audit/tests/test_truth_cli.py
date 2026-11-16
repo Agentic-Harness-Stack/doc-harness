@@ -30,14 +30,11 @@ def test_cli_truth_fail_on_is_opt_in(tmp_path: Path) -> None:
     assert cli.main(["truth", str(source), "--fail-on", "P1"]) == 0
 
 
-def test_cli_truth_fail_on_p1_hits(tmp_path: Path) -> None:
-    source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n")
-    assert cli.main(["truth", str(source), "--fail-on", "P1"]) == 1
-
-
-def test_cli_truth_fail_on_p2_hits(tmp_path: Path) -> None:
-    source = _write(tmp_path / "doc.md", "# 容量\n\n支持 1–0 个实例。\n")
-    assert cli.main(["truth", str(source), "--fail-on", "P2"]) == 1
+def test_cli_truth_fail_on_hits(tmp_path: Path) -> None:
+    p1 = _write(tmp_path / "p1.md", "# 性能\n\nP95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n")
+    assert cli.main(["truth", str(p1), "--fail-on", "P1"]) == 1
+    p2 = _write(tmp_path / "p2.md", "# 容量\n\n支持 1–0 个实例。\n")
+    assert cli.main(["truth", str(p2), "--fail-on", "P2"]) == 1
 
 
 def test_cli_truth_markdown(tmp_path: Path) -> None:

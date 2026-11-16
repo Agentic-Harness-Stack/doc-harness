@@ -154,10 +154,9 @@ def build_truth_report(
     network. A clean report means every check was audited and no deterministic
     inconsistency was found; it does not mean the document is true.
 
-    ``text`` and ``blocks`` may be supplied together by callers that already ran
-    ``extract``; this skips re-reading and re-parsing the source. Supplied graphs
-    are validated against the supplied (or freshly extracted) current text, so a
-    stale graph or a missing ``document.sha256`` is rejected.
+    ``text`` and ``blocks`` may be supplied together to skip re-reading and
+    re-parsing the source. Supplied graphs are validated against the supplied (or
+    freshly extracted) current text; stale graphs and empty sha256 are rejected.
     """
     path = Path(path)
     policy = policy or TruthPolicy()

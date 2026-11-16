@@ -27,12 +27,11 @@ _GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高�
 _YEAR_CANDIDATE_RE = re.compile(r"(?<![\d.,])((?:19|20)\d{2})(?!\d)")
 _YEAR_FOLLOW_RE = re.compile(r"\s*(?:年|[-/]\s*\d{1,2}|[Qq]\s*[1-4]|第?\s*[1-4一二三四]\s*季度)")
 _YEAR_UNIT_RE = re.compile(
-    r"\s*(?:%|‰|[A-Za-z]+|人次|毫秒|秒|分钟|小时|天|周|个|次|条|人|台|件|倍|万元|万|亿|元|美元|字|页|项|分|点|度)"
-    r"(?![A-Za-z0-9\u4e00-\u9fff])"
+    r"\s*(?:%|‰|[A-Za-z]+(?![A-Za-z0-9])|人次|毫秒|秒|分钟|小时|天|周|个|次|条|人|台|件|倍|万元|万|亿|元|美元|字|页|项|分|点|度)"
 )
 _MONTH_RE = re.compile(r"(?:(?<![\d.,])(?:19|20)\d{2}\s*[-/年]\s*(\d{1,2})(?!\d)|(?<!\d)(\d{1,2})\s*月)")
 _QUARTER_RE = re.compile(
-    r"(?<![A-Za-z])Q\s*([1-4])|第\s*([1-4一二三四])\s*季度|([1-4一二三四])\s*季度",
+    r"(?<![A-Za-z])Q\s*([1-4])(?![0-9])|第\s*([1-4一二三四])\s*季度|(?<![\d第])([1-4一二三四])季度",
     re.IGNORECASE,
 )
 _CN_QUARTERS = {"一": 1, "二": 2, "三": 3, "四": 4}
@@ -124,29 +123,27 @@ def _role_shift(left: ProtectedFact, right: ProtectedFact) -> bool:
 def _year_cue(text: str) -> int | None:
     for match in _YEAR_CANDIDATE_RE.finditer(text):
         following = text[match.end() :]
-        if _YEAR_FOLLOW_RE.match(following):
+        explicit = _YEAR_FOLLOW_RE.match(following) or (
+            match.start() > 0 and text[match.start() - 1] in "（(" and following.startswith(("）", ")"))
+        )
+        if explicit:
             return int(match.group(1))
-        if match.start() > 0 and text[match.start() - 1] in "（(" and following.startswith(("）", ")")):
+        if not _YEAR_UNIT_RE.match(following) and not following[:1].isalnum():
             return int(match.group(1))
-        if _YEAR_UNIT_RE.match(following) or following[:1].isalnum():
-            continue
-        return int(match.group(1))
     return None
 
 
 def _time_parts(fact: ProtectedFact) -> tuple[int | None, int | None, int | None, int | None]:
     text = f"{fact.context or fact.text} {' '.join(fact.section_path)}"
-    year = _year_cue(text)
-    month_match = _MONTH_RE.search(text)
-    month = int(month_match.group(1) or month_match.group(2)) if month_match else None
-    day_match = _FULL_DATE_RE.search(text)
-    day = int(day_match.group(3)) if day_match else None
-    quarter_match = _QUARTER_RE.search(text)
-    quarter = None
-    if quarter_match:
-        raw = next(group for group in quarter_match.groups() if group)
-        quarter = _CN_QUARTERS.get(raw) or int(raw)
-    return year, month, day, quarter
+    month, day = _MONTH_RE.search(text), _FULL_DATE_RE.search(text)
+    quarter = _QUARTER_RE.search(text)
+    raw = next((group for group in quarter.groups() if group), None) if quarter else None
+    return (
+        _year_cue(text),
+        int(month.group(1) or month.group(2)) if month else None,
+        int(day.group(3)) if day else None,
+        (_CN_QUARTERS.get(raw) or int(raw)) if raw else None,
+    )
 
 
 def _same_scope(left: ProtectedFact, right: ProtectedFact) -> bool:
@@ -156,7 +153,7 @@ def _same_scope(left: ProtectedFact, right: ProtectedFact) -> bool:
     right_parts = _time_parts(right)
     if any(part is not None for part in left_parts) != any(part is not None for part in right_parts):
         return False
-    if any(left_part != right_part for left_part, right_part in zip(left_parts, right_parts, strict=True)):
+    if left_parts != right_parts:
         return False
     if left.source and right.source and left.source != right.source:
         return False

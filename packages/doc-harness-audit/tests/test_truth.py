@@ -42,14 +42,11 @@ def test_t2_p1_when_policy_allows_single_span() -> None:
     assert report.verdict.p1 == 2
 
 
-def test_t2_valid_range_and_share_percentage_are_clean() -> None:
-    report = _report("# 容量\n\n支持 0–6 个实例。\n\n当前覆盖率达到 80%。\n")
-    assert not [finding for finding in report.findings if finding.check_id == "T2"]
-
-
-def test_t2_share_over_100_with_absolute_growth_wording_still_fires() -> None:
-    report = _report("# 覆盖率\n\n覆盖率提升至 120%。\n")
-    assert any(finding.rule_id == "DH-FACT-PCT-001" for finding in report.findings)
+def test_t2_clean_and_absolute_growth_cases() -> None:
+    clean = _report("# 容量\n\n支持 0–6 个实例。\n\n当前覆盖率达到 80%。\n")
+    assert not [finding for finding in clean.findings if finding.check_id == "T2"]
+    growth = _report("# 覆盖率\n\n覆盖率提升至 120%。\n")
+    assert any(finding.rule_id == "DH-FACT-PCT-001" for finding in growth.findings)
 
 
 def test_t3_end_to_end_invalid_date() -> None:

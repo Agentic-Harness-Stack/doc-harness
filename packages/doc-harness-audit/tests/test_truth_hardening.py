@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from doc_harness.audit import build_claim_graph, build_fact_graph, cli
 from doc_harness.audit.ingest import extract
+from doc_harness.audit.truth.checks import _same_scope, _time_parts
 from doc_harness.audit.truth.report import (
     _report_id,
     _verdict,
@@ -22,6 +23,7 @@ from doc_harness.contracts import (
     ClaimGrounding,
     DocumentInfo,
     Evidence,
+    ProtectedFact,
     Span,
     TruthCoverageItem,
     TruthFinding,
@@ -72,6 +74,20 @@ def _finding(severity: str, *, spans: list[Span] | None = None) -> TruthFinding:
 
 def _coverage(*statuses: str) -> list[TruthCoverageItem]:
     return [TruthCoverageItem(check_id=_CHECK_IDS[index], status=status) for index, status in enumerate(statuses)]
+
+
+def _fact(context: str) -> ProtectedFact:
+    return ProtectedFact.model_construct(context=context, text="120", section_path=[])
+
+
+def test_time_cues_cover_scope_granularity() -> None:
+    assert _time_parts(_fact("2025-03")) == (2025, 3, None, None)
+    assert _time_parts(_fact("（2025）")) == (2025, None, None, None)
+    assert _time_parts(_fact("2025 年一季度")) == (2025, None, None, 1)
+    assert _time_parts(_fact("第3章")) == (None, None, None, None)
+    assert _time_parts(_fact("共 2025 个节点")) == (None, None, None, None)
+    assert not _same_scope(_fact("2025 年"), _fact("2025 年 3 月"))
+    assert not _same_scope(_fact("2025 年"), _fact(""))
 
 
 def test_verdict_blocks_on_p0_even_with_incomplete_coverage() -> None:
