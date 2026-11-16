@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from doc_harness.audit import build_truth_report
 from doc_harness.audit.facts import build_fact_graph
-from doc_harness.audit.truth.checks import _time_cue, invalid_dates
+from doc_harness.audit.truth.checks import _time_parts, invalid_dates
 from doc_harness.contracts import (
     DocumentInfo,
     FactGraph,
@@ -52,14 +53,14 @@ def _date_fact_report(text: str, *, policy: TruthPolicy | None = None):
             ),
             value="invalid:2026-02-30",
         )
-        graph = FactGraph(graph_id="FG-TEST", document=DocumentInfo(path=str(source)), facts=[fact])
+        graph = FactGraph(graph_id="FG-TEST", document=DocumentInfo(path=str(source), sha256=hashlib.sha256(text.encode("utf-8")).hexdigest()), facts=[fact])
         return build_truth_report(source, fact_graph=graph, policy=policy)
 
 
 def test_t1_context_year_wins_over_heading_year() -> None:
     text = "# 2025 年计划\n\nP95 延迟为 120 ms（2026 年）。\n\nP95 延迟为 180 ms（2027 年）。\n"
     facts = [fact for fact in _fact_graph(text).facts if fact.kind == "number"]
-    assert sorted(_time_cue(fact) for fact in facts) == ["2026 年", "2027 年"]
+    assert sorted(_time_parts(fact)[0] for fact in facts) == [2026, 2027]
     assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
 
 
@@ -68,7 +69,7 @@ def test_t1_falls_back_to_heading_year_without_a_context_cue() -> None:
     facts = [fact for fact in _fact_graph(text).facts if fact.kind == "number"]
     assert len(facts) == 2
     assert all("年" not in (fact.context or "") for fact in facts)
-    assert {_time_cue(fact) for fact in facts} == {"2025 年"}
+    assert {_time_parts(fact)[0] for fact in facts} == {2025}
     assert [finding.check_id for finding in _report(text).findings] == ["T1"]
 
 
