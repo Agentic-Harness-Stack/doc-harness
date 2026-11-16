@@ -119,6 +119,21 @@ def test_quarter_tokens_require_a_real_quarter(context: str) -> None:
     assert _time_parts(_fact(context))[3] is None
 
 
+@pytest.mark.parametrize("context", ["2025 台积电", "2025 人民币", "2024 分季度"])
+def test_bare_years_before_word_like_units_are_years(context: str) -> None:
+    assert _time_parts(_fact(context))[0] == int(context[:4])
+
+
+@pytest.mark.parametrize("context", ["2025 分钟", "2000 ms", "2025 万元"])
+def test_strong_units_suppress_year_cues(context: str) -> None:
+    assert _time_parts(_fact(context))[0] is None
+
+
+def test_t1_bare_years_before_word_like_units_stay_distinct() -> None:
+    text = "# 性能\n\n2025 台积电 P95 延迟为 120 ms。\n\n2026 台积电 P95 延迟为 180 ms。\n"
+    assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
 def test_t1_count_units_are_not_year_cues() -> None:
     text = "# 性能\n\n共 2024 个节点，P95 延迟为 120 ms。\n\n共 2025 个节点，P95 延迟为 180 ms。\n"
     left, right = _metric_facts(text)
