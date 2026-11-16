@@ -1,8 +1,4 @@
-"""Deterministic truth checks over protected facts and rewrite verification.
-
-These checks intentionally favour precision over recall. A finding means "a human
-should look at this"; it is not a truth verdict.
-"""
+"""Deterministic, precision-first truth checks. A finding is a review prompt, not a truth verdict."""
 
 from __future__ import annotations
 
