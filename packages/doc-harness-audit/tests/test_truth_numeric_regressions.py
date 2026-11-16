@@ -124,14 +124,29 @@ def test_bare_years_before_word_like_units_are_years(context: str) -> None:
     assert _time_parts(_fact(context))[0] == int(context[:4])
 
 
-@pytest.mark.parametrize("context", ["2025 分钟", "2000 ms", "2025 万元"])
+@pytest.mark.parametrize("context", ["2025 分钟", "2000 ms", "2025 万元", "营收 2025 万", "工期 2025 天"])
 def test_strong_units_suppress_year_cues(context: str) -> None:
     assert _time_parts(_fact(context))[0] is None
+
+
+@pytest.mark.parametrize("context", ["2025 项目", "2025 元数据", "2025 台湾", "2025 天气"])
+def test_word_like_unit_starts_stay_years(context: str) -> None:
+    assert _time_parts(_fact(context))[0] == 2025
 
 
 def test_t1_bare_years_before_word_like_units_stay_distinct() -> None:
     text = "# 性能\n\n2025 台积电 P95 延迟为 120 ms。\n\n2026 台积电 P95 延迟为 180 ms。\n"
     assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+def test_t1_amount_units_are_not_year_cues() -> None:
+    text = "# 营收\n\n营收 2024 万，P95 延迟为 120 ms。\n\n营收 2025 万，P95 延迟为 180 ms。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[0] for fact in (left, right)] == [None, None]
+    assert any(
+        finding.check_id == "T1" and {span.text for span in finding.spans} == {"120", "180"}
+        for finding in _report(text).findings
+    )
 
 
 def test_t1_count_units_are_not_year_cues() -> None:
