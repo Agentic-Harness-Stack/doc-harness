@@ -88,7 +88,7 @@ The latest CI workflow run for the head SHA must have these jobs successful:
 existing test leg. The separate Review gate workflow must also post a
 successful `review-gate` check for the same head. `commit-lint` runs inside
 `CI gate`.
-The matrix is exactly: Ubuntu 3.11/3.12/3.13 and Windows 3.11/3.13 (five legs).
+The PR matrix is Ubuntu 3.11/3.12/3.13 and Windows 3.11 (four legs). Main adds Windows 3.13 (five legs); release commits therefore keep five-leg evidence.
 Do not wait for a nonexistent Windows 3.12 leg.
 
 `CI gate` is the aggregation check. The active `main-protection` ruleset

@@ -15,7 +15,7 @@ wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceilin
 | `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
 | `commit-lint` | Conventional Commits on every commit (rebase merge preserves them) | **live** (#116), aggregated under `CI gate` |
 | `review-gate` | exact-head `review-record: v1`, A6/A7, Kilo C/W, blocking=0 | **live** (#132, `369cb4a`); required ruleset check |
-| `test (ubuntu 3.11/3.12/3.13; windows 3.11/3.13)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |
+| `test (ubuntu 3.11/3.12/3.13; windows 3.11; windows 3.13 on main)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |
 | `CI gate` | stable aggregation check | yes |
 
 `CI gate` and `review-gate` are the current required checks in the active
