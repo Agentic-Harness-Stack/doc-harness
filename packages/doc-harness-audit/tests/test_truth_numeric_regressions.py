@@ -53,7 +53,11 @@ def _date_fact_report(text: str, *, policy: TruthPolicy | None = None):
             ),
             value="invalid:2026-02-30",
         )
-        graph = FactGraph(graph_id="FG-TEST", document=DocumentInfo(path=str(source), sha256=hashlib.sha256(text.encode("utf-8")).hexdigest()), facts=[fact])
+        graph = FactGraph(
+            graph_id="FG-TEST",
+            document=DocumentInfo(path=str(source), sha256=hashlib.sha256(text.encode("utf-8")).hexdigest()),
+            facts=[fact],
+        )
         return build_truth_report(source, fact_graph=graph, policy=policy)
 
 
