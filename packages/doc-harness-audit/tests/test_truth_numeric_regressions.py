@@ -119,12 +119,39 @@ def test_quarter_tokens_require_a_real_quarter(context: str) -> None:
     assert _time_parts(_fact(context))[3] is None
 
 
-@pytest.mark.parametrize("context", ["2025 台积电", "2025 人民币", "2024 分季度"])
+@pytest.mark.parametrize(
+    "context",
+    [
+        "2025 台积电",
+        "2025台积电",
+        "2025 人民币",
+        "2024 分季度",
+        "2025 台州",
+        "2025 天津",
+        "2025 万达",
+        "2025 元宇宙",
+        "2025 分店",
+        "2025 周年",
+        "2025 页岩",
+    ],
+)
 def test_bare_years_before_word_like_units_are_years(context: str) -> None:
     assert _time_parts(_fact(context))[0] == int(context[:4])
 
 
-@pytest.mark.parametrize("context", ["2025 分钟", "2000 ms", "2025 万元", "营收 2025 万", "工期 2025 天"])
+@pytest.mark.parametrize(
+    "context",
+    [
+        "2025 分钟",
+        "2000 ms",
+        "2025 万元",
+        "营收 2025 万",
+        "工期 2025 天",
+        "超时 2025 秒",
+        "达到 2025 个节点",
+        "2025个节点",
+    ],
+)
 def test_strong_units_suppress_year_cues(context: str) -> None:
     assert _time_parts(_fact(context))[0] is None
 
