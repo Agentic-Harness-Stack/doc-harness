@@ -98,11 +98,6 @@ jobs:
           BASE_REF: origin/${{ github.base_ref }}
         run: python3 scripts/check_commits.py
   test:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    defaults:
-      run:
-        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -115,116 +110,17 @@ jobs:
             python-version: "3.13"
           - os: windows-latest
             python-version: "3.11"
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-          enable-cache: true
-      - run: uv sync --all-packages --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
-      - run: uv run lint-imports
-      - name: Rule registry
-        run: uv run python scripts/check_rules.py
-      - name: Gate tests
-        run: uv run pytest tests -q
-      - name: Contracts coverage
-        run: >-
-          uv run pytest packages/doc-harness-contracts/tests -q
-          --cov=doc_harness.contracts --cov-report=term-missing --cov-fail-under=90
-      - name: Audit coverage
-        run: >-
-          uv run pytest packages/doc-harness-audit/tests -q
-          --cov=doc_harness.audit --cov-report=term-missing --cov-fail-under=85
-      - run: uv run doc-harness --version
-      - name: Schema drift
-        run: |
-          uv run python scripts/export_schema.py
-          git diff --exit-code schema/
-      - name: Schema compatibility
-        run: uv run python scripts/check_schema_compat.py --base origin/main --require-base
-      - run: uv run python benchmark/run.py
-      - name: Performance gate
-        run: uv run python scripts/perf_gate.py
-      - run: uv build --all-packages
-      - name: Wheel smoke test
-        run: |
-          python -m venv "$RUNNER_TEMP/dh-venv"
-          if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
-            PY="$RUNNER_TEMP/dh-venv/bin/python"
-            DH="$RUNNER_TEMP/dh-venv/bin/doc-harness"
-          else
-            PY="$RUNNER_TEMP/dh-venv/Scripts/python.exe"
-            DH="$RUNNER_TEMP/dh-venv/Scripts/doc-harness.exe"
-          fi
-          "$PY" -m pip install dist/*.whl
-          "$PY" -m doc_harness.audit.cli --version
-          "$DH" --version
-          "$PY" scripts/check_cli_smoke.py
-          "$PY" scripts/check_cli_smoke.py --exe "$DH"
+    uses: ./.github/workflows/ci-test.yml
+    with:
+      os: ${{ matrix.os }}
+      python-version: ${{ matrix.python-version }}
 
   test-windows-313:
-    runs-on: windows-latest
     if: github.event_name != 'pull_request'
-    timeout-minutes: 10
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
-        with:
-          python-version: "3.13"
-          enable-cache: true
-      - run: uv sync --all-packages --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
-      - run: uv run lint-imports
-      - name: Rule registry
-        run: uv run python scripts/check_rules.py
-      - name: Gate tests
-        run: uv run pytest tests -q
-      - name: Contracts coverage
-        run: >-
-          uv run pytest packages/doc-harness-contracts/tests -q
-          --cov=doc_harness.contracts --cov-report=term-missing --cov-fail-under=90
-      - name: Audit coverage
-        run: >-
-          uv run pytest packages/doc-harness-audit/tests -q
-          --cov=doc_harness.audit --cov-report=term-missing --cov-fail-under=85
-      - run: uv run doc-harness --version
-      - name: Schema drift
-        run: |
-          uv run python scripts/export_schema.py
-          git diff --exit-code schema/
-      - name: Schema compatibility
-        run: uv run python scripts/check_schema_compat.py --base origin/main --require-base
-      - run: uv run python benchmark/run.py
-      - name: Performance gate
-        run: uv run python scripts/perf_gate.py
-      - run: uv build --all-packages
-      - name: Wheel smoke test
-        run: |
-          python -m venv "$RUNNER_TEMP/dh-venv"
-          if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
-            PY="$RUNNER_TEMP/dh-venv/bin/python"
-            DH="$RUNNER_TEMP/dh-venv/bin/doc-harness"
-          else
-            PY="$RUNNER_TEMP/dh-venv/Scripts/python.exe"
-            DH="$RUNNER_TEMP/dh-venv/Scripts/doc-harness.exe"
-          fi
-          "$PY" -m pip install dist/*.whl
-          "$PY" -m doc_harness.audit.cli --version
-          "$DH" --version
-          "$PY" scripts/check_cli_smoke.py
-          "$PY" scripts/check_cli_smoke.py --exe "$DH"
+    uses: ./.github/workflows/ci-test.yml
+    with:
+      os: windows-latest
+      python-version: "3.13"
 
   gate:
     name: CI gate
@@ -233,6 +129,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - name: Require main-only Windows 3.13 leg
+        if: github.event_name != 'pull_request'
+        env:
+          RESULT: ${{ needs.test-windows-313.result }}
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            echo "test-windows-313 result: $RESULT"; exit 1
+          fi
       - name: Require all gates to pass
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}

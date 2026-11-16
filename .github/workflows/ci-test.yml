@@ -1,0 +1,71 @@
+name: ci-test
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+      python-version:
+        required: true
+        type: string
+
+jobs:
+  test:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+          enable-cache: true
+      - run: uv sync --all-packages --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy -p doc_harness.contracts -p doc_harness.audit
+      - run: uv run lint-imports
+      - name: Rule registry
+        run: uv run python scripts/check_rules.py
+      - name: Gate tests
+        run: uv run pytest tests -q
+      - name: Contracts coverage
+        run: >-
+          uv run pytest packages/doc-harness-contracts/tests -q
+          --cov=doc_harness.contracts --cov-report=term-missing --cov-fail-under=90
+      - name: Audit coverage
+        run: >-
+          uv run pytest packages/doc-harness-audit/tests -q
+          --cov=doc_harness.audit --cov-report=term-missing --cov-fail-under=85
+      - run: uv run doc-harness --version
+      - name: Schema drift
+        run: |
+          uv run python scripts/export_schema.py
+          git diff --exit-code schema/
+      - name: Schema compatibility
+        run: uv run python scripts/check_schema_compat.py --base origin/main --require-base
+      - run: uv run python benchmark/run.py
+      - name: Performance gate
+        run: uv run python scripts/perf_gate.py
+      - run: uv build --all-packages
+      - name: Wheel smoke test
+        run: |
+          python -m venv "$RUNNER_TEMP/dh-venv"
+          if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
+            PY="$RUNNER_TEMP/dh-venv/bin/python"
+            DH="$RUNNER_TEMP/dh-venv/bin/doc-harness"
+          else
+            PY="$RUNNER_TEMP/dh-venv/Scripts/python.exe"
+            DH="$RUNNER_TEMP/dh-venv/Scripts/doc-harness.exe"
+          fi
+          "$PY" -m pip install dist/*.whl
+          "$PY" -m doc_harness.audit.cli --version
+          "$DH" --version
+          "$PY" scripts/check_cli_smoke.py
+          "$PY" scripts/check_cli_smoke.py --exe "$DH"
+
