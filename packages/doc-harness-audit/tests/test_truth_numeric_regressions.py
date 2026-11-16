@@ -37,6 +37,10 @@ def _metric_facts(text: str) -> list[ProtectedFact]:
     return [fact.model_copy(update={"entity": "性能"}) for fact in facts]
 
 
+def _fact(context: str) -> ProtectedFact:
+    return ProtectedFact.model_construct(context=context, text="120", section_path=[])
+
+
 def _date_fact_report(text: str, *, policy: TruthPolicy | None = None):
     start = text.index("2026-02-30")
     with TemporaryDirectory() as directory:
@@ -108,6 +112,21 @@ def test_t1_chinese_quarters_are_distinct_time_cues() -> None:
     assert [_time_parts(fact)[3] for fact in (left, right)] == [1, 3]
     assert not _same_scope(left, right)
     assert not [finding for finding in _report(text).findings if finding.check_id == "T1"]
+
+
+@pytest.mark.parametrize("context", ["Q10", "Q2025", "13季度", "过去 3 季度"])
+def test_quarter_tokens_require_a_real_quarter(context: str) -> None:
+    assert _time_parts(_fact(context))[3] is None
+
+
+def test_t1_count_units_are_not_year_cues() -> None:
+    text = "# 性能\n\n共 2024 个节点，P95 延迟为 120 ms。\n\n共 2025 个节点，P95 延迟为 180 ms。\n"
+    left, right = _metric_facts(text)
+    assert [_time_parts(fact)[0] for fact in (left, right)] == [None, None]
+    assert any(
+        finding.check_id == "T1" and {span.text for span in finding.spans} == {"120", "180"}
+        for finding in _report(text).findings
+    )
 
 
 def test_t1_chapter_numbers_are_not_quarters() -> None:
