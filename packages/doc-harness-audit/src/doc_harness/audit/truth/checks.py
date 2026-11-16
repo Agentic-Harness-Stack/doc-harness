@@ -28,9 +28,12 @@ _SPLIT_CUES = ("分别", "其中", "拆分", "各类", "各项")
 _SHARE_CUES = ("覆盖率", "占比", "比例", "完成率", "可用性", "成功率")
 _GROWTH_CUES = ("增长", "同比", "环比", "提升", "下降", "降低", "增速", "百分点")
 _GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高到")
-_TIME_CUE_RE = re.compile(r"(?:19|20)\d{2}\s*年|(?:19|20)\d{2}[-/]\d{1,2}|Q[1-4]|第?[一二三四]季度|\d{1,2}\s*月")
+_YEAR_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+_MONTH_RE = re.compile(r"(?<!\d)(\d{1,2})\s*月")
+_QUARTER_RE = re.compile(r"(?:Q|第?)([1-4]|[一二三四])\s*季度?", re.IGNORECASE)
 _FULL_DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?")
-_PROSE_BLOCK_TYPES = frozenset({"heading", "paragraph", "list_item"})
+_PROSE_BLOCK_TYPES = frozenset({"paragraph", "list_item"})
+_SKIP_SECTIONS = ("评论", "批注", "comments", "revision", "修订记录")
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 
 
@@ -113,21 +116,31 @@ def _role_shift(left: ProtectedFact, right: ProtectedFact) -> bool:
     return bool(_context_has(left_local, _SPLIT_CUES) or _context_has(right_local, _SPLIT_CUES))
 
 
-def _time_cue(fact: ProtectedFact) -> str:
-    match = _TIME_CUE_RE.search(fact.context or fact.text)
-    if match is None:
-        match = _TIME_CUE_RE.search(" ".join(fact.section_path))
-    return match.group(0) if match else ""
+def _time_parts(fact: ProtectedFact) -> tuple[int | None, int | None, int | None]:
+    text = f"{fact.context or fact.text} {' '.join(fact.section_path)}"
+    year_match = _YEAR_RE.search(text)
+    month_match = _MONTH_RE.search(text)
+    quarter_match = _QUARTER_RE.search(text)
+    year = int(year_match.group(1)) if year_match else None
+    month = int(month_match.group(1)) if month_match else None
+    quarter = None
+    if quarter_match:
+        raw = quarter_match.group(1)
+        quarter = {"一": 1, "二": 2, "三": 3, "四": 4}.get(raw)
+        quarter = quarter or int(raw)
+    return year, month, quarter
 
 
 def _same_scope(left: ProtectedFact, right: ProtectedFact) -> bool:
     if left.time != right.time:
         return False
-    left_cue = _time_cue(left)
-    right_cue = _time_cue(right)
-    if left_cue and right_cue and left_cue != right_cue:
+    left_year, left_month, left_quarter = _time_parts(left)
+    right_year, right_month, right_quarter = _time_parts(right)
+    if left_year is not None and right_year is not None and left_year != right_year:
         return False
-    if bool(left_cue) != bool(right_cue):
+    if left_month is not None and right_month is not None and left_month != right_month:
+        return False
+    if left_quarter is not None and right_quarter is not None and left_quarter != right_quarter:
         return False
     if left.source and right.source and left.source != right.source:
         return False
@@ -303,7 +316,12 @@ def date_sanity(facts: list[ProtectedFact]) -> list[TruthFinding]:
 
 
 def _date_key(text: str) -> str:
-    return re.sub(r"\s+", "", text)
+    compact = re.sub(r"\s+", "", text)
+    match = _FULL_DATE_RE.search(compact)
+    if match:
+        year, month, day = (int(part) for part in match.groups())
+        return f"{year}-{month}-{day}"
+    return compact.rstrip("日号")
 
 
 def _blank_comments(text: str) -> str:
@@ -318,15 +336,17 @@ def invalid_dates(
 ) -> list[TruthFinding]:
     """T3 text-level fallback for full-year dates the fact extractor normalizes.
 
-    Only prose blocks (heading, paragraph, list_item) are scanned; code, tables,
-    comments, and revisions are excluded. Dates already reported by
-    ``date_sanity`` are suppressed through ``known``.
+    Only anchored paragraph/list_item blocks are scanned; headings, code, tables,
+    comments, revisions, and suppressed sections are excluded. Dates already
+    reported by ``date_sanity`` are suppressed through ``known``.
     """
     known_keys = {_date_key(item) for item in known}
     fallback_blocks = blocks if blocks is not None else [{"type": "paragraph", "text": text}]
     findings: list[TruthFinding] = []
     for block in build_block_map(text, fallback_blocks).blocks:
         if not block.anchored or block.type not in _PROSE_BLOCK_TYPES:
+            continue
+        if any(cue in " ".join(block.section_path).lower() for cue in _SKIP_SECTIONS):
             continue
         scan_text = _blank_comments(block.text)
         for match in _FULL_DATE_RE.finditer(scan_text):

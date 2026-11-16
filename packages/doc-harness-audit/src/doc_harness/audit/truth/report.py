@@ -159,23 +159,23 @@ def build_truth_report(
     """
     path = Path(path)
     policy = policy or TruthPolicy()
-    if fact_graph is not None and claim_graph is not None:
+    extracted_text, blocks = extract(path)
+    current_sha = hashlib.sha256(extracted_text.encode("utf-8")).hexdigest()
+    if text is not None and text != extracted_text:
+        raise ValueError("supplied text does not match the current document")
+    text = extracted_text
+    if fact_graph is not None or claim_graph is not None:
         for graph in (fact_graph, claim_graph):
+            if graph is None:
+                continue
             if Path(graph.document.path).resolve() != path.resolve():
                 raise ValueError("supplied graph document path does not match the report path")
-        if fact_graph.document.sha256 != claim_graph.document.sha256:
-            raise ValueError("supplied fact_graph/claim_graph document sha256 mismatch")
-    blocks: list[dict]
-    if text is None or fact_graph is None or claim_graph is None:
-        extracted_text, blocks = extract(path)
-        if text is None:
-            text = extracted_text
-        if fact_graph is None:
-            fact_graph = build_fact_graph(path, text=extracted_text, blocks=blocks)
-        if claim_graph is None:
-            claim_graph = build_claim_graph(path, text=extracted_text, blocks=blocks, fact_graph=fact_graph)
-    else:
-        _, blocks = extract(path)
+            if graph.document.sha256 != current_sha:
+                raise ValueError("supplied graph does not match the current document sha256")
+    if fact_graph is None:
+        fact_graph = build_fact_graph(path, text=extracted_text, blocks=blocks)
+    if claim_graph is None:
+        claim_graph = build_claim_graph(path, text=extracted_text, blocks=blocks, fact_graph=fact_graph)
     facts = fact_graph
     claims = claim_graph
 
