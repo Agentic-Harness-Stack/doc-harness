@@ -9,11 +9,10 @@ from doc_harness.audit import build_truth_report, render_truth_markdown
 from doc_harness.audit.claims import build_claim_graph
 from doc_harness.audit.facts import build_fact_graph
 from doc_harness.audit.rewrite import OVER_EDIT_FAIL, OVER_EDIT_WARN
-from doc_harness.audit.truth.checks import date_sanity, rewrite_preservation
+from doc_harness.audit.truth.checks import rewrite_preservation
 from doc_harness.contracts import (
     DocumentInfo,
     FactGraph,
-    ProtectedFact,
     RewriteDraft,
     RewritePlan,
     RewriteResult,
@@ -253,7 +252,6 @@ def test_t8_claim_drift_uses_registered_rule() -> None:
     claim_finding = next(finding for finding in report.findings if finding.rule_id == "DH-FACT-CLAIM-001")
     assert claim_finding.claim_ids
     assert claim_finding.severity in {"P1", "P2"}
-
 
 
 def test_unchecked_claims_are_honest() -> None:
