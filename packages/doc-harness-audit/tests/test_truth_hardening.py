@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from doc_harness.audit import build_claim_graph, build_fact_graph, cli
+from doc_harness.audit.ingest import extract
 from doc_harness.audit.truth.report import (
     _report_id,
     _verdict,
@@ -212,20 +213,24 @@ def test_build_truth_report_id_is_stable_and_policy_sensitive(tmp_path: Path) ->
     third = build_truth_report(source, policy=TruthPolicy(as_of="2026-11-15"))
     assert first.report_id == second.report_id
     assert third.report_id != first.report_id
-    assert first.verdict.status in {"review", "blocked", "not_audited"}
+    assert first.verdict.status == "review"
 
 
-def test_build_truth_report_reuses_supplied_graphs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_truth_report_reuses_supplied_graphs_and_extraction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n")
+    text, blocks = extract(source)
     facts = build_fact_graph(source)
     claims = build_claim_graph(source, fact_graph=facts)
 
-    def fail_build(*args: object, **kwargs: object) -> None:
-        raise AssertionError("graph builds must not run when both graphs are supplied")
+    def fail(*args: object, **kwargs: object) -> None:
+        raise AssertionError("supplied inputs must be reused")
 
-    monkeypatch.setattr("doc_harness.audit.truth.report.build_fact_graph", fail_build)
-    monkeypatch.setattr("doc_harness.audit.truth.report.build_claim_graph", fail_build)
-    report = build_truth_report(source, fact_graph=facts, claim_graph=claims)
+    monkeypatch.setattr("doc_harness.audit.truth.report.build_fact_graph", fail)
+    monkeypatch.setattr("doc_harness.audit.truth.report.build_claim_graph", fail)
+    monkeypatch.setattr("doc_harness.audit.truth.report.extract", fail)
+    report = build_truth_report(source, fact_graph=facts, claim_graph=claims, text=text, blocks=blocks)
     assert report.document.sha256 == facts.document.sha256
     assert [item.claim_id for item in report.claim_grounding] == [claim.claim_id for claim in claims.claims]
 

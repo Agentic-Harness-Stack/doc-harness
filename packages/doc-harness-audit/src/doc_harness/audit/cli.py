@@ -27,6 +27,7 @@ from .api import (
 )
 from .apply import ApplyError, apply_rewrite, atomic_write, sign_signoff
 from .diff import DiffReport, render_diff_markdown
+from .ingest import extract
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
 
@@ -362,8 +363,9 @@ def main(argv: list[str] | None = None) -> int:
             return format_code
         try:
             report = audit(args.file)
-            facts = build_fact_graph(args.file)
-            claims = build_claim_graph(args.file, fact_graph=facts)
+            source_text, source_blocks = extract(args.file)
+            facts = build_fact_graph(args.file, text=source_text, blocks=source_blocks)
+            claims = build_claim_graph(args.file, text=source_text, blocks=source_blocks, fact_graph=facts)
             truth_payload: dict | None = None
             if args.truth:
                 from doc_harness.contracts import TruthPolicy
@@ -373,6 +375,8 @@ def main(argv: list[str] | None = None) -> int:
                     policy=TruthPolicy(),
                     fact_graph=facts,
                     claim_graph=claims,
+                    text=source_text,
+                    blocks=source_blocks,
                 ).to_dict()
         except FormatError as exc:
             return _print_format_error(exc)

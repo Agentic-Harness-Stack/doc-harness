@@ -146,6 +146,7 @@ def build_truth_report(
     fact_graph: FactGraph | None = None,
     claim_graph: ClaimGraph | None = None,
     text: str | None = None,
+    blocks: list[dict] | None = None,
 ) -> TruthReport:
     """Build a deterministic truth/grounding report.
 
@@ -153,29 +154,31 @@ def build_truth_report(
     network. A clean report means every check was audited and no deterministic
     inconsistency was found; it does not mean the document is true.
 
-    ``fact_graph`` and ``claim_graph`` may be supplied by callers that already
-    extracted them, which avoids rebuilding them; block metadata is still
-    extracted so the text-level date fallback stays block-aware.
+    ``text`` and ``blocks`` may be supplied together by callers that already ran
+    ``extract``; this skips re-reading and re-parsing the source. Supplied graphs
+    are validated against the supplied (or freshly extracted) current text, so a
+    stale graph or a missing ``document.sha256`` is rejected.
     """
     path = Path(path)
     policy = policy or TruthPolicy()
-    extracted_text, blocks = extract(path)
-    current_sha = hashlib.sha256(extracted_text.encode("utf-8")).hexdigest()
-    if text is not None and text != extracted_text:
-        raise ValueError("supplied text does not match the current document")
-    text = extracted_text
-    if fact_graph is not None or claim_graph is not None:
-        for graph in (fact_graph, claim_graph):
-            if graph is None:
-                continue
-            if Path(graph.document.path).resolve() != path.resolve():
-                raise ValueError("supplied graph document path does not match the report path")
-            if graph.document.sha256 != current_sha:
-                raise ValueError("supplied graph does not match the current document sha256")
+    if (text is None) != (blocks is None):
+        raise ValueError("supplied text and blocks must be provided together")
+    if text is None:
+        text, blocks = extract(path)
+    current_sha = _sha(text)
+    for graph in (fact_graph, claim_graph):
+        if graph is None:
+            continue
+        if Path(graph.document.path).resolve() != path.resolve():
+            raise ValueError("supplied graph document path does not match the report path")
+        if not graph.document.sha256:
+            raise ValueError("supplied graph is missing a document sha256")
+        if graph.document.sha256 != current_sha:
+            raise ValueError("supplied graph does not match the current document sha256")
     if fact_graph is None:
-        fact_graph = build_fact_graph(path, text=extracted_text, blocks=blocks)
+        fact_graph = build_fact_graph(path, text=text, blocks=blocks)
     if claim_graph is None:
-        claim_graph = build_claim_graph(path, text=extracted_text, blocks=blocks, fact_graph=fact_graph)
+        claim_graph = build_claim_graph(path, text=text, blocks=blocks, fact_graph=fact_graph)
     facts = fact_graph
     claims = claim_graph
 
