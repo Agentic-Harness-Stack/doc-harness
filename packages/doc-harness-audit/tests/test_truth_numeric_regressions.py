@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -133,10 +134,12 @@ def test_quarter_tokens_require_a_real_quarter(context: str) -> None:
         "2025 分店",
         "2025 周年",
         "2025 页岩",
+        "共 2025 台州",
+        "2025 SLO 达成率",
     ],
 )
 def test_bare_years_before_word_like_units_are_years(context: str) -> None:
-    assert _time_parts(_fact(context))[0] == int(context[:4])
+    assert _time_parts(_fact(context))[0] == int(re.search(r"\d{4}", context).group(0))
 
 
 @pytest.mark.parametrize(
@@ -146,9 +149,15 @@ def test_bare_years_before_word_like_units_are_years(context: str) -> None:
         "2000 ms",
         "2025 万元",
         "营收 2025 万",
+        "销售额 2025 万",
         "工期 2025 天",
+        "建设期 2025 天",
         "超时 2025 秒",
         "达到 2025 个节点",
+        "共计 2025 台",
+        "提升至 2025 台",
+        "人数 2025 人",
+        "单价 2025 元",
         "2025个节点",
     ],
 )
