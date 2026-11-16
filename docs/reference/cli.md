@@ -80,7 +80,9 @@ scope, messages, and design constraints.
 
 `facts` writes the Fact v2 slot graph; `claims` writes the claim/evidence graph.
 `review` combines audit, facts, and claims. All accept `--json PATH` and never
-write the source.
+write the source. `review --lead-packet PATH` writes a read-only LeadPacket
+Markdown handoff; combine it with `--truth` to include grounding state. Without
+truth, the packet explicitly says the truth report was not supplied.
 
 `rewrite SOURCE --candidate FILE` verifies an external rewrite, returns a plan
 plus in-memory draft, and reports fact/claim drift. It accepts `--json PATH` and

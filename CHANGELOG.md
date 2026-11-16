@@ -14,6 +14,7 @@ Format: Keep a Changelog; versioning: SemVer.
   same-metric numeric conflicts, T2 reversed ranges/share percentages, and T3
   full-year invalid dates; T4–T8 are `not_audited`/`skipped`. No LLM, network, or source write.
 - `review --truth`: include the truth report in the read-only review payload.
+- `review --lead-packet`: write the read-only LeadPacket handoff; no source write.
 - `review`: read-only audit + facts + claims.
 - `rewrite`: verified candidate plan/draft with fact/claim drift.
 - `signoff` + `apply`: HMAC-signed apply; copy by default, explicit in-place
