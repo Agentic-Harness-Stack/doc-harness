@@ -15,7 +15,7 @@ from doc_harness.contracts import (
     TruthFinding,
 )
 
-from ..facts.units import decimal_text, parse_number
+from ..facts.units import decimal_text, parse_number, unit_from_prefix
 from ..ingest.blocks import build_block_map
 
 _TARGET_CUES = ("目标", "计划", "预期", "预计", "预算", "承诺", "规划")
@@ -127,13 +127,13 @@ def _explicit_year(text: str) -> int | None:
 
 
 def _ambiguous_year(text: str) -> bool:
-    return _explicit_year(text) is None and any(
-        not (
-            (match.start() > 0 and text[match.start() - 1] in "（(" and text[match.end() :].startswith(("）", ")")))
-            or _YEAR_FOLLOW_RE.match(text[match.end() :])
-        )
-        for match in _YEAR_CANDIDATE_RE.finditer(text)
-    )
+    explicit = _explicit_year(text)
+    for match in _YEAR_CANDIDATE_RE.finditer(text):
+        value = int(match.group(1))
+        if value == explicit or unit_from_prefix(text[match.end() :].lstrip())[0]:
+            continue
+        return True
+    return False
 
 
 def _time_parts(fact: ProtectedFact) -> tuple[int | None, int | None, int | None, int | None]:
