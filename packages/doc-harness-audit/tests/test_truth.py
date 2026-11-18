@@ -3,32 +3,59 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from doc_harness.audit import build_truth_report
-from doc_harness.contracts import TruthPolicy
+from doc_harness.audit import build_truth_report, render_truth_markdown
+from doc_harness.contracts import TruthPolicy, TruthReport
 
 
 def _report(text: str, *, policy: TruthPolicy | None = None):
     with TemporaryDirectory() as directory:
-        root = Path(directory)
-        source = root / "source.md"
+        source = Path(directory) / "source.md"
         source.write_text(text, encoding="utf-8", newline="\n")
         return build_truth_report(source, policy=policy)
 
 
-def test_t1_same_metric_conflict_is_p1() -> None:
+def test_t1_same_metric_conflict_and_bare_year_abstention() -> None:
     report = _report("# 性能\n\nP95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n")
     assert report.verdict.status == "review"
     assert [finding.check_id for finding in report.findings] == ["T1"]
     finding = report.findings[0]
-    assert finding.severity == "P1"
-    assert finding.rule_id == "DH-FACT-NUM-002"
+    assert (finding.severity, finding.rule_id) == ("P1", "DH-FACT-NUM-002")
     assert [span.text for span in finding.spans] == ["120", "180"]
+    bare = _report("# 性能\n\nP95 延迟为 120 ms，2025。\n\nP95 延迟为 180 ms，2026。\n")
+    assert not [finding for finding in bare.findings if finding.check_id == "T1"]
 
 
 def test_t2_reversed_range_and_share_percentage() -> None:
     report = _report("# 容量\n\n支持 1–0 个实例。\n\n当前覆盖率达到 120%。\n")
     checks = {(finding.check_id, finding.rule_id) for finding in report.findings}
-    assert ("T2", "DH-FACT-RANGE-001") in checks
-    assert ("T2", "DH-FACT-PCT-001") in checks
-    assert report.verdict.p1 == 0
-    assert report.verdict.p2 == 2
+    assert {("T2", "DH-FACT-RANGE-001"), ("T2", "DH-FACT-PCT-001")} <= checks
+    assert (report.verdict.p1, report.verdict.p2) == (0, 2)
+
+
+def test_t2_single_span_policy_clean_and_absolute_growth_cases() -> None:
+    reversed_range = "# 容量\n\n支持 1–0 个实例。\n\n当前覆盖率达到 120%。\n"
+    relaxed = _report(reversed_range, policy=TruthPolicy(require_two_spans_for_p1=False))
+    assert relaxed.verdict.p1 == 2
+    clean = _report("# 容量\n\n支持 0–6 个实例。\n\n当前覆盖率达到 80%。\n")
+    growth = _report("# 覆盖率\n\n覆盖率提升至 120%。\n")
+    assert not [finding for finding in clean.findings if finding.check_id == "T2"]
+    assert any(finding.rule_id == "DH-FACT-PCT-001" for finding in growth.findings)
+
+
+def test_t3_invalid_date_and_unchecked_claims_are_honest() -> None:
+    date_report = _report("# 计划\n\n计划于 2026-02-30 上线。\n")
+    assert any(finding.rule_id == "DH-FACT-DATE-002" for finding in date_report.findings)
+    report = _report("# 方案\n\n建议在现有机房建设边缘平台。\n")
+    assert (report.verdict.status, report.findings) == ("review", [])
+    assert report.claim_grounding and all(item.status == "not_checked" for item in report.claim_grounding)
+    assert any(item.check_id == "T4" and item.status == "not_audited" for item in report.coverage)
+    assert any("does not mean the document is true" in item for item in report.limitations)
+
+
+def test_markdown_and_roundtrip() -> None:
+    report = _report("# 性能\n\nP95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n")
+    markdown = render_truth_markdown(report)
+    assert "Truth report: REVIEW" in markdown
+    assert "DH-FACT-NUM-002" in markdown
+    assert "not external fact verification" in markdown
+    assert TruthReport.from_dict(report.to_dict()).report_id == report.report_id

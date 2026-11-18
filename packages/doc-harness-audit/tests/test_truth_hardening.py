@@ -83,12 +83,17 @@ def _fact(context: str) -> ProtectedFact:
 def test_time_cues_cover_scope_granularity() -> None:
     assert _time_parts(_fact("2025-03")) == (2025, 3, None, None)
     assert _time_parts(_fact("（2025）")) == (2025, None, None, None)
+    assert _time_parts(_fact("(2025)")) == (2025, None, None, None)
+    assert _time_parts(_fact("2025年")) == (2025, None, None, None)
+    assert _time_parts(_fact("2025")) == (None, None, None, None)
     assert _time_parts(_fact("2025 年一季度")) == (2025, None, None, 1)
     assert _time_parts(_fact("第3章")) == (None, None, None, None)
     assert _time_parts(_fact("共 2025 个节点")) == (None, None, None, None)
     assert _time_parts(_fact("2025 分钟")) == (None, None, None, None)
+    assert _same_scope(_fact("2025年"), _fact("2025年"))
     assert not _same_scope(_fact("2025 年"), _fact("2025 年 3 月"))
     assert not _same_scope(_fact("2025 年"), _fact(""))
+    assert not _same_scope(_fact("2025"), _fact("2026"))
 
 
 def test_verdict_blocks_on_p0_even_with_incomplete_coverage() -> None:
