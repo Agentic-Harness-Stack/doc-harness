@@ -127,7 +127,7 @@ def _explicit_year(text: str) -> int | None:
 
 
 def _ambiguous_year(text: str) -> bool:
-    return any(
+    return _explicit_year(text) is None and any(
         not (
             (match.start() > 0 and text[match.start() - 1] in "（(" and text[match.end() :].startswith(("）", ")")))
             or _YEAR_FOLLOW_RE.match(text[match.end() :])
