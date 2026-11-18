@@ -26,9 +26,6 @@ _GROWTH_CUES = ("增长", "同比", "环比", "提升", "下降", "降低", "增
 _GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高到")
 _YEAR_CANDIDATE_RE = re.compile(r"(?<![\d.,])((?:19|20)\d{2})(?!\d)")
 _YEAR_FOLLOW_RE = re.compile(r"\s*(?:年|[-/]\s*\d{1,2}|[Qq]\s*[1-4]|第?\s*[1-4一二三四]\s*季度)")
-_YEAR_UNIT_RE = re.compile(
-    r"\s*(?:%|‰|[A-Za-z]+(?![A-Za-z0-9])|人次|毫秒|秒|分钟|小时|天|周|个|次|条|人|台|件|倍|万元|万|亿|元|美元|字|页|项|分|点|度)"
-)
 _MONTH_RE = re.compile(r"(?:(?<![\d.,])(?:19|20)\d{2}\s*[-/年]\s*(\d{1,2})(?!\d)|(?<!\d)(\d{1,2})\s*月)")
 _QUARTER_RE = re.compile(
     r"(?<![A-Za-z])Q\s*([1-4])(?![0-9])|第\s*([1-4一二三四])\s*季度|(?<![\d第])([1-4一二三四])季度",
@@ -120,17 +117,23 @@ def _role_shift(left: ProtectedFact, right: ProtectedFact) -> bool:
     return bool(_context_has(left_local, _SPLIT_CUES) or _context_has(right_local, _SPLIT_CUES))
 
 
-def _year_cue(text: str) -> int | None:
+def _explicit_year(text: str) -> int | None:
     for match in _YEAR_CANDIDATE_RE.finditer(text):
         following = text[match.end() :]
-        explicit = _YEAR_FOLLOW_RE.match(following) or (
-            match.start() > 0 and text[match.start() - 1] in "（(" and following.startswith(("）", ")"))
-        )
-        if explicit:
-            return int(match.group(1))
-        if not _YEAR_UNIT_RE.match(following) and not following[:1].isalnum():
+        parenthesized = match.start() > 0 and text[match.start() - 1] in "（(" and following.startswith(("）", ")"))
+        if parenthesized or _YEAR_FOLLOW_RE.match(following):
             return int(match.group(1))
     return None
+
+
+def _ambiguous_year(text: str) -> bool:
+    return any(
+        not (
+            (match.start() > 0 and text[match.start() - 1] in "（(" and text[match.end() :].startswith(("）", ")")))
+            or _YEAR_FOLLOW_RE.match(text[match.end() :])
+        )
+        for match in _YEAR_CANDIDATE_RE.finditer(text)
+    )
 
 
 def _time_parts(fact: ProtectedFact) -> tuple[int | None, int | None, int | None, int | None]:
@@ -139,7 +142,7 @@ def _time_parts(fact: ProtectedFact) -> tuple[int | None, int | None, int | None
     quarter = _QUARTER_RE.search(text)
     raw = next((group for group in quarter.groups() if group), None) if quarter else None
     return (
-        _year_cue(text),
+        _explicit_year(text),
         int(month.group(1) or month.group(2)) if month else None,
         int(day.group(3)) if day else None,
         (_CN_QUARTERS.get(raw) or int(raw)) if raw else None,
@@ -148,6 +151,10 @@ def _time_parts(fact: ProtectedFact) -> tuple[int | None, int | None, int | None
 
 def _same_scope(left: ProtectedFact, right: ProtectedFact) -> bool:
     if left.time != right.time:
+        return False
+    left_text = f"{left.context or left.text} {' '.join(left.section_path)}"
+    right_text = f"{right.context or right.text} {' '.join(right.section_path)}"
+    if _ambiguous_year(left_text) or _ambiguous_year(right_text):
         return False
     left_parts = _time_parts(left)
     right_parts = _time_parts(right)
