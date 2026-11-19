@@ -37,9 +37,17 @@ def test_risk_precedence_and_fail_closed():
 def test_kilo_verdict_is_strict_json_or_single_marker():
     mod = load("agent_gate_common")
     head = "a" * 40
-    assert mod.parse_kilo('{"schema":"kilo-verdict-v1","head_sha":"' + head + '","critical":0,"warning":0}')["critical"] == 0
+    assert (
+        mod.parse_kilo('{"schema":"kilo-verdict-v1","head_sha":"' + head + '","critical":0,"warning":0}')["critical"]
+        == 0
+    )
     assert mod.parse_kilo(f"kilo-verdict: head={head} critical=0 warning=0")["warning"] == 0
-    assert mod.parse_kilo(f"kilo-verdict: head={head} critical=0 warning=0\nkilo-verdict: head={head} critical=0 warning=0") is None
+    assert (
+        mod.parse_kilo(
+            f"kilo-verdict: head={head} critical=0 warning=0\nkilo-verdict: head={head} critical=0 warning=0"
+        )
+        is None
+    )
     assert mod.parse_kilo("") is None
     assert mod.parse_kilo("something else") is None
 
@@ -84,4 +92,7 @@ def test_escalation_hash_and_head_binding():
     assert mod.find_escalation([{"body": body, "user": {"login": "ralf003"}}], head, "a7", ["ralf003"]) is True
     assert mod.find_escalation([{"body": body, "user": {"login": "author"}}], head, "a7", ["ralf003"]) is False
     assert mod.find_escalation([{"body": body, "user": {"login": "ralf003"}}], "b" * 40, "a7", ["ralf003"]) is False
-    assert mod.find_escalation([{"body": body + "\ntampered", "user": {"login": "ralf003"}}], head, "a7", ["ralf003"]) is False
+    assert (
+        mod.find_escalation([{"body": body + "\ntampered", "user": {"login": "ralf003"}}], head, "a7", ["ralf003"])
+        is False
+    )
