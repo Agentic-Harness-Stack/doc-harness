@@ -107,7 +107,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     if labels & {"security-incident", "risk:security", "r3"}:
         risk["risk"] = "R3"
         risk["hard"] = True
-    if risk["truth"]:
+    if risk["truth"] and risk["risk"] != "R3":
         risk["risk"] = "R2a"
     comments = paged(f"/repos/{repository()}/issues/{pr_number_value}/comments", token())
     reviews = paged(f"/repos/{repository()}/pulls/{pr_number_value}/reviews", token())
@@ -149,17 +149,32 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         critical = kilo_verdict.get("critical")
         warning = kilo_verdict.get("warning")
         status_text = str(kilo_verdict.get("status") or "").lower()
+        warning_ids = set(kilo_verdict.get("warning_ids") or [])
         if "no issues" in status_text:
             pass
-        elif "issues found" in status_text:
-            reasons.append("Kilo reported issues on the head")
         elif critical is None or warning is None:
             reasons.append("Kilo verdict is missing CRITICAL/WARNING counts")
-        else:
-            if int(critical) > 0:
-                reasons.append("Kilo CRITICAL findings")
-            if int(warning) > 0 and not waiver:
+        elif int(critical) > 0:
+            reasons.append("Kilo CRITICAL findings")
+        elif int(warning) > 0:
+            if not waiver:
                 reasons.append("Kilo WARNING findings without a head-bound waiver")
+            elif warning_ids and not warning_ids <= set(waiver):
+                reasons.append("waiver does not cover every Kilo WARNING finding")
+    if str(risk["risk"]) == "R0":
+        if evidence.get("dco") != "ok":
+            reasons.append("R0 requires DCO")
+        if evidence.get("secret") != "ok":
+            reasons.append("R0 secret scan failed")
+        if evidence.get("size") and int(evidence["size"]) > 800 and "size:bootstrap" not in labels:
+            reasons.append("R0 exceeds the size limit")
+    if str(risk["risk"]) == "R0":
+        if evidence.get("dco") != "ok":
+            reasons.append("R0 requires DCO")
+        if evidence.get("secret") != "ok":
+            reasons.append("R0 secret scan failed")
+        if evidence.get("size") and int(evidence["size"]) > 800 and "size:bootstrap" not in labels:
+            reasons.append("R0 exceeds the size limit")
     if str(risk["risk"]) in {"R1", "R2a", "R2b"} and evidence.get("verdict") != "PASS":
         reasons.extend(evidence.get("reasons") or ["evidence check failed"])
     if str(risk["risk"]) in {"R2a", "R2b"} and not approval:

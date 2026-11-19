@@ -370,7 +370,12 @@ def approval_for_head(reviews: list[dict[str, Any]], head: str, author: str) -> 
         and str((review.get("user") or {}).get("login")) != author
         and str(review.get("author_association")) in {"OWNER", "MEMBER", "COLLABORATOR"}
     ]
-    changes = [review for review in latest if str(review.get("state")) == "CHANGES_REQUESTED"]
+    changes = [
+        review
+        for review in latest
+        if str(review.get("state")) == "CHANGES_REQUESTED"
+        and str(review.get("author_association")) in {"OWNER", "MEMBER", "COLLABORATOR"}
+    ]
     if changes:
         reasons.append("changes requested on the latest review state")
     if not approved:
@@ -399,7 +404,7 @@ def find_escalation(comments: list[dict[str, Any]], head: str, role: str, allow:
     return False
 
 
-def find_waiver(comments: list[dict[str, Any]], head: str, author: str = "") -> bool:
+def find_waiver(comments: list[dict[str, Any]], head: str, author: str = "") -> set[str] | None:
     marker = re.compile(
         r"<!--\s*waiver-v1\s+head=([0-9a-f]{40})\s+findings=([^ ]+)\s+expires=([0-9TZ:+-]+)\s+reason=(.+?)\s*-->"
     )
@@ -419,8 +424,8 @@ def find_waiver(comments: list[dict[str, Any]], head: str, author: str = "") -> 
             continue
         if parsed.tzinfo is None or parsed <= datetime.now(UTC):
             continue
-        return True
-    return False
+        return {item.strip() for item in match.group(2).split(",") if item.strip()}
+    return None
 
 
 def dispatch_guardian(repo: str, token_value: str, pr: int) -> None:
