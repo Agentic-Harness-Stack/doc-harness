@@ -1,0 +1,65 @@
+name: Maintenance
+
+on:
+  pull_request:
+    types: [labeled]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    if: github.event_name == 'pull_request' && github.event.label.name == 'ci:retry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Rerun failed jobs once
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --commit "$HEAD" --limit 10 --json databaseId,conclusion --jq '[.[] | select(.conclusion=="failure")][0].databaseId // empty')
+          if [ -z "$run_id" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "No failed CI run for this head."
+          else
+            gh run rerun "$run_id" --repo "$GITHUB_REPOSITORY" --failed
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Retried failed jobs for run $run_id."
+          fi
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label ci:retry || true
+
+  report:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate maintenance report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/maintenance_report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-report
+          path: maintenance-report.json
+          retention-days: 30
