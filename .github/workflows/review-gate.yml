@@ -29,9 +29,10 @@ concurrency:
 jobs:
   evaluate:
     if: >-
-      github.event_name != 'check_run' ||
-      (github.event.check_run.app.slug == 'kilo-code-bot' &&
-       github.event.check_run.name == 'Kilo Code Review')
+      (github.event_name != 'check_run' ||
+       (github.event.check_run.app.slug == 'kilo-code-bot' &&
+        github.event.check_run.name == 'Kilo Code Review')) &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request != null)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

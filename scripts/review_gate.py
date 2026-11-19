@@ -140,10 +140,15 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         verdict_head = str(kilo_verdict.get("head_sha") or head)
         if verdict_head != head:
             reasons.append("Kilo verdict is not bound to the PR head")
-        if int(kilo_verdict.get("critical") or 0) > 0:
-            reasons.append("Kilo CRITICAL findings")
-        if int(kilo_verdict.get("warning") or 0) > 0 and not waiver:
-            reasons.append("Kilo WARNING findings without a head-bound waiver")
+        critical = kilo_verdict.get("critical")
+        warning = kilo_verdict.get("warning")
+        if critical is None or warning is None:
+            reasons.append("Kilo verdict is missing CRITICAL/WARNING counts")
+        else:
+            if int(critical) > 0:
+                reasons.append("Kilo CRITICAL findings")
+            if int(warning) > 0 and not waiver:
+                reasons.append("Kilo WARNING findings without a head-bound waiver")
     if str(risk["risk"]) in {"R1", "R2a", "R2b"} and evidence.get("verdict") != "PASS":
         reasons.extend(evidence.get("reasons") or ["evidence check failed"])
     if str(risk["risk"]) in {"R2a", "R2b"} and not approval:

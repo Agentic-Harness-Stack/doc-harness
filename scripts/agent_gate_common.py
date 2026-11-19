@@ -209,7 +209,12 @@ def parse_kilo(text: str) -> dict[str, Any] | None:
         return None
     try:
         data = json.loads(text)
-        if isinstance(data, dict) and data.get("schema") == "kilo-verdict-v1":
+        if (
+            isinstance(data, dict)
+            and data.get("schema") == "kilo-verdict-v1"
+            and isinstance(data.get("critical"), int)
+            and isinstance(data.get("warning"), int)
+        ):
             return data
     except ValueError:
         pass
@@ -233,11 +238,19 @@ def parse_kilo_comment(body: str) -> dict[str, Any] | None:
     if len(warning_block) == 2:
         section = warning_block[1].split("####", 1)[0]
         warning_ids = [f"{path}:{line}" for path, line in re.findall(r"\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|", section)]
+    status_text = status.group(1).strip()
+    critical_count = int(critical.group(1)) if critical else None
+    warning_count = int(warning.group(1)) if warning else None
+    if "no issues" in status_text.lower():
+        critical_count = 0
+        warning_count = 0
+    invalid = critical_count is None or warning_count is None
     return {
-        "status": status.group(1).strip(),
-        "critical": int(critical.group(1)) if critical else None,
-        "warning": int(warning.group(1)) if warning else None,
+        "status": status_text,
+        "critical": critical_count,
+        "warning": warning_count,
         "warning_ids": warning_ids,
+        "invalid": invalid,
     }
 
 
