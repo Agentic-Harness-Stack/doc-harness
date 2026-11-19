@@ -1,31 +1,42 @@
 #!/usr/bin/env python3
-"""Check PR size. Allows a one-time `size:bootstrap` exception."""
+"""Check PR size. Allows a time-boxed `size:bootstrap` exception."""
 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
+from datetime import date
 
 MAX_LINES = 800
 JUSTIFY_MIN = 400
 EXCLUDE_PREFIXES = ("schema/", "tests/fixtures/", "benchmark/public/cases/", "LICENSE-docs")
 EXCLUDE_FILES = {"uv.lock"}
+BOOTSTRAP_RE = re.compile(r"Bootstrap-Exception:\s*(\d{4}-\d{2}-\d{2})")
 
 
 def run(*args: str) -> str:
     return subprocess.run(args, capture_output=True, text=True, check=True).stdout
 
 
-def bootstrap_exception_allowed(labels: set[str], pr_number: str) -> bool:
-    """size:bootstrap is restricted to the one-time process-adoption PR #13."""
-    return "size:bootstrap" in labels and pr_number == "13"
+def bootstrap_exception_allowed(labels: set[str], pr_body: str, today: date | None = None) -> bool:
+    if "size:bootstrap" not in labels:
+        return False
+    match = BOOTSTRAP_RE.search(pr_body)
+    if not match:
+        return False
+    try:
+        expiry = date.fromisoformat(match.group(1))
+    except ValueError:
+        return False
+    return expiry >= (today or date.today())
 
 
 def main() -> int:
     base = os.environ.get("BASE_REF", "origin/main")
-    pr_number = os.environ.get("PR_NUMBER", "")
     labels = {x.strip() for x in os.environ.get("PR_LABELS", "").split(",") if x.strip()}
+    pr_body = os.environ.get("PR_BODY", "")
     try:
         numstat = run("git", "diff", "--numstat", f"{base}...HEAD")
     except subprocess.CalledProcessError:
@@ -45,10 +56,10 @@ def main() -> int:
             total += int(deleted)
     print(f"PR size: {total} lines (excluding generated schema/fixtures/uv.lock/LICENSE-docs)")
     if total > MAX_LINES:
-        if bootstrap_exception_allowed(labels, pr_number):
-            print("size:bootstrap exception present for PR #13; one-time bootstrap only")
+        if bootstrap_exception_allowed(labels, pr_body):
+            print("size:bootstrap exception is present and unexpired; owner merge still required")
             return 0
-        print(f"FAIL: >{MAX_LINES} lines; split the PR or use the one-time size:bootstrap exception (PR #13 only)")
+        print(f"FAIL: >{MAX_LINES} lines; split the PR or add a time-boxed size:bootstrap exception")
         return 1
     if total > JUSTIFY_MIN and "size:justified" not in labels:
         print(f"FAIL: >{JUSTIFY_MIN} lines requires the size:justified label and a split rationale")

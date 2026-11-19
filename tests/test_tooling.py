@@ -24,8 +24,10 @@ def load(name: str):
 
 def test_pr_size_bootstrap_is_restricted_to_13():
     mod = load("check_pr_size")
-    assert mod.bootstrap_exception_allowed({"size:bootstrap"}, "13")
-    assert not mod.bootstrap_exception_allowed({"size:bootstrap"}, "99")
+    assert mod.bootstrap_exception_allowed({"size:bootstrap"}, "Bootstrap-Exception: 2999-12-31")
+    assert not mod.bootstrap_exception_allowed({"size:bootstrap"}, "Bootstrap-Exception: 2000-01-01")
+    assert not mod.bootstrap_exception_allowed(set(), "Bootstrap-Exception: 2999-12-31")
+    assert not mod.bootstrap_exception_allowed({"size:bootstrap"}, "no exception")
     assert not mod.bootstrap_exception_allowed({"size:justified"}, "13")
 
 

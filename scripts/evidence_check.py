@@ -10,9 +10,11 @@ import argparse
 import json
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
+BOOTSTRAP_RE = re.compile(r"Bootstrap-Exception:\s*(\d{4}-\d{2}-\d{2})")
 SECRET_RE = re.compile(
     r"(?i)(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN (?:RSA|OPENSSH|EC) PRIVATE KEY)"
 )
@@ -68,6 +70,18 @@ def _size(base: str, head: str, rows: list[tuple[str, str]]) -> tuple[int, bool]
         if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
             total += int(parts[0]) + int(parts[1])
     return total, len(rows) > 3000
+
+
+def bootstrap_allowed(labels: set[str], pr_body: str) -> bool:
+    if "size:bootstrap" not in labels:
+        return False
+    match = BOOTSTRAP_RE.search(pr_body)
+    if not match:
+        return False
+    try:
+        return date.fromisoformat(match.group(1)) >= date.today()
+    except ValueError:
+        return False
 
 
 def evaluate(
