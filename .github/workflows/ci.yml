@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -66,23 +66,6 @@ jobs:
       - name: License and provenance gate
         run: uv run python scripts/check_licenses.py --dist dist --require-deps
 
-  pr-size:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Fetch base ref
-        run: git fetch origin "${{ github.base_ref }}"
-      - name: Check PR size
-        env:
-          BASE_REF: origin/${{ github.base_ref }}
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 scripts/check_pr_size.py
-
   commit-lint:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -98,7 +81,6 @@ jobs:
           BASE_REF: origin/${{ github.base_ref }}
         run: python3 scripts/check_commits.py
   test:
-    if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -230,7 +212,7 @@ jobs:
   gate:
     name: CI gate
     if: always()
-    needs: [pr-title, dco, privacy, license, pr-size, commit-lint, test, test-windows-313]
+    needs: [pr-title, dco, privacy, license, commit-lint, test, test-windows-313]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

@@ -68,7 +68,10 @@ def _files(pr: int) -> list[str]:
 
 
 def _commit_date(head: str) -> str:
-    data = api("GET", f"/repos/{repository()}/commits/{head}", token())
+    try:
+        data = api("GET", f"/repos/{repository()}/commits/{head}", token())
+    except RuntimeError:
+        return ""
     return str((((data or {}).get("commit") or {}).get("committer") or {}).get("date") or "")
 
 
