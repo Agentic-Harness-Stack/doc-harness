@@ -129,14 +129,14 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     approval_scope = find_approval_comment(comments, head, author)
     if approval_scope:
         approval = True
-    allow = {"a6": [], "a7": []}
+    allow = {"qa": [], "review": []}
     try:
         from agent_gate_common import read_allowlist
 
         allow = read_allowlist()
     except OSError:
         pass
-    a7 = find_escalation(comments, head, "a7", allow.get("a7", []), author)
+    adversarial_review = find_escalation(comments, head, "review", allow.get("review", []), author)
 
     reasons: list[str] = []
     needs_human = bool(risk["hard"] or risk["truth"])
@@ -183,8 +183,8 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         reasons.extend(evidence.get("reasons") or ["evidence check failed"])
     if str(risk["risk"]) in {"R2a", "R2b"} and not approval:
         reasons.extend(approval_reasons or ["R2 requires a head-bound human approval"])
-    if str(risk["risk"]) == "R2a" and not a7:
-        reasons.append("R2a requires an A7 escalation report on the head")
+    if str(risk["risk"]) == "R2a" and not adversarial_review:
+        reasons.append("R2a requires an independent adversarial review report on the head")
 
     conclusion = "success" if not reasons else "failure"
     summary = {
@@ -205,7 +205,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         "evidence": evidence,
         "approval": approval,
         "approval_source": approval_scope or ("github_review" if approval else None),
-        "a7": a7,
+        "adversarial_review": adversarial_review,
         "reasons": reasons,
     }
     return conclusion == "success", conclusion, summary

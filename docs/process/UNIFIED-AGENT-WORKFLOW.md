@@ -10,12 +10,12 @@ Status: active after owner approval. Supersedes conflicting text in
 - kilo-code-bot is the default LLM reviewer on every PR.
 - The merge gate is deterministic CI plus an exact-head `review-gate` check.
 - R0/R1 auto-merge by the deterministic guardian after `CI gate` + Kilo clean.
-- R2 requires a head-bound human approval; R2a also requires an A7 report.
+- R2 requires a head-bound human approval; R2a also requires an adversarial review report.
 - Hard-protected paths are merged by a human. Truth documents may be merged by
   the protected truth-integrator with a separate identity.
 - Labels and free-text comments are not merge evidence.
-- A6 is the deterministic evidence check by default; the A6 agent runs only for
-  an explicit escalation. A7 runs for R2a or a Kilo CRITICAL/WARNING.
+- QA verification is the deterministic evidence check by default; the QA verification agent runs only for
+  an explicit escalation. adversarial review runs for R2a or a Kilo CRITICAL/WARNING.
 
 ## Required checks
 
@@ -61,7 +61,7 @@ documented break-glass. Everything else is deterministic.
 
 `evidence_check.py` runs on trusted base code and reads the PR head with git
 only. R1/R2 must pass claim/issue, tests, docs, DCO, size, secret and test-delta
-checks. A6/A7 reports are head-bound comments with an allowlisted login and a
+checks. QA verification/adversarial review reports are head-bound comments with an allowlisted login and a
 report hash; `reviewers.yml` is hard-protected and read from the default branch.
 
 ## CI

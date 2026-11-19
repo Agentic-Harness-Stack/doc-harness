@@ -155,3 +155,18 @@ def test_approval_comment_binds_head_and_scope():
     assert mod.find_approval_comment([self_ping], head, "author") == "owner-self-review"
     assert mod.find_approval_comment([bad_self], head, "author") is None
     assert mod.find_approval_comment([normal], "b" * 40, "author") is None
+
+
+def test_owner_self_review_report_binds_head():
+    mod = load("agent_gate_common")
+    head = "a" * 40
+    report = "Adversarial review: PASS"
+    body = (
+        f"<!-- review-report-v1 head={head} role=review verdict=PASS "
+        f"report_sha256={mod.sha256(report)} scope=owner-self-review -->\n{report}"
+    )
+    assert mod.find_escalation([{"body": body, "user": {"login": "ralf003"}}], head, "review", ["ralf003"], "ralf003")
+    normal = body.replace(" scope=owner-self-review", "")
+    assert not mod.find_escalation(
+        [{"body": normal, "user": {"login": "ralf003"}}], head, "review", ["ralf003"], "ralf003"
+    )

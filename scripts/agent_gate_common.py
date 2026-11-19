@@ -335,12 +335,14 @@ def sha256(text: str) -> str:
 
 def read_allowlist(path: str = ".github/reviewers.yml") -> dict[str, list[str]]:
     raw = Path(path).read_text(encoding="utf-8") if Path(path).exists() else ""
-    result = {"a6": [], "a7": []}
+    result = {"qa": [], "review": []}
+    aliases = {"qa": "qa", "review": "review", "a6": "qa", "a7": "review"}
     section = ""
     for line in raw.splitlines():
         stripped = line.strip()
-        if stripped in {"a6:", "a7:"}:
-            section = stripped[:-1]
+        key = stripped[:-1] if stripped.endswith(":") else ""
+        if key in aliases:
+            section = aliases[key]
             continue
         if stripped.startswith("- ") and section:
             result[section].append(stripped[2:].strip())
@@ -385,17 +387,23 @@ def approval_for_head(reviews: list[dict[str, Any]], head: str, author: str) -> 
 
 def find_escalation(comments: list[dict[str, Any]], head: str, role: str, allow: list[str], author: str = "") -> bool:
     marker = re.compile(
-        r"<!--\s*escalation-v1\s+head=([0-9a-f]{40})\s+role=(a6|a7)\s+verdict=(PASS|FAIL)\s+report_sha256=([0-9a-f]{64})\s*-->"
+        r"<!--\s*(?:escalation-v1|review-report-v1)\s+head=([0-9a-f]{40})\s+role=(qa|review|a6|a7)\s+verdict=(PASS|FAIL)\s+report_sha256=([0-9a-f]{64})(?:\s+scope=(normal|owner-self-review))?\s*-->"
     )
+    aliases = {"qa": "qa", "a6": "qa", "review": "review", "a7": "review"}
+    role = aliases.get(role, role)
     for comment in comments:
         login = str((comment.get("user") or {}).get("login") or "")
-        if login not in allow or (author and login == author):
+        if login not in allow:
             continue
         body = str(comment.get("body") or "")
         match = marker.search(body)
         if not match:
             continue
-        if match.group(1) != head or match.group(2) != role or match.group(3) != "PASS":
+        if match.group(1) != head:
+            continue
+        if aliases.get(match.group(2)) != role or match.group(3) != "PASS":
+            continue
+        if login == author and match.group(5) != "owner-self-review":
             continue
         report = body.replace(match.group(0), "").strip()
         if match.group(4) != sha256(report):
