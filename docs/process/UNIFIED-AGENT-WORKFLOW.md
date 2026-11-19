@@ -86,3 +86,16 @@ A process/workflow adoption PR may exceed 800 lines only when all hold:
 - the PR is owner-reviewed and the hard-protected files are human-merged.
 
 This exception never applies to feature code. Remove the label and marker after the migration.
+
+## R2 approval comment
+
+If the owner is also the PR author and GitHub forbids a self-approval, post a
+head-bound comment instead:
+
+`	ext
+<!-- approval-v1 head=<sha> verdict=APPROVE scope=owner-self-review -->
+`
+
+The gate requires uthor_association OWNER/MEMBER/COLLABORATOR, the exact head,
+and, for self-review, a report on the same head. Normal reviews use
+scope=normal.
