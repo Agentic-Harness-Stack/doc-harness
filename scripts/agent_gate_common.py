@@ -254,7 +254,7 @@ def parse_kilo(text: str) -> dict[str, Any] | None:
 def parse_kilo_comment(body: str) -> dict[str, Any] | None:
     if "<!-- kilo-review -->" not in body:
         return None
-    status = re.search(r"\*\*Status:\*\*\s*([^|\n]+)", body)
+    status = re.search(r"\*\*(?:Status:|状态：)\*\*\s*([^|\n]+)", body)
     if not status:
         return None
     critical = re.search(r"\|\s*\*{0,2}CRITICAL\*{0,2}\s*\|\s*(\d+)\s*\|", body)

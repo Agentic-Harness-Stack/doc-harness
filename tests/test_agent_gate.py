@@ -179,3 +179,22 @@ def test_dependency_bot_carveout_is_narrow():
     assert not mod.dependency_paths_only([".github/workflows/ci.yml"])
     assert mod.dependency_major_update("Bump mypy from 1.20.2 to 2.4.1")
     assert not mod.dependency_major_update("Bump group with 5 updates")
+
+
+def test_kilo_comment_parser_accepts_chinese_status():
+    mod = load("agent_gate_common")
+    body = """<!-- kilo-review -->
+
+## Code Review Summary
+
+**状态：** 有建议（0 阻断 / 2 major / 2 suggestion） | **Recommendation:** Address before merge
+
+| Severity | Count |
+|----------|-------|
+| CRITICAL | 0 |
+| WARNING | 2 |
+"""
+    parsed = mod.parse_kilo_comment(body)
+    assert parsed is not None
+    assert parsed["critical"] == 0
+    assert parsed["warning"] == 2
