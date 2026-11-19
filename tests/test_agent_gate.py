@@ -79,9 +79,9 @@ def test_waiver_requires_association_and_future_expiry():
     mod = load("agent_gate_common")
     head = "a" * 40
     body = f"<!-- waiver-v1 head={head} findings=W1 expires=2999-01-01T00:00:00Z reason=accepted -->"
-    assert mod.find_waiver([{"body": body, "author_association": "OWNER"}], head) is True
-    assert mod.find_waiver([{"body": body, "author_association": "NONE"}], head) is False
-    assert mod.find_waiver([{"body": body.replace("2999", "2000"), "author_association": "OWNER"}], head) is False
+    assert mod.find_waiver([{"body": body, "author_association": "OWNER"}], head) == {"W1"}
+    assert mod.find_waiver([{"body": body, "author_association": "NONE"}], head) is None
+    assert mod.find_waiver([{"body": body.replace("2999", "2000"), "author_association": "OWNER"}], head) is None
 
 
 def test_escalation_hash_and_head_binding():

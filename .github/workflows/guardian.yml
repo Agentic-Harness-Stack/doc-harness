@@ -1,4 +1,4 @@
-﻿name: Guardian
+name: Guardian
 
 on:
   workflow_run:
