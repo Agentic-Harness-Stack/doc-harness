@@ -1,148 +1,229 @@
-#!/usr/bin/env python3
-"""Create the required `review-gate` check for a PR head.
+﻿#!/usr/bin/env python3
+"""Exact-head review gate for the unified agent workflow.
 
-The check is created from a GitHub event:
-- dependabot PR: pass on `pull_request`, relying on CI;
-- other PR: wait for a trusted `review-record: v1` comment, then validate it
-  against the exact head and create the check on that head.
-
-The workflow runs on `issue_comment`, so the check appears when the QM posts the
-record; the QM does not need to re-run CI.
+Runs on trusted base code. It reads PR metadata, Kilo's check-run, evidence and
+human approvals through the GitHub API; it never checks out or executes PR code.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import os
+import subprocess
 import sys
-import urllib.error
-import urllib.request
-from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
-from check_review_record import MARKER, parse_record, validate_record
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-API = "https://api.github.com"
-TRUSTED_AUTHOR = os.environ.get("REVIEW_TRUSTED_AUTHOR", "ralf003")
+from agent_gate_common import (
+    REVIEW_CHECK,
+    api,
+    approval_for_head,
+    classify,
+    dispatch_guardian,
+    event,
+    find_check,
+    find_escalation,
+    find_waiver,
+    paged,
+    parse_kilo,
+    pr_number,
+    publish_check,
+    repository,
+    token,
+)
+from evidence_check import evaluate
 
 
 def dependency_bot(login: str) -> bool:
     return login in {"dependabot[bot]", "dependabot"}
 
 
-def latest_record(comments: list[dict[str, Any]], trusted: str) -> tuple[dict[str, str], str] | None:
+def latest_record(comments: list[dict[str, Any]], trusted: str) -> dict[str, str] | None:
     for comment in reversed(comments):
-        if str(comment.get("user", {}).get("login")) != trusted:
+        if str((comment.get("user") or {}).get("login")) != trusted:
             continue
-        body = str(comment.get("body", ""))
-        if MARKER not in [line.strip() for line in body.splitlines()]:
+        body = str(comment.get("body") or "")
+        if "review-record: v1" not in [line.strip() for line in body.splitlines()]:
             continue
-        return parse_record(body), trusted
+        fields: dict[str, str] = {}
+        for line in body.splitlines():
+            if ":" in line:
+                key, value = line.split(":", 1)
+                fields[key.strip()] = value.strip()
+        return fields or None
     return None
 
 
-def _paged(path: str, token: str) -> list[dict[str, Any]]:
-    results: list[dict[str, Any]] = []
-    page = 1
-    while True:
-        separator = "&" if "?" in path else "?"
-        batch = _request("GET", f"{path}{separator}per_page=100&page={page}", token)
-        if not batch:
-            break
-        results.extend(batch)
-        if len(batch) < 100:
-            break
-        page += 1
-    return results
+def _pr(pr: int) -> dict[str, Any]:
+    return api("GET", f"/repos/{repository()}/pulls/{pr}", token())
 
 
-def _request(method: str, path: str, token: str, payload: dict[str, Any] | None = None) -> Any:
-    data = json.dumps(payload).encode() if payload is not None else None
-    request = urllib.request.Request(
-        f"{API}{path}",
-        data=data,
-        method=method,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "User-Agent": "doc-harness-review-gate",
-        },
-    )
+def _files(pr: int) -> list[str]:
+    rows = paged(f"/repos/{repository()}/pulls/{pr}/files", token())
+    return [str(row.get("filename") or "") for row in rows if row.get("filename")]
+
+
+def _runs(head: str) -> list[dict[str, Any]]:
+    data = api("GET", f"/repos/{repository()}/commits/{head}/check-runs?per_page=100&filter=latest", token())
+    return list((data or {}).get("check_runs", []))
+
+
+def _ensure_refs(pr: int, base: str, head: str) -> None:
+    for ref in (f"pull/{pr}/head", base):
+        try:
+            subprocess.run(
+                ["git", "fetch", "--no-tags", "origin", ref],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            continue
+
+
+def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
+    pr = _pr(pr_number_value)
+    head = str(pr["head"]["sha"])
+    base = str(pr["base"]["sha"])
+    _ensure_refs(pr_number_value, base, head)
+    author = str((pr.get("user") or {}).get("login") or "")
+    labels = {str(item.get("name")) for item in pr.get("labels") or []}
+    body = str(pr.get("body") or "")
+    paths = _files(pr_number_value)
+    risk = classify(paths)
+    if risk["truth"]:
+        risk["risk"] = "R2b"
+    comments = paged(f"/repos/{repository()}/issues/{pr_number_value}/comments", token())
+    reviews = paged(f"/repos/{repository()}/pulls/{pr_number_value}/reviews", token())
+    runs = _runs(head)
+
+    kilo = find_check(runs, "Kilo Code Review", head, app="kilo-code-bot")
+    kilo_verdict = parse_kilo(str((kilo or {}).get("output", {}).get("text") or ""))
+    waiver = find_waiver(comments, head, author)
+
+    evidence = evaluate(base=base, head=head, pr_body=body, labels=labels)
+    approval, approval_reasons = approval_for_head(reviews, head, author)
+    allow = {"a6": [], "a7": []}
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            body = response.read()
-            return json.loads(body) if body else None
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"{method} {path}: HTTP {exc.code} {detail}") from exc
+        from agent_gate_common import read_allowlist
 
+        allow = read_allowlist()
+    except OSError:
+        pass
+    a7 = find_escalation(comments, head, "a7", allow.get("a7", []), author)
 
-def post_check(token: str, repo: str, head: str, conclusion: str, summary: str) -> None:
-    _request(
-        "POST",
-        f"/repos/{repo}/check-runs",
-        token,
-        {
-            "name": "review-gate",
-            "head_sha": head,
-            "status": "completed",
-            "conclusion": conclusion,
-            "completed_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-            "output": {"title": "review-gate", "summary": summary[:65000]},
+    reasons: list[str] = []
+    needs_human = bool(risk["hard"] or risk["truth"])
+    if str(risk["risk"]) == "R3":
+        reasons.append("R3/security changes require human handling")
+    if kilo is None:
+        reasons.append(f"waiting for Kilo Code Review on {head}")
+    elif kilo_verdict is None:
+        reasons.append("Kilo output is not a parseable kilo-verdict")
+    else:
+        if int(kilo_verdict.get("critical") or 0) > 0:
+            reasons.append("Kilo CRITICAL findings")
+        if int(kilo_verdict.get("warning") or 0) > 0 and not waiver:
+            reasons.append("Kilo WARNING findings without a head-bound waiver")
+    if str(risk["risk"]) in {"R1", "R2a", "R2b"} and evidence.get("verdict") != "PASS":
+        reasons.extend(evidence.get("reasons") or ["evidence check failed"])
+    if str(risk["risk"]) in {"R2a", "R2b"} and not approval:
+        reasons.extend(approval_reasons or ["R2 requires a head-bound human approval"])
+    if str(risk["risk"]) == "R2a" and not a7:
+        reasons.append("R2a requires an A7 escalation report on the head")
+
+    conclusion = "success" if not reasons else "failure"
+    summary = {
+        "schema": "review-gate-v1",
+        "head_sha": head,
+        "risk": risk["risk"],
+        "hard": risk["hard"],
+        "truth": risk["truth"],
+        "needs_human": needs_human,
+        "kilo": {
+            "present": kilo is not None,
+            "critical": int((kilo_verdict or {}).get("critical") or 0),
+            "warning": int((kilo_verdict or {}).get("warning") or 0),
+            "waived": waiver,
         },
-    )
+        "evidence": evidence,
+        "approval": approval,
+        "a7": a7,
+        "reasons": reasons,
+    }
+    return conclusion == "success", conclusion, summary
+
+
+def _resolve_pr() -> int | None:
+    number = pr_number()
+    if number:
+        return number
+    data = event()
+    check = data.get("check_run") or {}
+    sha = str(check.get("head_sha") or (check.get("check_suite") or {}).get("head_sha") or "")
+    if not sha:
+        return None
+    prs = api("GET", f"/repos/{repository()}/commits/{sha}/pulls", token())
+    if isinstance(prs, list) and len(prs) == 1 and prs[0].get("number"):
+        return int(prs[0]["number"])
+    return None
 
 
 def main() -> int:
-    token = os.environ.get("GITHUB_TOKEN")
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    event_path = os.environ.get("GITHUB_EVENT_PATH")
-    if not token or not repo or not event_path:
-        print("GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_PATH are required", file=sys.stderr)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--pr", type=int)
+    parser.add_argument("--json-out")
+    parser.add_argument("--dispatch", action="store_true")
+    parser.add_argument("--all", action="store_true")
+    args = parser.parse_args()
+    if args.all:
+        numbers = [int(item["number"]) for item in paged(f"/repos/{repository()}/pulls?state=open", token())]
+        ok = True
+        for number in numbers:
+            passed, conclusion, summary = evaluate_pr(number)
+            text = json.dumps(summary, indent=2, sort_keys=True)
+            print(text)
+            if args.apply:
+                publish_check(
+                    repo=repository(),
+                    token_value=token(),
+                    head=str(summary["head_sha"]),
+                    conclusion=conclusion,
+                    summary=text,
+                    external_id=f"{REVIEW_CHECK}:{summary['head_sha']}",
+                )
+            ok = ok and passed
+        return 0 if ok else 1
+    number = args.pr or _resolve_pr()
+    if not number:
+        print("cannot determine PR number", file=sys.stderr)
         return 2
-    with open(event_path, encoding="utf-8") as handle:
-        event = json.loads(handle.read())
-    kind = os.environ.get("GITHUB_EVENT_NAME", "")
-    head = ""
-    try:
-        if kind == "pull_request_target":
-            pr = event["pull_request"]
-            if not dependency_bot(str(pr["user"]["login"])):
-                print("non-bot PR: waiting for review-record")
-                return 0
-            post_check(
-                token, repo, str(pr["head"]["sha"]), "success", "Dependency bot exemption: CI gate is authoritative."
-            )
-            return 0
-        if kind != "issue_comment" or "pull_request" not in event.get("issue", {}):
-            return 0
-        issue = event["issue"]
-        pr = _request("GET", f"/repos/{repo}/pulls/{issue['number']}", token)
-        head = str(pr["head"]["sha"])
-        comments = _paged(f"/repos/{repo}/issues/{issue['number']}/comments", token)
-        selected = latest_record(comments, TRUSTED_AUTHOR)
-        if selected is None:
-            return 0
-        record, comment_author = selected
-        errors = validate_record(
-            record,
-            str(pr["head"]["sha"]),
-            record.get("author_session", ""),
-            comment_author,
-            str(pr["user"]["login"]),
+    ok, conclusion, summary = evaluate_pr(number)
+    text = json.dumps(summary, indent=2, sort_keys=True)
+    if args.json_out:
+        Path(args.json_out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    if args.apply:
+        publish_check(
+            repo=repository(),
+            token_value=token(),
+            head=str(summary["head_sha"]),
+            conclusion=conclusion,
+            summary=text,
+            external_id=f"{REVIEW_CHECK}:{summary['head_sha']}",
         )
-        if errors:
-            post_check(token, repo, str(pr["head"]["sha"]), "failure", "; ".join(errors))
-            return 1
-        post_check(token, repo, str(pr["head"]["sha"]), "success", "review-record validated for the exact head")
-        return 0
-    except (RuntimeError, ValueError, KeyError) as exc:
-        if head:
-            post_check(token, repo, str(head), "failure", str(exc))
-        print(f"review-gate failed: {exc}", file=sys.stderr)
-        return 1
+        if ok and args.dispatch and not summary.get("needs_human"):
+            try:
+                dispatch_guardian(repository(), token(), number)
+            except RuntimeError as exc:
+                print(f"guardian dispatch failed: {exc}", file=sys.stderr)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

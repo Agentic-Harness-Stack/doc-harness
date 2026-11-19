@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.append(str(SCRIPTS))
+
+
+def load(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_risk_precedence_and_fail_closed():
+    mod = load("agent_gate_common")
+    assert mod.classify([".github/workflows/ci.yml"]) == {
+        "risk": "R2a",
+        "hard": True,
+        "truth": False,
+        "paths": [".github/workflows/ci.yml"],
+    }
+    assert mod.classify(["scripts/review_gate.py"])["hard"] is True
+    assert mod.classify(["scripts/review_gate.py"])["risk"] == "R2a"
+    assert mod.classify(["tests/test_tooling.py"])["risk"] == "R1"
+    assert mod.classify(["docs/README.md"])["risk"] == "R0"
+    assert mod.classify(["docs/process/CI.md"])["hard"] is True
+    assert mod.classify(["unknown.bin"])["risk"] == "R2b"
+
+
+def test_kilo_verdict_is_strict_json_or_single_marker():
+    mod = load("agent_gate_common")
+    head = "a" * 40
+    assert mod.parse_kilo('{"schema":"kilo-verdict-v1","head_sha":"' + head + '","critical":0,"warning":0}')["critical"] == 0
+    assert mod.parse_kilo(f"kilo-verdict: head={head} critical=0 warning=0")["warning"] == 0
+    assert mod.parse_kilo(f"kilo-verdict: head={head} critical=0 warning=0\nkilo-verdict: head={head} critical=0 warning=0") is None
+    assert mod.parse_kilo("") is None
+    assert mod.parse_kilo("something else") is None
+
+
+def test_approval_requires_head_and_no_changes_requested():
+    mod = load("agent_gate_common")
+    head = "a" * 40
+    approved = {
+        "state": "APPROVED",
+        "commit_id": head,
+        "author_association": "MEMBER",
+        "submitted_at": "2026-11-19T00:00:00Z",
+        "user": {"login": "maintainer"},
+    }
+    changes = {
+        "state": "CHANGES_REQUESTED",
+        "commit_id": head,
+        "author_association": "MEMBER",
+        "submitted_at": "2026-11-19T01:00:00Z",
+        "user": {"login": "maintainer"},
+    }
+    assert mod.approval_for_head([approved], head, "author")[0] is True
+    assert mod.approval_for_head([approved, changes], head, "author")[0] is False
+    assert mod.approval_for_head([approved], "b" * 40, "author")[0] is False
+    assert mod.approval_for_head([{**approved, "user": {"login": "author"}}], head, "author")[0] is False
+
+
+def test_waiver_requires_association_and_future_expiry():
+    mod = load("agent_gate_common")
+    head = "a" * 40
+    body = f"<!-- waiver-v1 head={head} findings=W1 expires=2999-01-01T00:00:00Z reason=accepted -->"
+    assert mod.find_waiver([{"body": body, "author_association": "OWNER"}], head) is True
+    assert mod.find_waiver([{"body": body, "author_association": "NONE"}], head) is False
+    assert mod.find_waiver([{"body": body.replace("2999", "2000"), "author_association": "OWNER"}], head) is False
+
+
+def test_escalation_hash_and_head_binding():
+    mod = load("agent_gate_common")
+    head = "a" * 40
+    report = "A7 report: PASS\nNo findings."
+    body = f"<!-- escalation-v1 head={head} role=a7 verdict=PASS report_sha256={mod.sha256(report)} -->\n{report}"
+    assert mod.find_escalation([{"body": body, "user": {"login": "ralf003"}}], head, "a7", ["ralf003"]) is True
+    assert mod.find_escalation([{"body": body, "user": {"login": "author"}}], head, "a7", ["ralf003"]) is False
+    assert mod.find_escalation([{"body": body, "user": {"login": "ralf003"}}], "b" * 40, "a7", ["ralf003"]) is False
+    assert mod.find_escalation([{"body": body + "\ntampered", "user": {"login": "ralf003"}}], head, "a7", ["ralf003"]) is False

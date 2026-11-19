@@ -1,4 +1,6 @@
-# Working Agreements
+﻿# Working agreements
+
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
 - Status: active
 - Owner: @ralf003
@@ -30,7 +32,7 @@
 
 - One issue, one concern, one PR. No drive-by refactors or dependency upgrades.
 - Target <= 400 changed lines (excluding generated schema, fixtures, `uv.lock`).
-  400–800 lines require `size:justified` and a split rationale; >800 lines fail CI.
+  400鈥?00 lines require `size:justified` and a split rationale; >800 lines fail CI.
 - **Bootstrap exception:** the initial process-adoption PR (#13) may exceed 800
   lines because it establishes the process itself. This is a one-time exception
   recorded in the merge commit; it expires immediately and cannot be cited by later
@@ -149,7 +151,7 @@ behavior -> owner policy sign-off -> release; security review -> public release.
   this week, blockers, CI/review status. No daily standup.
 - **Mid-sprint risk review:** 15 minutes; only blocked items and gates.
 - **Sprint end:** 45-minute demo + retrospective; show reports/metrics, not slides.
-- **Review window:** daily 14:00–16:00 UTC (best effort); SLA measured in working days.
+- **Review window:** daily 14:00鈥?6:00 UTC (best effort); SLA measured in working days.
 - **Release train:** end of sprint when gates pass; otherwise beta or delay.
 - **WIP limits:** Ready 8, In Progress 3, Review 5.
 
@@ -184,3 +186,5 @@ See `BRANCH-PROTECTION.md`.
 
 Changes to this file are R2: an independent review with A6/A7 evidence, owner instruction,
 and a sign-off record. Record date, change, and policy version.
+
+

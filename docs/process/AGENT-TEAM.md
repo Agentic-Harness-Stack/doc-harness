@@ -1,7 +1,10 @@
-# Agent team
+﻿# Agent team
+
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
 Doc-Harness uses a small, typed agent team. Agents do not replace legally required
-human signatures; routine merge approval is agent review under policy v7.
+human signatures; R0/R1 merge approval is Kilo + deterministic CI under v8, and
+R2 requires a head-bound human approval.
 
 ## Roles
 
@@ -15,11 +18,12 @@ human signatures; routine merge approval is agent review under policy v7.
 | Security | threat model, privacy, license, dependency audit, veto | approve license exceptions |
 | Docs | README/docs/changelog/examples/migration | claim unsupported capabilities |
 | Release | version, tag, release notes, rollback | skip gates; delete published tags |
+| Quality Manager (QM) | runs the guardian, posts review-gate evidence, merges R0/R1 | author the same PR; merge R2 without head-bound approval |
 
 Author and reviewer must be different sessions/identities. No reciprocal approvals.
-Under operating policy v7, independent agent review is the merge approval gate;
-the owner retains hold/veto and R2 policy sign-off. Agent review is never a
-human signature where law or a release contract requires one.
+Under v8, R0/R1 merge on Kilo + `CI gate` + `review-gate`; R2 needs a head-bound
+human approval and R2a needs A7; hard-protected paths are human-merged. Agent
+review is never a human signature where law or a release contract requires one.
 
 ## Handoff contract
 
@@ -55,8 +59,7 @@ Rules:
 
 ## Current sprint assignments
 
-Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) –
-[#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12).
+Sprint 1 issues: [#4](https://github.com/Agentic-Harness-Stack/doc-harness/issues/4) 鈥?[#12](https://github.com/Agentic-Harness-Stack/doc-harness/issues/12).
 
 | Issue | Primary | Agent reviewer | Notes |
 |---|---|---|---|
@@ -99,3 +102,5 @@ owner policy sign-off -> release; security review -> public release.
 - Security/privacy/license -> Security veto.
 - Breaking schema -> Contracts veto.
 - L3 application -> owner policy sign-off only; no per-PR human approval.
+
+

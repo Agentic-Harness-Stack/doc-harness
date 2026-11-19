@@ -1,4 +1,6 @@
-# Branch protection
+﻿# Branch protection
+
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
 ## Current status
 
@@ -12,18 +14,16 @@ Current rules:
 - pull request required; **0 approving reviews** (agent review gate, policy v7)
 - required checks: **`CI gate`**, **`review-gate`** (live; ruleset `26587270`; #132)
 - `Kilo Code Review` is advisory (it does not run on dependency-bot PRs)
-- strict required checks (branch must be up to date)
+- non-strict required checks (v8: mergeable=clean + post-merge verify; merge queue is the future strict option)
 - linear history; no merge commits
 - no force-push; no deletion
 - no bypass actors
 - repository merge methods: **rebase only** (`squash=false`, `merge=false`)
 - branch auto-deletion on merge
 
-`commit-lint` is live under `CI gate` (#116). `review-gate` is live (#132,
-`369cb4a`) and is a required ruleset check; the QM posts the `review-record: v1`
-on the exact head. Only the trusted login `ralf003` is accepted
-(`scripts/review_gate.py:26`); a record from another login does not satisfy the
-check.
+`commit-lint` is live under `CI gate` (#116). `review-gate` is a required ruleset
+check; the unified workflow posts the exact-head check from Kilo's check-run and
+the head-bound approval. No trusted human login is required.
 
 ## Multi-member policy
 
@@ -63,3 +63,6 @@ the same change. If the team switches to squash, update this file,
 Break-glass: disable only the affected rule for a failed CI/infra incident;
 record the incident, owner, expiry, and re-enable the same day. Never use an
 admin merge or bypass for normal work.
+
+
+
