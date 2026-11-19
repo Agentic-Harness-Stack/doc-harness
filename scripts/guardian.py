@@ -33,11 +33,7 @@ def _prs(pr: int | None) -> list[dict[str, Any]]:
     repo = repository()
     if pr:
         return [api("GET", f"/repos/{repo}/pulls/{pr}", token())]
-    return [
-        item
-        for item in paged(f"/repos/{repo}/pulls?state=open", token())
-        if str(item.get("state")) == "open"
-    ]
+    return [item for item in paged(f"/repos/{repo}/pulls?state=open", token()) if str(item.get("state")) == "open"]
 
 
 def _runs(head: str) -> list[dict[str, Any]]:

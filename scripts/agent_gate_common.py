@@ -1,4 +1,4 @@
-﻿"""Shared helpers for the unified review gate and guardian.
+"""Shared helpers for the unified review gate and guardian.
 
 This module is imported by scripts that run on trusted base code. It never
 imports or executes pull-request code.
@@ -178,7 +178,9 @@ def classify(paths: list[str]) -> dict[str, Any]:
             value = value[2:]
         lowered.append(value)
     hard = any(_match(path, pattern) for path in lowered for pattern in HARD_PATTERNS)
-    truth = any(path in {"docs/PROJECT-PANORAMA.md", "docs/PROJECT-MAP.html", "docs/PROJECT-MAP.svg"} for path in lowered)
+    truth = any(
+        path in {"docs/PROJECT-PANORAMA.md", "docs/PROJECT-MAP.html", "docs/PROJECT-MAP.svg"} for path in lowered
+    )
     is_test = any(_under(path, "tests") or "/tests/" in path for path in lowered)
     if hard:
         risk = "R2a" if any(_under(path, prefix) for path in lowered for prefix in R2A_PREFIXES) else "R2b"
@@ -241,7 +243,11 @@ def publish_check(
     external_id: str,
     title: str = REVIEW_CHECK,
 ) -> None:
-    runs = api("GET", f"/repos/{repo}/commits/{head}/check-runs?check_name={urllib.parse.quote(REVIEW_CHECK)}&filter=latest", token_value)
+    runs = api(
+        "GET",
+        f"/repos/{repo}/commits/{head}/check-runs?check_name={urllib.parse.quote(REVIEW_CHECK)}&filter=latest",
+        token_value,
+    )
     existing = None
     for run in (runs or {}).get("check_runs", []):
         if str(run.get("external_id") or "") == external_id:
@@ -343,7 +349,9 @@ def find_escalation(comments: list[dict[str, Any]], head: str, role: str, allow:
 
 
 def find_waiver(comments: list[dict[str, Any]], head: str, author: str = "") -> bool:
-    marker = re.compile(r"<!--\s*waiver-v1\s+head=([0-9a-f]{40})\s+findings=([^ ]+)\s+expires=([0-9TZ:+-]+)\s+reason=(.+?)\s*-->")
+    marker = re.compile(
+        r"<!--\s*waiver-v1\s+head=([0-9a-f]{40})\s+findings=([^ ]+)\s+expires=([0-9TZ:+-]+)\s+reason=(.+?)\s*-->"
+    )
     for comment in comments:
         body = str(comment.get("body") or "")
         match = marker.search(body)
@@ -380,5 +388,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-

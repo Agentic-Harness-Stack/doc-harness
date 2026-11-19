@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Exact-head review gate for the unified agent workflow.
 
 Runs on trusted base code. It reads PR metadata, Kilo's check-run, evidence and
@@ -226,4 +226,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
