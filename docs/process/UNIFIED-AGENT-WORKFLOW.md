@@ -76,3 +76,13 @@ and a 30-minute fallback. `guardian` reacts to CI/review-gate completion and a
 `main` does not require branches to be up to date. The guardian merges the exact
 reviewed head into the current main; post-merge verification catches integration
 failures. A merge queue is the future option if strict up-to-date is required.
+
+## Bootstrap exception
+
+A process/workflow adoption PR may exceed 800 lines only when all hold:
+
+- the size:bootstrap label is present;
+- the PR body contains Bootstrap-Exception: YYYY-MM-DD with a future date;
+- the PR is owner-reviewed and the hard-protected files are human-merged.
+
+This exception never applies to feature code. Remove the label and marker after the migration.
