@@ -49,10 +49,13 @@ jobs:
           args="--apply"
           if [ -n "${{ inputs.pr }}" ]; then
             args="$args --pr ${{ inputs.pr }}"
-          elif [ "${{ github.event_name }}" = "pull_request" ]; then
-            args="$args --pr ${{ github.event.pull_request.number }}"
-          else
+          elif [ -n "${{ github.event.workflow_run.pull_requests[0].number }}" ]; then
+            args="$args --pr ${{ github.event.workflow_run.pull_requests[0].number }}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
             args="$args --all"
+          else
+            echo "no PR in event; schedule will reconcile"
+            exit 0
           fi
           python scripts/guardian.py $args --json-out /tmp/guardian.json
           python - <<'PY' >> "$GITHUB_OUTPUT"
