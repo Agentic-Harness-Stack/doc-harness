@@ -1,4 +1,6 @@
-# Governance
+﻿# Governance
+
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](docs/process/UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
 ## Maintainers
 
@@ -58,3 +60,5 @@ Code: Apache-2.0. Documentation and synthetic examples: CC-BY-4.0; see `LICENSE-
 The vendored `tech-deai` code is Apache-2.0 under the authorization recorded in
 `NOTICE` for issue #11. Public release requires `scripts/check_licenses.py` and the
 [license inventory](docs/process/LICENSE-INVENTORY.md) to pass.
+
+

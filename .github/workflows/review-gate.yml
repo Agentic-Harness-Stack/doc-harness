@@ -2,33 +2,55 @@ name: Review gate
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
+  check_run:
+    types: [completed]
+  pull_request_review:
+    types: [submitted, dismissed]
   issue_comment:
     types: [created]
+  pull_request:
+    types: [labeled, unlabeled]
+  workflow_dispatch:
+  schedule:
+    - cron: "17,47 * * * *"
 
 permissions:
   contents: read
-  issues: read
   pull-requests: read
   checks: write
+  issues: write
+  actions: write
 
 concurrency:
-  group: review-gate-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: review-gate-${{ github.event.pull_request.number || github.event.issue.number || github.event.check_run.check_suite.id || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  validate:
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request != null
+  evaluate:
+    if: >-
+      github.event_name != 'check_run' ||
+      (github.event.check_run.app.slug == 'kilo-code-bot' &&
+       github.event.check_run.name == 'Kilo Code Review')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
-      - name: Validate or create review-gate check
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Review gate
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          REVIEW_TRUSTED_AUTHOR: ralf003
-        run: python3 scripts/review_gate.py
+        run: |
+          set -uo pipefail
+          args="--apply --dispatch"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            args="$args --all"
+          fi
+          python scripts/review_gate.py $args
