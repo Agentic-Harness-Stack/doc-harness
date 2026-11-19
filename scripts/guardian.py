@@ -90,6 +90,14 @@ def evaluate(item: dict[str, Any]) -> dict[str, Any]:
         summary = json.loads(str(output.get("summary") or output.get("text") or "{}"))
     except ValueError:
         summary = {}
+    if (
+        not isinstance(summary, dict)
+        or summary.get("schema") != "review-gate-v1"
+        or summary.get("head_sha") != head
+        or not all(key in summary for key in ("hard", "truth", "needs_human"))
+    ):
+        result["reasons"].append("review-gate summary is missing, truncated or not bound to the head")
+        return result
     if summary.get("hard") or summary.get("truth") or summary.get("needs_human"):
         result["action"] = "needs-human"
         result["reasons"].append("hard-protected/truth document")
