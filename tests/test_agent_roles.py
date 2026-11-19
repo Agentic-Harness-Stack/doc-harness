@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from pathlib import Path
 
@@ -19,7 +19,7 @@ REQUIRED = {
 
 def test_agent_roles_are_self_contained() -> None:
     names = {path.name for path in AGENTS.glob("*.md")}
-    assert REQUIRED <= names
+    assert names >= REQUIRED
     for path in AGENTS.glob("*.md"):
         text = path.read_text(encoding="utf-8")
         assert text.startswith("---\n"), path
@@ -32,3 +32,4 @@ def test_local_command_and_policy_exist() -> None:
     assert (ROOT / ".kilo" / "command" / "guardian.md").is_file()
     assert (ROOT / "AGENTS.md").is_file()
     assert (ROOT / "docs" / "process" / "UNIFIED-AGENT-WORKFLOW.md").is_file()
+

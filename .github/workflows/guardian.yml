@@ -1,11 +1,9 @@
-name: Guardian
+﻿name: Guardian
 
 on:
   workflow_run:
     workflows: ["CI", "Review gate"]
     types: [completed]
-  pull_request:
-    types: [synchronize, ready_for_review, labeled, unlabeled]
   workflow_dispatch:
     inputs:
       pr:
@@ -110,3 +108,4 @@ jobs:
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --label main-broken
           fi
+
