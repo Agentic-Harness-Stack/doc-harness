@@ -142,7 +142,12 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
             reasons.append("Kilo verdict is not bound to the PR head")
         critical = kilo_verdict.get("critical")
         warning = kilo_verdict.get("warning")
-        if critical is None or warning is None:
+        status_text = str(kilo_verdict.get("status") or "").lower()
+        if "no issues" in status_text:
+            pass
+        elif "issues found" in status_text:
+            reasons.append("Kilo reported issues on the head")
+        elif critical is None or warning is None:
             reasons.append("Kilo verdict is missing CRITICAL/WARNING counts")
         else:
             if int(critical) > 0:
