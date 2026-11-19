@@ -354,3 +354,8 @@ wishes.
 - Decisions: [`docs/architecture/system-design-decisions.md`](docs/architecture/system-design-decisions.md)
 - Related work: [`docs/architecture/related-work.md`](docs/architecture/related-work.md)
 - Skill ecosystem boundary: [`docs/adr/0011-skill-ecosystem-boundary.md`](docs/adr/0011-skill-ecosystem-boundary.md)
+
+## Agent workflow
+
+See `docs/process/UNIFIED-AGENT-WORKFLOW.md` for the Kilo-first review gate and merge policy.
+
