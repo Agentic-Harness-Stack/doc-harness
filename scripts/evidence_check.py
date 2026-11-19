@@ -90,6 +90,7 @@ def evaluate(
     head: str,
     pr_body: str = "",
     labels: set[str] | None = None,
+    dependency_bot: bool = False,
 ) -> dict[str, Any]:
     labels = labels or set()
     rows = changed(base, head)
@@ -111,11 +112,11 @@ def evaluate(
         test_delta = "modified"
 
     issue = bool(re.search(r"(?i)\b(?:closes|fixes|resolves|refs)\s+#\d+", pr_body))
-    if not issue:
+    if not issue and not dependency_bot:
         reasons.append("no linked issue (Closes/Fixes/Refs #N)")
-    if code and not tests:
+    if code and not tests and not dependency_bot:
         reasons.append("code changed without test change")
-    if code and not docs and not all(_is_test(path) for path in paths):
+    if code and not docs and not dependency_bot and not all(_is_test(path) for path in paths):
         reasons.append("code changed without docs/README update")
     if test_delta in {"deleted", "skipped"}:
         reasons.append("tests were deleted or skipped")

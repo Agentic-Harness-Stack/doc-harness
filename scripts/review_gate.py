@@ -21,6 +21,8 @@ from agent_gate_common import (
     api,
     approval_for_head,
     classify,
+    dependency_major_update,
+    dependency_paths_only,
     dispatch_guardian,
     event,
     find_approval_comment,
@@ -28,6 +30,7 @@ from agent_gate_common import (
     find_escalation,
     find_kilo_comment,
     find_waiver,
+    is_dependency_bot,
     paged,
     parse_kilo,
     parse_kilo_comment,
@@ -101,10 +104,14 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     head_date = _commit_date(head)
     _ensure_refs(pr_number_value, base, head)
     author = str((pr.get("user") or {}).get("login") or "")
+    title = str(pr.get("title") or "")
     labels = {str(item.get("name")) for item in pr.get("labels") or []}
     body = str(pr.get("body") or "")
     paths = _files(pr_number_value)
     risk = classify(paths)
+    dependency_bot = is_dependency_bot(author) and dependency_paths_only(paths)
+    if dependency_bot and not dependency_major_update(title):
+        risk = {"risk": "R1", "hard": False, "truth": False, "paths": paths}
     if labels & {"security-incident", "risk:security", "r3"}:
         risk["risk"] = "R3"
         risk["hard"] = True
@@ -122,7 +129,13 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     waiver = find_waiver(comments, head, author)
 
     try:
-        evidence = evaluate(base=base, head=head, pr_body=body, labels=labels)
+        evidence = evaluate(
+            base=base,
+            head=head,
+            pr_body=body,
+            labels=labels,
+            dependency_bot=dependency_bot,
+        )
     except Exception as exc:
         evidence = {"verdict": "FAIL", "reasons": [f"evidence error: {type(exc).__name__}"]}
     approval, approval_reasons = approval_for_head(reviews, head, author)
@@ -142,7 +155,9 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     needs_human = bool(risk["hard"] or risk["truth"])
     if str(risk["risk"]) == "R3":
         reasons.append("R3/security changes require human handling")
-    if kilo is None or kilo_comment is None:
+    if dependency_bot and not dependency_major_update(title):
+        pass
+    elif kilo is None or kilo_comment is None:
         reasons.append(f"waiting for Kilo Code Review on {head}")
     elif kilo_verdict is None:
         reasons.append("Kilo output is not a parseable kilo-verdict")
@@ -191,6 +206,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         "schema": "review-gate-v1",
         "head_sha": head,
         "risk": risk["risk"],
+        "dependency_bot": dependency_bot,
         "hard": risk["hard"],
         "truth": risk["truth"],
         "needs_human": needs_human,

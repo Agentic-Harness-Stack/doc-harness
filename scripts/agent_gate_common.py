@@ -71,6 +71,32 @@ R2B_PREFIXES = (
 R1_PREFIXES = ("examples", "tests", "src")
 
 
+DEPENDENCY_FILES = {
+    "uv.lock",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "requirements.txt",
+    "requirements-dev.txt",
+}
+DEPENDENCY_TITLE = re.compile(r"from\s+(\d+)\.\S+\s+to\s+(\d+)\.\S+", re.IGNORECASE)
+
+
+def is_dependency_bot(login: str) -> bool:
+    return login in {"dependabot[bot]", "dependabot"} or login.startswith("dependabot[")
+
+
+def dependency_paths_only(paths: list[str]) -> bool:
+    if not paths:
+        return False
+    return all(path in DEPENDENCY_FILES or path.endswith("/package-lock.json") for path in paths)
+
+
+def dependency_major_update(title: str) -> bool:
+    match = DEPENDENCY_TITLE.search(title)
+    return bool(match and match.group(1) != match.group(2))
+
+
 def now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
