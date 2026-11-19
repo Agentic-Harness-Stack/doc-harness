@@ -18,7 +18,7 @@ Read first:
 
 - One issue, one branch, one concern. Author and reviewer differ.
 - R0/R1: `CI gate` + Kilo clean + `review-gate`; the guardian merges.
-- R2: head-bound human approval; R2a also A7. Hard-protected paths are
+- R2: head-bound human approval; R2a also adversarial review. Hard-protected paths are
   human-merged.
 - Labels and `review-record` comments are not merge evidence; the exact-head
   `review-gate` check is.
