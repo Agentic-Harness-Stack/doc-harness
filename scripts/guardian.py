@@ -77,8 +77,8 @@ def evaluate(item: dict[str, Any]) -> dict[str, Any]:
         result["reasons"].append("main-broken incident is open")
         return result
     runs = _runs(head)
-    ci = find_check(runs, CI_GATE, head)
-    review = find_check(runs, REVIEW_CHECK, head)
+    ci = find_check(runs, CI_GATE, head, app="github-actions")
+    review = find_check(runs, REVIEW_CHECK, head, app="github-actions")
     if ci is None or str(ci.get("conclusion")) != "success":
         result["reasons"].append("CI gate is not successful on the head")
         return result

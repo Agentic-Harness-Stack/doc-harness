@@ -104,8 +104,11 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     body = str(pr.get("body") or "")
     paths = _files(pr_number_value)
     risk = classify(paths)
+    if labels & {"security-incident", "risk:security", "r3"}:
+        risk["risk"] = "R3"
+        risk["hard"] = True
     if risk["truth"]:
-        risk["risk"] = "R2b"
+        risk["risk"] = "R2a"
     comments = paged(f"/repos/{repository()}/issues/{pr_number_value}/comments", token())
     reviews = paged(f"/repos/{repository()}/pulls/{pr_number_value}/reviews", token())
     runs = _runs(head)

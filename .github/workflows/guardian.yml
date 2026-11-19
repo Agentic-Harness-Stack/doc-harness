@@ -44,11 +44,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_INPUT: ${{ inputs.pr }}
         run: |
           set -uo pipefail
           args="--apply"
-          if [ -n "${{ inputs.pr }}" ]; then
-            args="$args --pr ${{ inputs.pr }}"
+          if [ -n "${PR_INPUT:-}" ]; then
+            case "$PR_INPUT" in
+              ''|*[!0-9]*) echo "invalid PR input"; exit 2 ;;
+            esac
+            args="$args --pr $PR_INPUT"
           elif [ -n "${{ github.event.workflow_run.pull_requests[0].number }}" ]; then
             args="$args --pr ${{ github.event.workflow_run.pull_requests[0].number }}"
           elif [ "${{ github.event_name }}" = "schedule" ]; then
