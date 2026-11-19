@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from pathlib import Path
 
@@ -32,4 +32,3 @@ def test_local_command_and_policy_exist() -> None:
     assert (ROOT / ".kilo" / "command" / "guardian.md").is_file()
     assert (ROOT / "AGENTS.md").is_file()
     assert (ROOT / "docs" / "process" / "UNIFIED-AGENT-WORKFLOW.md").is_file()
-
