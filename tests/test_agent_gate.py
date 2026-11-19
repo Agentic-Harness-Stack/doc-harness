@@ -131,3 +131,27 @@ def test_find_kilo_comment_requires_bot_login_and_freshness():
     assert mod.find_kilo_comment([comment], "2026-11-19T03:00:00Z") is comment
     assert mod.find_kilo_comment([comment], "2026-11-19T05:00:00Z") is None
     assert mod.find_kilo_comment([{**comment, "user": {"login": "author"}}], "") is None
+
+
+def test_approval_comment_binds_head_and_scope():
+    mod = load("agent_gate_common")
+    head = "a" * 40
+    normal = {
+        "body": f"<!-- approval-v1 head={head} verdict=APPROVE scope=normal -->",
+        "user": {"login": "maintainer"},
+        "author_association": "MEMBER",
+    }
+    self_ping = {
+        "body": f"<!-- approval-v1 head={head} verdict=APPROVE scope=owner-self-review -->",
+        "user": {"login": "author"},
+        "author_association": "OWNER",
+    }
+    bad_self = {
+        "body": f"<!-- approval-v1 head={head} verdict=APPROVE scope=normal -->",
+        "user": {"login": "author"},
+        "author_association": "OWNER",
+    }
+    assert mod.find_approval_comment([normal], head, "author") == "normal"
+    assert mod.find_approval_comment([self_ping], head, "author") == "owner-self-review"
+    assert mod.find_approval_comment([bad_self], head, "author") is None
+    assert mod.find_approval_comment([normal], "b" * 40, "author") is None

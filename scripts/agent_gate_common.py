@@ -428,6 +428,25 @@ def find_waiver(comments: list[dict[str, Any]], head: str, author: str = "") -> 
     return None
 
 
+def find_approval_comment(comments: list[dict[str, Any]], head: str, author: str = "") -> str | None:
+    marker = re.compile(
+        r"<!--\s*approval-v1\s+head=([0-9a-f]{40})\s+verdict=APPROVE\s+scope=(normal|owner-self-review)\s*-->"
+    )
+    for comment in comments:
+        body = str(comment.get("body") or "")
+        match = marker.search(body)
+        if not match or match.group(1) != head:
+            continue
+        association = str(comment.get("author_association") or "")
+        if association not in {"OWNER", "MEMBER", "COLLABORATOR"}:
+            continue
+        login = str((comment.get("user") or {}).get("login") or "")
+        if login == author and match.group(2) != "owner-self-review":
+            continue
+        return match.group(2)
+    return None
+
+
 def dispatch_guardian(repo: str, token_value: str, pr: int) -> None:
     api(
         "POST",

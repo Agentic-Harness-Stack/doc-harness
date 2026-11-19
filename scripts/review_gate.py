@@ -23,6 +23,7 @@ from agent_gate_common import (
     classify,
     dispatch_guardian,
     event,
+    find_approval_comment,
     find_check,
     find_escalation,
     find_kilo_comment,
@@ -125,6 +126,9 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     except Exception as exc:
         evidence = {"verdict": "FAIL", "reasons": [f"evidence error: {type(exc).__name__}"]}
     approval, approval_reasons = approval_for_head(reviews, head, author)
+    approval_scope = find_approval_comment(comments, head, author)
+    if approval_scope:
+        approval = True
     allow = {"a6": [], "a7": []}
     try:
         from agent_gate_common import read_allowlist
@@ -200,6 +204,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         },
         "evidence": evidence,
         "approval": approval,
+        "approval_source": approval_scope or ("github_review" if approval else None),
         "a7": a7,
         "reasons": reasons,
     }
@@ -252,6 +257,10 @@ def main() -> int:
     if not number:
         print("cannot determine PR number", file=sys.stderr)
         return 2
+    pr_state = _pr(number)
+    if str(pr_state.get("state")) != "open" or pr_state.get("merged_at"):
+        print("PR is closed or merged; skipping")
+        return 0
     ok, conclusion, summary = evaluate_pr(number)
     text = json.dumps(summary, indent=2, sort_keys=True)
     if args.json_out:
