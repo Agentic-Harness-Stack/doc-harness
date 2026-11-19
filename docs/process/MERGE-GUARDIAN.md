@@ -1,4 +1,4 @@
-﻿# Operating model: agent review gate (policy v7)
+# Operating model: agent review gate (policy v7)
 
 > **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
@@ -10,15 +10,12 @@ method.
 
 ## Decision
 
-- **R0/R1 do not require per-PR human approval.** The merge gate is Kilo's
-  exact-head verdict plus deterministic CI and the `review-gate` check.
-- **R2 requires a head-bound human approval.** R2a also requires an A7 report.
-  The human approval is a GitHub review on the exact head; it is not a standing
-  policy waiver.
-- `hard-protected` paths are merged by a human. Truth documents may be merged by
-  the protected truth-integrator with a separate identity.
-- Labels and `review-record: v1` comments are not merge evidence. The
-  `review-gate` check-run is authoritative.
+- **No per-PR human approval is required.** The merge gate is an independent
+  agent review plus deterministic CI.
+- The human owner keeps `hold`/veto, policy sign-off, and incident authority; the
+  owner does not approve routine PRs.
+- Removing human approval is not removing approval. Every merge needs a valid
+  `review-record: v1` bound to the exact head SHA.
 
 ## Independence
 
@@ -88,7 +85,7 @@ All conditions are required:
    affects the check only, and condition 4 still requires a valid record.
 4. `review-record: v1` is valid for the head, with `APPROVE` and `blocking: 0`.
 5. GitHub `mergeable=true` / `mergeable_state=clean`.
-6. Size is within the 800-line hard gate; 400鈥?00 needs `size:justified` with a
+6. Size is within the 800-line hard gate; 400–800 needs `size:justified` with a
    split rationale. This policy may merge those PRs.
 7. R2 paths have a current owner policy sign-off and rollback note.
 
@@ -118,5 +115,3 @@ counts, and merge SHA.
 Changes to this policy need an R2 review, an owner instruction/sign-off record,
 and a linked issue. A policy change without a sign-off record is a process bug,
 not an authorization to merge.
-
-

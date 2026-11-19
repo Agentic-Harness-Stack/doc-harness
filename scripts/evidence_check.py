@@ -16,7 +16,7 @@ from typing import Any
 SECRET_RE = re.compile(
     r"(?i)(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN (?:RSA|OPENSSH|EC) PRIVATE KEY)"
 )
-CODE_PREFIXES = ("packages/doc-harness-audit", "packages/doc-harness-contracts", "schema")
+CODE_PREFIXES = ("packages/doc-harness-audit", "packages/doc-harness-contracts", "schema", "src", "examples")
 TEST_PREFIXES = ("tests", "packages/", "examples/")
 SKIP_RE = re.compile(r"(?m)^\+.*(?:pytest\.mark\.(?:skip|xfail)|addopts|--ignore)")
 

@@ -1,10 +1,10 @@
-name: CI
+﻿name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -98,6 +98,7 @@ jobs:
           BASE_REF: origin/${{ github.base_ref }}
         run: python3 scripts/check_commits.py
   test:
+    if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -244,3 +245,4 @@ jobs:
               *) echo "required job failed: $result"; exit 1 ;;
             esac
           done
+
