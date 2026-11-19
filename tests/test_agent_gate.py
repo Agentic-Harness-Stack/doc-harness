@@ -170,3 +170,12 @@ def test_owner_self_review_report_binds_head():
     assert not mod.find_escalation(
         [{"body": normal, "user": {"login": "ralf003"}}], head, "review", ["ralf003"], "ralf003"
     )
+
+
+def test_dependency_bot_carveout_is_narrow():
+    mod = load("agent_gate_common")
+    assert mod.is_dependency_bot("dependabot[bot]")
+    assert mod.dependency_paths_only(["uv.lock"])
+    assert not mod.dependency_paths_only([".github/workflows/ci.yml"])
+    assert mod.dependency_major_update("Bump mypy from 1.20.2 to 2.4.1")
+    assert not mod.dependency_major_update("Bump group with 5 updates")
