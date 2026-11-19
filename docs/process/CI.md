@@ -1,10 +1,10 @@
-﻿# CI and release gates
+# CI and release gates
 
 > **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
 Status: v0.1 baseline. Coverage measured 2026-11-05; the performance gate
 measures audit latency locally (0.34 s for ~50k chars, 5 s budget). PR
-wall-clock timing is not yet measured (3鈥? minute target, 8-minute hard ceiling).
+wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceiling).
 
 ## Current PR jobs
 
@@ -49,7 +49,7 @@ Conversation resolution and a merge queue are the next hardening steps;
 
 ## Coverage
 
-Current gates (2026-11-05): contracts 鈮?0%, audit 鈮?5%; coverage is
+Current gates (2026-11-05): contracts ≥90%, audit ≥85%; coverage is
 package-scoped and `_vendor` is omitted. Measured locally on 2026-11-05:
 contracts 97%, audit 91% (per-package gates; combined totals differ). The
 earlier ~69% baseline is historical.
@@ -93,7 +93,7 @@ checklist.
 
 ## Performance budget
 
-- PR hot cache: 3鈥? minutes.
+- PR hot cache: 3–5 minutes.
 - PR cold cache: <8 minutes.
 - CodeQL, lychee, full benchmark, LLM eval: nightly/main only, not PR blocking.
 
@@ -104,5 +104,3 @@ checklist.
 3. Enforce import-linter and Ruff TID.
 4. Add release workflow with TestPyPI/PyPI/sigstore/SBOM.
 5. Add supply-chain baseline: Dependabot groups, pip-audit, gitleaks, SHA pinning.
-
-

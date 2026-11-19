@@ -96,3 +96,38 @@ def test_escalation_hash_and_head_binding():
         mod.find_escalation([{"body": body + "\ntampered", "user": {"login": "ralf003"}}], head, "a7", ["ralf003"])
         is False
     )
+
+
+def test_kilo_comment_parser_reads_status_and_warning_ids():
+    mod = load("agent_gate_common")
+    body = """<!-- kilo-review -->
+
+## Code Review Summary
+
+**Status:** 15 Issues Found | **Recommendation:** Address before merge
+
+| Severity | Count |
+|----------|-------|
+| CRITICAL | 1 |
+| WARNING | 14 |
+
+#### WARNING
+| File | Line | Issue |
+|------|------|-------|
+| `scripts/guardian.py` | 89 | reads text |
+"""
+    parsed = mod.parse_kilo_comment(body)
+    assert parsed is not None
+    assert parsed["critical"] == 1
+    assert parsed["warning"] == 14
+    assert parsed["warning_ids"] == ["scripts/guardian.py:89"]
+    assert mod.parse_kilo_comment("no marker") is None
+
+
+def test_find_kilo_comment_requires_bot_login_and_freshness():
+    mod = load("agent_gate_common")
+    body = "<!-- kilo-review -->\n\n**Status:** No issues found\n"
+    comment = {"body": body, "user": {"login": "kilo-code-bot[bot]"}, "created_at": "2026-11-19T04:00:00Z"}
+    assert mod.find_kilo_comment([comment], "2026-11-19T03:00:00Z") is comment
+    assert mod.find_kilo_comment([comment], "2026-11-19T05:00:00Z") is None
+    assert mod.find_kilo_comment([{**comment, "user": {"login": "author"}}], "") is None

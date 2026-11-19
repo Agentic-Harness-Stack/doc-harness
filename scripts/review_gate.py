@@ -25,9 +25,11 @@ from agent_gate_common import (
     event,
     find_check,
     find_escalation,
+    find_kilo_comment,
     find_waiver,
     paged,
     parse_kilo,
+    parse_kilo_comment,
     pr_number,
     publish_check,
     repository,
@@ -65,6 +67,11 @@ def _files(pr: int) -> list[str]:
     return [str(row.get("filename") or "") for row in rows if row.get("filename")]
 
 
+def _commit_date(head: str) -> str:
+    data = api("GET", f"/repos/{repository()}/commits/{head}", token())
+    return str((((data or {}).get("commit") or {}).get("committer") or {}).get("date") or "")
+
+
 def _runs(head: str) -> list[dict[str, Any]]:
     data = api("GET", f"/repos/{repository()}/commits/{head}/check-runs?per_page=100&filter=latest", token())
     return list((data or {}).get("check_runs", []))
@@ -87,6 +94,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     pr = _pr(pr_number_value)
     head = str(pr["head"]["sha"])
     base = str(pr["base"]["sha"])
+    head_date = _commit_date(head)
     _ensure_refs(pr_number_value, base, head)
     author = str((pr.get("user") or {}).get("login") or "")
     labels = {str(item.get("name")) for item in pr.get("labels") or []}
@@ -100,10 +108,16 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     runs = _runs(head)
 
     kilo = find_check(runs, "Kilo Code Review", head, app="kilo-code-bot")
+    kilo_comment = find_kilo_comment(comments, head_date)
     kilo_verdict = parse_kilo(str((kilo or {}).get("output", {}).get("text") or ""))
+    if kilo_comment is not None:
+        kilo_verdict = parse_kilo_comment(str(kilo_comment.get("body") or "")) or kilo_verdict
     waiver = find_waiver(comments, head, author)
 
-    evidence = evaluate(base=base, head=head, pr_body=body, labels=labels)
+    try:
+        evidence = evaluate(base=base, head=head, pr_body=body, labels=labels)
+    except Exception as exc:
+        evidence = {"verdict": "FAIL", "reasons": [f"evidence error: {type(exc).__name__}"]}
     approval, approval_reasons = approval_for_head(reviews, head, author)
     allow = {"a6": [], "a7": []}
     try:
@@ -118,11 +132,14 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     needs_human = bool(risk["hard"] or risk["truth"])
     if str(risk["risk"]) == "R3":
         reasons.append("R3/security changes require human handling")
-    if kilo is None:
+    if kilo is None or kilo_comment is None:
         reasons.append(f"waiting for Kilo Code Review on {head}")
     elif kilo_verdict is None:
         reasons.append("Kilo output is not a parseable kilo-verdict")
     else:
+        verdict_head = str(kilo_verdict.get("head_sha") or head)
+        if verdict_head != head:
+            reasons.append("Kilo verdict is not bound to the PR head")
         if int(kilo_verdict.get("critical") or 0) > 0:
             reasons.append("Kilo CRITICAL findings")
         if int(kilo_verdict.get("warning") or 0) > 0 and not waiver:
@@ -144,6 +161,8 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         "needs_human": needs_human,
         "kilo": {
             "present": kilo is not None,
+            "comment": kilo_comment is not None,
+            "source": "comment" if kilo_comment is not None else "check_run",
             "critical": int((kilo_verdict or {}).get("critical") or 0),
             "warning": int((kilo_verdict or {}).get("warning") or 0),
             "waived": waiver,

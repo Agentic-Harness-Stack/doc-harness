@@ -86,7 +86,8 @@ def evaluate(item: dict[str, Any]) -> dict[str, Any]:
         result["reasons"].append("review-gate is not successful on the head")
         return result
     try:
-        summary = json.loads(str(review.get("output", {}).get("text") or "{}"))
+        output = review.get("output") or {}
+        summary = json.loads(str(output.get("summary") or output.get("text") or "{}"))
     except ValueError:
         summary = {}
     if summary.get("hard") or summary.get("truth") or summary.get("needs_human"):

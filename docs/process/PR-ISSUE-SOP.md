@@ -1,4 +1,4 @@
-﻿# PR and Issue Triage SOP (v1)
+# PR and Issue Triage SOP (v1)
 
 > **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
@@ -404,5 +404,3 @@ Changes to this runbook follow the same process-change rules as other process
 documents. It is subordinate to `GOVERNANCE.md` and `WORKING-AGREEMENTS.md`; a
 conflict is a bug in this document, not an authorization to bypass the governing
 rules.
-
-

@@ -21,6 +21,7 @@ from typing import Any
 
 API = "https://api.github.com"
 KILO_APP = "kilo-code-bot"
+KILO_LOGIN = "kilo-code-bot[bot]"
 KILO_CHECK = "Kilo Code Review"
 REVIEW_CHECK = "review-gate"
 EVIDENCE_CHECK = "evidence"
@@ -183,7 +184,7 @@ def classify(paths: list[str]) -> dict[str, Any]:
     )
     is_test = any(_under(path, "tests") or "/tests/" in path for path in lowered)
     if hard:
-        risk = "R2a" if any(_under(path, prefix) for path in lowered for prefix in R2A_PREFIXES) else "R2b"
+        risk = "R2a"
     elif truth:
         risk = "R2b"
     elif any(path.startswith("docs/process/") for path in lowered):
@@ -217,6 +218,43 @@ def parse_kilo(text: str) -> dict[str, Any] | None:
         return None
     head, critical, warning = matches[0]
     return {"schema": "kilo-verdict-v1", "head_sha": head, "critical": int(critical), "warning": int(warning)}
+
+
+def parse_kilo_comment(body: str) -> dict[str, Any] | None:
+    if "<!-- kilo-review -->" not in body:
+        return None
+    status = re.search(r"\*\*Status:\*\*\s*([^|\n]+)", body)
+    if not status:
+        return None
+    critical = re.search(r"\|\s*\*{0,2}CRITICAL\*{0,2}\s*\|\s*(\d+)\s*\|", body)
+    warning = re.search(r"\|\s*\*{0,2}WARNING\*{0,2}\s*\|\s*(\d+)\s*\|", body)
+    warning_ids: list[str] = []
+    warning_block = body.split("#### WARNING", 1)
+    if len(warning_block) == 2:
+        section = warning_block[1].split("####", 1)[0]
+        warning_ids = [f"{path}:{line}" for path, line in re.findall(r"\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|", section)]
+    return {
+        "status": status.group(1).strip(),
+        "critical": int(critical.group(1)) if critical else None,
+        "warning": int(warning.group(1)) if warning else None,
+        "warning_ids": warning_ids,
+    }
+
+
+def find_kilo_comment(comments: list[dict[str, Any]], head_date: str = "") -> dict[str, Any] | None:
+    candidates = [
+        comment
+        for comment in comments
+        if str((comment.get("user") or {}).get("login")) == KILO_LOGIN
+        and "<!-- kilo-review -->" in str(comment.get("body") or "")
+    ]
+    if not candidates:
+        return None
+    comment = sorted(candidates, key=lambda item: str(item.get("updated_at") or item.get("created_at") or ""))[-1]
+    stamp = str(comment.get("updated_at") or comment.get("created_at") or "")
+    if head_date and stamp and stamp < head_date:
+        return None
+    return comment
 
 
 def find_check(runs: list[dict[str, Any]], name: str, head: str, *, app: str | None = None) -> dict[str, Any] | None:

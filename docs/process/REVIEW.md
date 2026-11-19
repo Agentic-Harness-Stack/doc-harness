@@ -1,4 +1,4 @@
-﻿# Review Checklist
+# Review Checklist
 
 > **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
 
@@ -79,19 +79,13 @@ reviewed.
 ## 9. Verdict
 
 - [ ] No unresolved blocking comments.
-- [ ] R2 PR: head-bound human approval + exact-head CI + `review-gate`; R2a also has an A7 report.
-- [ ] Regular PR: exact-head CI + Kilo clean + `review-gate`; no human approval for R0/R1.
-- [ ] Hard-protected PR: human merge after `review-gate`; truth documents may use the truth-integrator.
+- [ ] R2 PR: independent review with A6/A7 evidence + owner policy sign-off; no per-PR human approval.
+- [ ] Regular PR: independent review record + exact-head CI; agent review is the approval gate, not a human sign-off.
 - [ ] Governance change: owner instruction + independent review + sign-off record; 7-day comment period unless explicitly waived.
 - [ ] "Not reviewed" scope: ____________________.
 - [ ] Verdict: APPROVE / REQUEST_CHANGES / COMMENT.
 
 ## Agent review record
-
-`review-record: v1` is deprecated as merge evidence. The authoritative record is
-the exact-head `review-gate` check-run, produced from Kilo's `kilo-verdict-v1`
-output plus evidence and approvals. The template below is retained only for
-historical PRs.
 
 Post one `review-record: v1` on the exact head:
 
@@ -118,5 +112,3 @@ blocking: <count and links>
 Only `APPROVE` with `blocking: 0`, A6/A7 PASS, and Kilo C/W=0 authorizes merge.
 The owner retains hold/veto and R2 policy sign-off; this record is not a human
 approval.
-
-
