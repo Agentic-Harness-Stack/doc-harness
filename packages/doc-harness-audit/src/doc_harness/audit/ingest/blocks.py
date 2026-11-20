@@ -263,3 +263,35 @@ def _block_text_from_block(block: Block) -> str:
 
 def build_block_map(text: str, blocks: list[dict]) -> BlockMap:
     return BlockMap(text, blocks)
+
+
+_TABLE_RULE_CELL = re.compile(r"^:?-{3,}:?$")
+
+
+def table_shape(blocks: list[Block]) -> tuple[int, int]:
+    """Return ``(rows, cells)`` of table content a block map produced.
+
+    Structured inputs (DOCX) surface one ``table_cell`` block per cell, addressed
+    ``r<row>c<col>``; markdown surfaces one ``table_row`` block per source row.
+    Neither shape is extracted into facts or claims, so the counts exist to say
+    how much content the report skipped rather than to describe it.
+
+    Rule rows (``| --- | --- |``) are alignment syntax, not content, and are not
+    counted; they would otherwise inflate ``cells`` by one row per table.
+    """
+    markdown_rows: list[list[str]] = []
+    cell_addresses: set[str] = set()
+    for block in blocks:
+        if block.type == "table_cell" and block.table_cell:
+            cell_addresses.add(block.table_cell)
+        elif block.type == "table_row":
+            stripped = block.text.strip()
+            if not stripped.startswith("|"):
+                continue
+            row_cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            if row_cells and all(_TABLE_RULE_CELL.match(cell) for cell in row_cells if cell):
+                continue
+            markdown_rows.append(row_cells)
+    rows = len({address.split("c", 1)[0] for address in cell_addresses}) + len(markdown_rows)
+    cells = len(cell_addresses) + sum(len([cell for cell in row if cell]) for row in markdown_rows)
+    return rows, cells

@@ -155,6 +155,10 @@ def build_truth_report(
         limitations=[
             "This is a read-only contract/CLI skeleton; no truth or grounding check is implemented yet.",
             "A clean report would not mean the document is true; absence of findings is not evidence of truth.",
+            (
+                "table content is not extracted: table rows and cells are outside the fact and claim graphs, "
+                "so a table-only document cannot be read as audited"
+            ),
             "No LLM, network, source retrieval, or source write is used.",
         ],
     )
