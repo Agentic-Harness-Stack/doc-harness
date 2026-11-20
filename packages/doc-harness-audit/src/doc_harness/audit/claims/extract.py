@@ -21,7 +21,7 @@ from doc_harness.contracts import (
 
 from ..facts import build_fact_graph
 from ..ingest import extract
-from ..ingest.blocks import build_block_map, normalize_whitespace, quote_hash
+from ..ingest.blocks import build_block_map, normalize_whitespace, quote_hash, table_shape
 from .segment import claim_conditions, claim_modality, claim_polarity, classify_claim, split_sentences
 
 _SKIP_SECTION_CUES = ("评论", "批注", "comments", "revision", "修订记录")
@@ -171,6 +171,15 @@ def build_claim_graph(
             "|".join([fact_graph.document.sha256, *(claim.claim_id for claim in claims)]).encode("utf-8")
         ).hexdigest()[:16]
     )
+    table_rows, table_cells = table_shape(block_map.blocks)
+    if table_rows:
+        table_limitation = (
+            "table content is not extracted: "
+            f"{table_rows} table row(s) with {table_cells} cell(s) were skipped, "
+            "so a table-only document yields no claims"
+        )
+    else:
+        table_limitation = "table content is not extracted: table cells are outside the prose claim graph"
     return ClaimGraph(
         graph_id=graph_id,
         document=fact_graph.document,
@@ -180,6 +189,6 @@ def build_claim_graph(
             "claims are atomic surface sentences; coreference and implicit claims are not resolved",
             "evidence links record local Fact v2 mentions; they do not verify truth or source quality",
             "LLM/NLI evidence adjudication is intentionally absent in this deterministic slice",
-            "table cells are outside the prose claim graph for now",
+            table_limitation,
         ],
     )
