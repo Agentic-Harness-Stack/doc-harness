@@ -81,7 +81,6 @@ jobs:
           BASE_REF: origin/${{ github.base_ref }}
         run: python3 scripts/check_commits.py
   test:
-    if: github.event_name != 'pull_request' || matrix.os != 'windows-latest'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
