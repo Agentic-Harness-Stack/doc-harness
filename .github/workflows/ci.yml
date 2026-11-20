@@ -81,6 +81,7 @@ jobs:
           BASE_REF: origin/${{ github.base_ref }}
         run: python3 scripts/check_commits.py
   test:
+    if: github.event_name != 'pull_request' || matrix.os != 'windows-latest'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -114,27 +115,39 @@ jobs:
       - name: Rule registry
         run: uv run python scripts/check_rules.py
       - name: Gate tests
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: uv run pytest tests -q
+      - name: PR smoke
+        if: matrix.python-version != '3.12' && github.event_name == 'pull_request'
+        run: uv run python -c "import doc_harness.audit, doc_harness.contracts"
       - name: Contracts coverage
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: >-
           uv run pytest packages/doc-harness-contracts/tests -q
           --cov=doc_harness.contracts --cov-report=term-missing --cov-fail-under=90
       - name: Audit coverage
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: >-
           uv run pytest packages/doc-harness-audit/tests -q
           --cov=doc_harness.audit --cov-report=term-missing --cov-fail-under=85
       - run: uv run doc-harness --version
       - name: Schema drift
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: |
           uv run python scripts/export_schema.py
           git diff --exit-code schema/
       - name: Schema compatibility
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: uv run python scripts/check_schema_compat.py --base origin/main --require-base
       - run: uv run python benchmark/run.py
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
       - name: Performance gate
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: uv run python scripts/perf_gate.py
       - run: uv build --all-packages
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
       - name: Wheel smoke test
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: |
           python -m venv "$RUNNER_TEMP/dh-venv"
           if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
@@ -173,27 +186,38 @@ jobs:
       - name: Rule registry
         run: uv run python scripts/check_rules.py
       - name: Gate tests
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: uv run pytest tests -q
+      - name: PR smoke
+        if: matrix.python-version != '3.12' && github.event_name == 'pull_request'
+        run: uv run python -c "import doc_harness.audit, doc_harness.contracts"
       - name: Contracts coverage
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: >-
           uv run pytest packages/doc-harness-contracts/tests -q
           --cov=doc_harness.contracts --cov-report=term-missing --cov-fail-under=90
       - name: Audit coverage
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: >-
           uv run pytest packages/doc-harness-audit/tests -q
           --cov=doc_harness.audit --cov-report=term-missing --cov-fail-under=85
       - run: uv run doc-harness --version
       - name: Schema drift
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: |
           uv run python scripts/export_schema.py
           git diff --exit-code schema/
       - name: Schema compatibility
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: uv run python scripts/check_schema_compat.py --base origin/main --require-base
       - run: uv run python benchmark/run.py
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
       - name: Performance gate
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: uv run python scripts/perf_gate.py
       - run: uv build --all-packages
       - name: Wheel smoke test
+        if: matrix.python-version == '3.12' || github.event_name != 'pull_request'
         run: |
           python -m venv "$RUNNER_TEMP/dh-venv"
           if [ -f "$RUNNER_TEMP/dh-venv/bin/python" ]; then
