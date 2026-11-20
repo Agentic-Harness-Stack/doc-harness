@@ -198,3 +198,24 @@ def test_kilo_comment_parser_accepts_chinese_status():
     assert parsed is not None
     assert parsed["critical"] == 0
     assert parsed["warning"] == 2
+
+
+def test_hard_scope_is_narrow():
+    mod = load("agent_gate_common")
+    release = mod.classify(["docs/process/RELEASE-CHECKLIST.md"])
+    assert release["hard"] is False
+    assert release["risk"] == "R2b"
+    policy = mod.classify(["docs/process/UNIFIED-AGENT-WORKFLOW.md"])
+    assert policy["hard"] is True
+    assert policy["risk"] == "R2b"
+    audit = mod.classify(["packages/doc-harness-audit/src/x.py"])
+    assert audit["hard"] is False
+    assert audit["risk"] == "R2b"
+    contracts = mod.classify(["packages/doc-harness-contracts/src/x.py"])
+    assert contracts["hard"] is True
+    lock = mod.classify(["uv.lock"])
+    assert lock["hard"] is False
+    assert lock["risk"] == "R2b"
+    dependabot = mod.classify([".github/dependabot.yml"])
+    assert dependabot["hard"] is False
+    assert dependabot["risk"] == "R2b"
