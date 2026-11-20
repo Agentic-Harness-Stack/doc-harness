@@ -92,7 +92,10 @@ def main() -> int:
             continue
         try:
             ref = api("GET", f"/repos/{args.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='')}", token)
-            if not isinstance(ref, dict) or ref.get("object", {}).get("sha") != git_ok("rev-parse", f"origin/{branch}").strip():
+            if (
+                not isinstance(ref, dict)
+                or ref.get("object", {}).get("sha") != git_ok("rev-parse", f"origin/{branch}").strip()
+            ):
                 print(f"keep moved {branch}")
                 continue
             api("DELETE", f"/repos/{args.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='')}", token)
