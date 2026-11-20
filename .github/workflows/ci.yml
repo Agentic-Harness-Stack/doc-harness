@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      actions_only: ${{ steps.filter.outputs.actions_only }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,12 +33,15 @@ jobs:
           set -euo pipefail
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "actions_only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > /tmp/changed
-          code=false
+          code=false; actions_only=false
           if grep -Eq '^(\.github/workflows/|packages/|scripts/|tests/|schema/|pyproject.toml|uv.lock)' /tmp/changed; then code=true; fi
+          if [ "${GITHUB_ACTOR}" = "dependabot[bot]" ] && ! grep -Ev '^\.github/workflows/' /tmp/changed | grep -q .; then actions_only=true; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "actions_only=$actions_only" >> "$GITHUB_OUTPUT"
 
   pr-title:
     if: github.event_name == 'pull_request'
@@ -77,7 +81,7 @@ jobs:
 
   license:
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.actions_only != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -107,7 +111,7 @@ jobs:
         run: python3 scripts/check_commits.py
   test:
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.actions_only != 'true')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -259,10 +263,30 @@ jobs:
           "$PY" scripts/check_cli_smoke.py
           "$PY" scripts/check_cli_smoke.py --exe "$DH"
 
+  workflow-lint:
+    needs: changes
+    if: needs.changes.outputs.actions_only == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --quiet "PyYAML>=6,<7"
+      - run: |
+          python - <<'PY'
+          import glob
+          import yaml
+          for path in glob.glob(".github/workflows/*.yml"):
+              yaml.safe_load(open(path, encoding="utf-8"))
+          print("workflow YAML parsed")
+          PY
+
   gate:
     name: CI gate
     if: always()
-    needs: [changes, pr-title, dco, privacy, license, commit-lint, test, test-windows-313]
+    needs: [changes, workflow-lint, pr-title, dco, privacy, license, commit-lint, test, test-windows-313]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
