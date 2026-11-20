@@ -12,10 +12,12 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
-PROTECTED_PREFIXES = ("main", "dependabot/", "gh-pages", "release/")
+PROTECTED_NAMES = {"main", "HEAD", "gh-pages"}
+PROTECTED_PREFIXES = ("dependabot/", "release/")
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -64,14 +66,14 @@ def main() -> int:
     parser.add_argument("--repo")
     args = parser.parse_args()
     token = os.environ.get("GITHUB_TOKEN", "")
-    if args.apply and (not args.repo or not token):
-        print("--apply requires --repo and GITHUB_TOKEN")
+    if not args.repo or not token:
+        print("branch hygiene requires --repo and GITHUB_TOKEN to check open PRs")
         return 2
     git_ok("fetch", "origin", "--prune")
     branches = []
     for line in git_ok("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").splitlines():
         branch = line.removeprefix("origin/")
-        if branch in {"HEAD", "main"} or branch.startswith(PROTECTED_PREFIXES):
+        if branch in PROTECTED_NAMES or branch.startswith(PROTECTED_PREFIXES):
             continue
         branches.append(branch)
     active = open_prs(args.repo, token) if args.repo and token else set()
@@ -88,7 +90,15 @@ def main() -> int:
         if not args.apply:
             print(f"would delete {branch}")
             continue
-        api("DELETE", f"/repos/{args.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='')}", token)
+        try:
+            ref = api("GET", f"/repos/{args.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='')}", token)
+            if not isinstance(ref, dict) or ref.get("object", {}).get("sha") != git_ok("rev-parse", f"origin/{branch}").strip():
+                print(f"keep moved {branch}")
+                continue
+            api("DELETE", f"/repos/{args.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='')}", token)
+        except urllib.error.HTTPError as exc:
+            print(f"keep delete-failed {branch}: HTTP {exc.code}")
+            continue
         deleted += 1
         print(f"deleted {branch}")
     print(f"summary: candidates={len(branches)} deleted={deleted} apply={args.apply}")

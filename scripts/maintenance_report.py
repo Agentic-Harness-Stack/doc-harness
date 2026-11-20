@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -36,6 +37,28 @@ def get(path: str) -> object:
             return json.load(response)
     except urllib.error.HTTPError as exc:
         raise SystemExit(f"GET {path}: HTTP {exc.code}") from exc
+
+
+KILO_INPUT = re.compile(r"Input:\s*([\d.]+)\s*([KMB]?)", re.IGNORECASE)
+KILO_OUTPUT = re.compile(r"Output:\s*([\d.]+)\s*([KMB]?)", re.IGNORECASE)
+KILO_CACHED = re.compile(r"Cached:\s*([\d.]+)\s*([KMB]?)", re.IGNORECASE)
+UNIT = {"": 1, "K": 1000, "M": 1000000, "B": 1000000000}
+
+
+def _token(match: re.Match[str] | None) -> int:
+    if match is None:
+        return 0
+    return int(float(match.group(1)) * UNIT.get(match.group(2).upper(), 1))
+
+
+def parse_kilo_usage(body: str) -> dict[str, int] | None:
+    if "kilo-usage" not in body:
+        return None
+    return {
+        "input": _token(KILO_INPUT.search(body)),
+        "output": _token(KILO_OUTPUT.search(body)),
+        "cached": _token(KILO_CACHED.search(body)),
+    }
 
 
 def age_days(created_at: str, now: datetime | None = None) -> int:
@@ -98,8 +121,23 @@ def main() -> int:
         for run in gate_runs.get("workflow_runs", [])
         if datetime.fromisoformat(str(run["created_at"]).replace("Z", "+00:00")) >= cutoff
     )
+    kilo_usage = {"reviews": 0, "input": 0, "output": 0, "cached": 0}
+    numbers = sorted({int(pull["number"]) for pull in rows} | {int(pull["number"]) for pull in merged_rows})
+    for number in numbers:
+        comments = get(f"/repos/{repo}/issues/{number}/comments?per_page=100")
+        if not isinstance(comments, list):
+            continue
+        for comment in comments:
+            if str((comment.get("user") or {}).get("login")) != "kilo-code-bot[bot]":
+                continue
+            usage = parse_kilo_usage(str(comment.get("body") or ""))
+            if usage:
+                kilo_usage["reviews"] += 1
+                for key in ("input", "output", "cached"):
+                    kilo_usage[key] += usage[key]
     metrics = {
         "merged_last_30d": len(merged_rows),
+        "kilo_usage": kilo_usage,
         "median_lead_hours": median(lead_times),
         "merged_by": dict(merged_by),
         "review_gate_last_30d": dict(gate_counts),
@@ -125,6 +163,7 @@ def main() -> int:
         f"Median lead time (h): {metrics['median_lead_hours']}",
         f"Merged by: {metrics['merged_by']}",
         f"Review gate (30d): {metrics['review_gate_last_30d']}",
+        f"Kilo usage: {kilo_usage}",
         "",
     ]
     for row in stale:
