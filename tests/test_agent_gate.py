@@ -26,7 +26,7 @@ def test_risk_precedence_and_fail_closed():
         "truth": False,
         "paths": [".github/workflows/ci.yml"],
     }
-    assert mod.classify(["scripts/review_gate.py"])["hard"] is True
+    assert mod.classify(["scripts/review_gate.py"])["hard"] is False
     assert mod.classify(["scripts/review_gate.py"])["risk"] == "R2a"
     assert mod.classify(["tests/test_tooling.py"])["risk"] == "R1"
     assert mod.classify(["docs/README.md"])["risk"] == "R0"

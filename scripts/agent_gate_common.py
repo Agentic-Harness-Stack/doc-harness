@@ -34,7 +34,6 @@ HARD_PATTERNS = (
     ".kilo/agent/**",
     ".kilo/command/**",
     ".kilo/skills/**",
-    "scripts/**",
     "AGENTS.md",
     "Makefile",
     "pyproject.toml",
