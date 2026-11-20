@@ -11,7 +11,7 @@ Status: active after owner approval. Supersedes conflicting text in
 - The merge gate is deterministic CI plus an exact-head `review-gate` check.
 - R0/R1 auto-merge by the deterministic guardian after `CI gate` + Kilo clean.
 - R2 requires a head-bound human approval; R2a also requires an adversarial review report.
-- Hard-protected paths are merged by a human. Truth documents may be merged by
+- Hard-protected paths require head-bound approval; guardian bot-merges after exact-head review-gate success. Gate-critical changes also require adversarial review and post-merge canary. Truth documents may be merged by
   the protected truth-integrator with a separate identity.
 - Labels and free-text comments are not merge evidence.
 - QA verification is the deterministic evidence check by default; the QA verification agent runs only for
@@ -33,7 +33,7 @@ Status: active after owner approval. Supersedes conflicting text in
 - R2b: deploy, platform, packages, architecture/ADR/RFC, root build/config.
 - R3: security incidents; human only.
 - Unmatched paths are R2b (fail closed).
-- Hard-protected paths are always human-merged; R2a review requirements still
+- Hard-protected paths require approval; R2a review requirements still
   apply.
 
 ## Kilo
@@ -54,7 +54,7 @@ incident and pauses merges.
 
 ## Human boundary
 
-Humans: approve R2, merge hard-protected paths, handle R3/security, and execute
+Humans: approve R2, handle R3/security, and execute
 documented break-glass. Everything else is deterministic.
 
 ## Evidence
@@ -83,7 +83,7 @@ A process/workflow adoption PR may exceed 800 lines only when all hold:
 
 - the size:bootstrap label is present;
 - the PR body contains Bootstrap-Exception: YYYY-MM-DD with a future date;
-- the PR is owner-reviewed and the hard-protected files are human-merged.
+- the PR is owner-reviewed; hard-protected files are bot-merged after head-bound approval.
 
 This exception never applies to feature code. Remove the label and marker after the migration.
 
