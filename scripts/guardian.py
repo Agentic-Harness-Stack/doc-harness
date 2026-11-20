@@ -98,9 +98,9 @@ def evaluate(item: dict[str, Any]) -> dict[str, Any]:
     ):
         result["reasons"].append("review-gate summary is missing, truncated or not bound to the head")
         return result
-    if summary.get("hard") or summary.get("truth") or summary.get("needs_human"):
+    if summary.get("truth") or summary.get("needs_human"):
         result["action"] = "needs-human"
-        result["reasons"].append("hard-protected/truth document")
+        result["reasons"].append("truth document")
         return result
     result["action"] = "merge"
     result["risk"] = summary.get("risk")

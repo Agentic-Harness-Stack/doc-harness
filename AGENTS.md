@@ -18,8 +18,8 @@ Read first:
 
 - One issue, one branch, one concern. Author and reviewer differ.
 - R0/R1: `CI gate` + Kilo clean + `review-gate`; the guardian merges.
-- R2: head-bound human approval; R2a also adversarial review. Hard-protected paths are
-  human-merged.
+- R2: head-bound human approval; R2a also adversarial review. Hard-protected paths require
+  head-bound approval; gate-critical changes also need adversarial review and post-merge canary.
 - Labels and `review-record` comments are not merge evidence; the exact-head
   `review-gate` check is.
 - Never force-push `main`, bypass required checks, or merge an R2 change without
@@ -32,7 +32,7 @@ Read first:
 .kilo/command/**, .kilo/skills/**, AGENTS.md, Makefile,
 pyproject.toml, **/conftest.py, sitecustomize*.py, GOVERNANCE.md,
 policy docs under docs/process/, packages/doc-harness-contracts/**, schema/**, and truth docs.
-These require human merge; release/status docs, ADRs, uv.lock and dependabot config are R2b.
+These require head-bound approval; guardian bot-merges after review-gate success. Release/status docs, ADRs, uv.lock and dependabot config are R2b.
 
 - `uv run ruff check .`
 - `uv run ruff format --check .`

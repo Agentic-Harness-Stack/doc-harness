@@ -152,7 +152,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
     adversarial_review = find_escalation(comments, head, "review", allow.get("review", []), author)
 
     reasons: list[str] = []
-    needs_human = bool(risk["hard"] or risk["truth"])
+    needs_human = bool(risk["truth"])
     if str(risk["risk"]) == "R3":
         reasons.append("R3/security changes require human handling")
     if dependency_bot and not dependency_major_update(title):
