@@ -28,7 +28,9 @@ EVIDENCE_CHECK = "evidence"
 CI_GATE = "CI gate"
 
 HARD_PATTERNS = (
-    ".github/**",
+    ".github/workflows/**",
+    ".github/reviewers.yml",
+    ".github/actions/**",
     ".kilo/agent/**",
     ".kilo/command/**",
     ".kilo/skills/**",
@@ -36,14 +38,21 @@ HARD_PATTERNS = (
     "AGENTS.md",
     "Makefile",
     "pyproject.toml",
-    "uv.lock",
     "kilo.json",
     ".mcp.json",
     "**/conftest.py",
     "sitecustomize*.py",
     "usercustomize*.py",
     "GOVERNANCE.md",
-    "docs/process/**",
+    "docs/process/UNIFIED-AGENT-WORKFLOW.md",
+    "docs/process/MERGE-GUARDIAN.md",
+    "docs/process/REVIEW.md",
+    "docs/process/CI.md",
+    "docs/process/BRANCH-PROTECTION.md",
+    "docs/process/PR-ISSUE-SOP.md",
+    "docs/process/WORKING-AGREEMENTS.md",
+    "docs/process/WORKING-DISCIPLINE.md",
+    "docs/process/AGENT-TEAM.md",
     "docs/PROJECT-PANORAMA.md",
     "docs/PROJECT-MAP.*",
     "packages/doc-harness-contracts/**",
@@ -55,7 +64,6 @@ R2A_PREFIXES = (
     "scripts",
     "packages/doc-harness-contracts",
     "schema",
-    "docs/process",
 )
 R2B_PREFIXES = (
     "docs/architecture",
@@ -63,6 +71,7 @@ R2B_PREFIXES = (
     "docs/rfcs",
     "docs/reference",
     "docs/guides",
+    "docs/process",
     "docs/benchmarks",
     "benchmark",
     "packages",
@@ -210,12 +219,14 @@ def classify(paths: list[str]) -> dict[str, Any]:
     )
     is_test = any(_under(path, "tests") or "/tests/" in path for path in lowered)
     if hard:
-        risk = "R2a"
+        gate_paths = any(
+            _under(path, prefix)
+            for path in lowered
+            for prefix in (".github/workflows", "scripts", "packages/doc-harness-contracts", "schema")
+        )
+        risk = "R2a" if gate_paths else "R2b"
     elif truth:
         risk = "R2b"
-    elif any(path.startswith("docs/process/") for path in lowered):
-        risk = "R2a"
-        hard = True
     elif any(_under(path, prefix) for path in lowered for prefix in R2A_PREFIXES):
         risk = "R2a"
     elif any(_under(path, prefix) for path in lowered for prefix in R2B_PREFIXES):

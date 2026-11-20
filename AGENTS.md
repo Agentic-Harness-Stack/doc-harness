@@ -28,11 +28,11 @@ Read first:
 
 ## Hard-protected
 
-`.github/**`, `.kilo/agent/**`, `scripts/**`, `docs/process/**`, `GOVERNANCE.md`,
-`packages/doc-harness-contracts/**`, `schema/**`, `pyproject.toml`, `uv.lock`,
-`Makefile`, `AGENTS.md`, and truth documents. These require human merge.
-
-## Verification
+.github/workflows/**, .github/reviewers.yml, .github/actions/**, .kilo/agent/**,
+.kilo/command/**, .kilo/skills/**, scripts/**, AGENTS.md, Makefile,
+pyproject.toml, **/conftest.py, sitecustomize*.py, GOVERNANCE.md,
+policy docs under docs/process/, packages/doc-harness-contracts/**, schema/**, and truth docs.
+These require human merge; release/status docs, ADRs, uv.lock and dependabot config are R2b.
 
 - `uv run ruff check .`
 - `uv run ruff format --check .`
