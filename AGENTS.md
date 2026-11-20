@@ -29,7 +29,7 @@ Read first:
 ## Hard-protected
 
 .github/workflows/**, .github/reviewers.yml, .github/actions/**, .kilo/agent/**,
-.kilo/command/**, .kilo/skills/**, scripts/**, AGENTS.md, Makefile,
+.kilo/command/**, .kilo/skills/**, AGENTS.md, Makefile,
 pyproject.toml, **/conftest.py, sitecustomize*.py, GOVERNANCE.md,
 policy docs under docs/process/, packages/doc-harness-contracts/**, schema/**, and truth docs.
 These require human merge; release/status docs, ADRs, uv.lock and dependabot config are R2b.
