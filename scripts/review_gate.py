@@ -138,6 +138,9 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         )
     except Exception as exc:
         evidence = {"verdict": "FAIL", "reasons": [f"evidence error: {type(exc).__name__}"]}
+    size_atomic = int(evidence.get("size") or 0) > 800 and "size:atomic" in labels
+    if size_atomic and str(risk["risk"]) not in {"R2a", "R3"}:
+        risk["risk"] = "R2a"
     approval, approval_reasons = approval_for_head(reviews, head, author)
     approval_scope = find_approval_comment(comments, head, author)
     if approval_scope:
@@ -208,6 +211,7 @@ def evaluate_pr(pr_number_value: int) -> tuple[bool, str, dict[str, Any]]:
         "risk": risk["risk"],
         "dependency_bot": dependency_bot,
         "hard": risk["hard"],
+        "size_atomic": size_atomic,
         "truth": risk["truth"],
         "needs_human": needs_human,
         "kilo": {

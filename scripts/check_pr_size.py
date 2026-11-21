@@ -11,8 +11,8 @@ from datetime import date
 
 MAX_LINES = 800
 JUSTIFY_MIN = 400
-EXCLUDE_PREFIXES = ("schema/", "tests/fixtures/", "benchmark/public/cases/", "LICENSE-docs")
-EXCLUDE_FILES = {"uv.lock"}
+EXCLUDE_PREFIXES = (".kilo/claims/", "schema/", "tests/fixtures/", "benchmark/public/cases/", "LICENSE-docs")
+EXCLUDE_FILES = {"uv.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"}
 BOOTSTRAP_RE = re.compile(r"Bootstrap-Exception:\s*(\d{4}-\d{2}-\d{2})")
 
 
@@ -57,9 +57,12 @@ def main() -> int:
     print(f"PR size: {total} lines (excluding generated schema/fixtures/uv.lock/LICENSE-docs)")
     if total > MAX_LINES:
         if bootstrap_exception_allowed(labels, pr_body):
-            print("size:bootstrap exception is present and unexpired; owner merge still required")
+            print("size:bootstrap exception is present and unexpired; owner approval still required")
             return 0
-        print(f"FAIL: >{MAX_LINES} lines; split the PR or add a time-boxed size:bootstrap exception")
+        if "size:atomic" in labels:
+            print("size:atomic is present; review-gate will require adversarial review")
+            return 0
+        print(f"FAIL: >{MAX_LINES} lines; split the PR or add size:atomic with a rationale")
         return 1
     if total > JUSTIFY_MIN and "size:justified" not in labels:
         print(f"FAIL: >{JUSTIFY_MIN} lines requires the size:justified label and a split rationale")
