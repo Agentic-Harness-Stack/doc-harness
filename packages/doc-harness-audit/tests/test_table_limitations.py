@@ -78,3 +78,117 @@ def test_table_shape_ignores_rule_rows_and_prose() -> None:
     assert table_shape(prose) == (0, 0)
     rule_only = [Block(type="table_row", block_id="R1", start=0, end=9, text="| --- | --- |")]
     assert table_shape(rule_only) == (0, 0)
+
+
+def _cell(text: str, address: str, block_id: str) -> Block:
+    return Block(type="table_cell", block_id=block_id, start=0, end=1, text=text, table_cell=address)
+
+
+def _row(text: str, block_id: str = "R0") -> Block:
+    return Block(type="table_row", block_id=block_id, start=0, end=len(text), text=text)
+
+
+def test_table_shape_counts_every_structured_table_separately() -> None:
+    """Cell addresses restart per table, so two 2x2 tables are 4 rows, 8 cells."""
+    blocks = [
+        Block(type="table", block_id="T1", start=0, end=10, text="t"),
+        _cell("a", "r0c0", "C1"),
+        _cell("b", "r0c1", "C2"),
+        _cell("a", "r1c0", "C3"),
+        _cell("b", "r1c1", "C4"),
+        Block(type="paragraph", block_id="P1", start=10, end=12, text="prose"),
+        Block(type="table", block_id="T2", start=12, end=22, text="t"),
+        _cell("a", "r0c0", "C5"),
+        _cell("b", "r0c1", "C6"),
+        _cell("a", "r1c0", "C7"),
+        _cell("b", "r1c1", "C8"),
+    ]
+    assert table_shape(blocks) == (4, 8)
+
+
+def test_table_shape_counts_repeated_cell_block_ids_once() -> None:
+    """One block per cell: a duplicated id is the same cell, not a second one."""
+    blocks = [_cell("a", "r0c0", "C1"), _cell("a", "r0c0", "C1"), _cell("b", "r1c0", "C2")]
+    assert table_shape(blocks) == (2, 2)
+
+
+def test_table_shape_skips_the_one_dash_alignment_row() -> None:
+    blocks = [_row("| a | b |", "R1"), _row("| - | :-: |", "R2"), _row("| c | d |", "R3")]
+    assert table_shape(blocks) == (2, 4)
+
+
+def test_table_shape_counts_a_blank_row_but_not_its_empty_cells() -> None:
+    blocks = [_row("| a | b |", "R1"), _row("| | |", "R2")]
+    assert table_shape(blocks) == (2, 2)
+
+
+def test_table_shape_does_not_split_escaped_pipes_or_inline_code() -> None:
+    blocks = [_row(r"| a \| b | c |", "R1"), _row("| `A|B` | c |", "R2")]
+    assert table_shape(blocks) == (2, 4)
+
+
+def test_html_tables_are_counted_not_silently_clean(tmp_path: Path) -> None:
+    """`tr` loses cell boundaries unless they are kept, so an HTML table used to count as 0."""
+    source = _write(
+        tmp_path / "table.html",
+        "<h1>结果</h1><table><tr><th>节点</th><th>可用性</th></tr><tr><td>核心</td><td>99.9%</td></tr></table>",
+    )
+    graph = build_fact_graph(source)
+    table_lines = [line for line in graph.limitations if line.startswith("table content is not extracted")]
+    assert len(table_lines) == 1
+    assert "2 table row(s) with 4 cell(s) were skipped" in table_lines[0]
+
+
+def test_table_shape_keeps_a_multi_backtick_span_together() -> None:
+    blocks = [_row("| ``A|B`` | c |", "R1")]
+    assert table_shape(blocks) == (1, 2)
+
+
+def test_table_shape_counts_a_dash_only_data_row() -> None:
+    """Only the header position and the row below it can be a delimiter."""
+    blocks = [_row("| a | b |", "R1"), _row("| --- | --- |", "R2"), _row("| - | - |", "R3")]
+    assert table_shape(blocks) == (2, 4)
+
+
+def test_table_shape_does_not_count_empty_structured_cells() -> None:
+    blocks = [_cell("a", "r0c0", "C1"), _cell("  ", "r0c1", "C2"), _cell("c", "r1c0", "C3")]
+    assert table_shape(blocks) == (2, 2)
+
+
+def test_html_cell_containing_a_pipe_stays_one_cell(tmp_path: Path) -> None:
+    source = _write(
+        tmp_path / "pipe.html",
+        "<table><tr><th>A</th><th>B</th></tr><tr><td>a|b</td><td>1</td></tr></table>",
+    )
+    graph = build_fact_graph(source)
+    table_lines = [line for line in graph.limitations if line.startswith("table content is not extracted")]
+    assert len(table_lines) == 1
+    assert "2 table row(s) with 4 cell(s) were skipped" in table_lines[0]
+
+
+def test_table_shape_separates_adjacent_markdown_tables(tmp_path: Path) -> None:
+    """A blank line emits no block, so both tables' rows arrive in one run."""
+    source = _write(
+        tmp_path / "two-tables.md",
+        "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n| c | d |\n| --- | --- |\n| 3 | 4 |\n",
+    )
+    graph = build_fact_graph(source)
+    table_lines = [line for line in graph.limitations if line.startswith("table content is not extracted")]
+    assert len(table_lines) == 1
+    assert "4 table row(s) with 8 cell(s) were skipped" in table_lines[0]
+
+
+def test_table_shape_treats_an_unmatched_backtick_as_text() -> None:
+    blocks = [_row("| a ` b | c |", "R1")]
+    assert table_shape(blocks) == (1, 2)
+
+
+def test_html_cell_with_a_backslash_or_backtick_stays_one_cell(tmp_path: Path) -> None:
+    source = _write(
+        tmp_path / "chars.html",
+        "<table><tr><th>A</th><th>B</th></tr><tr><td>a\\b</td><td>c`d</td></tr></table>",
+    )
+    graph = build_fact_graph(source)
+    table_lines = [line for line in graph.limitations if line.startswith("table content is not extracted")]
+    assert len(table_lines) == 1
+    assert "2 table row(s) with 4 cell(s) were skipped" in table_lines[0]
