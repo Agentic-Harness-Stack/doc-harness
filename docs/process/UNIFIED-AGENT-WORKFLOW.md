@@ -77,6 +77,15 @@ and a 30-minute fallback. `guardian` reacts to CI/review-gate completion and a
 reviewed head into the current main; post-merge verification catches integration
 failures. A merge queue is the future option if strict up-to-date is required.
 
+## PR size
+
+- ≤400 changed lines: normal.
+- 401–800: size:justified with a rationale.
+- >800: size:atomic plus independent adversarial review; split only when the change is separable.
+
+Changed-line counting excludes .kilo/claims/**, lockfiles, generated schema,
+fixtures and benchmark cases. size:bootstrap is only for process migrations.
+
 ## Bootstrap exception
 
 A process/workflow adoption PR may exceed 800 lines only when all hold:

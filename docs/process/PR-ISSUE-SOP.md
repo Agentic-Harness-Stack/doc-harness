@@ -59,7 +59,7 @@ if no row matches, do not merge and report the ambiguity.
 | 3 | Latest CI run for the exact head is missing, pending, or its conclusion is not `success` (failure, cancelled, timed_out, neutral, skipped, action_required) | `status:blocked` | Comment the run/job status; wait | No |
 | 4 | `mergeable` is not true or `mergeable_state` is not `clean` | `status:blocked` | Comment the conflict/rebase request | No |
 | 5 | No linked issue (`Closes #`/`Refs #`), except Dependabot PRs | `status:blocked` | Comment the missing link | No |
-| 6 | Size >400 without `size:justified`; or >800 without a recorded bootstrap/signoff exception | `status:blocked` | Comment the size policy and the exact `check_pr_size.py` result | No |
+| 6 | Size >400 without `size:justified`/`size:atomic`; or >800 without `size:atomic` or a recorded bootstrap/signoff exception | `status:blocked` | Comment the size policy and the exact `check_pr_size.py` result | No |
 | 7 | DCO missing on a non-merge commit | `status:blocked` | Comment `git commit -s --amend` or rebase with sign-off | No |
 | 8 | No valid review record for the exact head, including malformed/contradictory records and a valid `COMMENT` with `blocking: 0` | `status:needs-review` | Run a read-only `qa-verifier` review and post its record | No |
 | 9 | Review record is `REQUEST_CHANGES`, or is `COMMENT` with `blocking: > 0` | `status:changes-requested` | Comment the blocking findings | No |
@@ -145,8 +145,9 @@ build when packages, contracts, schema, or dependencies change.
 ### 3.3 Size measurement
 
 Use `scripts/check_pr_size.py` as the source of truth: changed lines, exclusions
-(`schema/`, `tests/fixtures/`, `uv.lock`, `LICENSE-docs`), the 400/800 thresholds,
-and the `size:justified`/`size:bootstrap` labels. `size:bootstrap` is a one-time
+(`schema/`, `tests/fixtures/`, `.kilo/claims/`, lockfiles, `LICENSE-docs`), the 400/800 thresholds,
+and the `size:justified`/`size:atomic`/`size:bootstrap` labels. `size:atomic` keeps a
+logically indivisible change whole and requires adversarial review; `size:bootstrap` is a one-time
 exception; record the rationale in the PR body. `size:S/M/L` is a separate
 person-day estimate and is not a line-count gate.
 

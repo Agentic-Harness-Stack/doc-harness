@@ -60,7 +60,12 @@ def _is_doc(path: str) -> bool:
 def _size(base: str, head: str, rows: list[tuple[str, str]]) -> tuple[int, bool]:
     total = 0
     for _status, path in rows:
-        if path.startswith(("schema/", "tests/fixtures/", "benchmark/public/cases/")) or path in {"uv.lock"}:
+        if path.startswith((".kilo/claims/", "schema/", "tests/fixtures/", "benchmark/public/cases/")) or path in {
+            "uv.lock",
+            "package-lock.json",
+            "pnpm-lock.yaml",
+            "yarn.lock",
+        }:
             continue
         try:
             stat = git("diff", "--numstat", f"{base}...{head}", "--", path).strip()
@@ -125,9 +130,10 @@ def evaluate(
     size, too_many = _size(base, head, rows)
     if too_many:
         reasons.append("too many files")
-    if size > 800:
-        reasons.append("diff exceeds 800 lines")
-    elif size > 400 and "size:justified" not in labels:
+    atomic = "size:atomic" in labels
+    if size > 800 and not atomic and "size:bootstrap" not in labels:
+        reasons.append("diff exceeds 800 lines without size:atomic")
+    elif size > 400 and not atomic and "size:justified" not in labels:
         reasons.append("diff exceeds 400 lines without size:justified")
 
     signed = True
