@@ -38,6 +38,7 @@ class Block:
     table_cell: str | None = None
     paragraph_index: int | None = None
     anchored: bool = True
+    table_id: str | None = None
 
 
 @dataclass
@@ -207,6 +208,7 @@ class BlockMap:
                 section_path=path,
                 paragraph_index=paragraph_index,
                 anchored=doc_start is not None,
+                table_id=raw.get("table"),
             )
             paragraph_index += 1
             self.blocks.append(block)
@@ -265,33 +267,146 @@ def build_block_map(text: str, blocks: list[dict]) -> BlockMap:
     return BlockMap(text, blocks)
 
 
-_TABLE_RULE_CELL = re.compile(r"^:?-{3,}:?$")
+_TABLE_RULE_CELL = re.compile(r"^:?-+:?$")
+
+
+def _ends_with_separator(body: str) -> bool:
+    """True when ``body`` ends with an unescaped ``|`` (the outer pipe)."""
+    if not body.endswith("|"):
+        return False
+    backslashes = 0
+    for char in reversed(body[:-1]):
+        if char != "\\":
+            break
+        backslashes += 1
+    return backslashes % 2 == 0
+
+
+def _has_closing_run(body: str, start: int, run: int) -> bool:
+    """True when a backtick run of ``run`` starts at or after ``start``."""
+    index = start
+    while index < len(body):
+        if body[index] == "`":
+            length = 1
+            while index + length < len(body) and body[index + length] == "`":
+                length += 1
+            if length == run:
+                return True
+            index += length
+            continue
+        index += 1
+    return False
+
+
+def _split_table_row(text: str) -> list[str]:
+    """Split one table row into its cells.
+
+    Only unescaped ``|`` outside an inline-code span separates cells: ``\\|`` is
+    a literal pipe and ``a|b`` inside backticks is one cell. A code span closes
+    only on a backtick run of the same length that opened it, so ```` ``A|B`` ````
+    stays one cell. Empty cells keep their position so the count matches the
+    table's geometry; the caller decides whether an empty cell carries content.
+    """
+    body = text.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if _ends_with_separator(body):
+        body = body[:-1]
+    cells: list[str] = []
+    current: list[str] = []
+    index = 0
+    code_run = 0
+    while index < len(body):
+        char = body[index]
+        if char == "\\" and index + 1 < len(body):
+            current.append(body[index + 1])
+            index += 2
+            continue
+        if char == "`":
+            run = 1
+            while index + run < len(body) and body[index + run] == "`":
+                run += 1
+            if code_run == 0:
+                # An unmatched run is literal text in GFM; opening it would put
+                # every later separator inside "code" and undercount the row.
+                if _has_closing_run(body, index + run, run):
+                    code_run = run
+            elif run == code_run:
+                code_run = 0
+            current.append("`" * run)
+            index += run
+            continue
+        if char == "|" and code_run == 0:
+            cells.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    cells.append("".join(current).strip())
+    return cells
 
 
 def table_shape(blocks: list[Block]) -> tuple[int, int]:
     """Return ``(rows, cells)`` of table content a block map produced.
 
     Structured inputs (DOCX) surface one ``table_cell`` block per cell, addressed
-    ``r<row>c<col>``; markdown surfaces one ``table_row`` block per source row.
-    Neither shape is extracted into facts or claims, so the counts exist to say
-    how much content the report skipped rather than to describe it.
+    ``r<row>c<col>``; markdown and HTML surface one ``table_row`` block per source
+    row. Neither shape is extracted into facts or claims, so the counts exist to
+    say how much content the report skipped rather than to describe it.
 
-    Rule rows (``| --- | --- |``) are alignment syntax, not content, and are not
-    counted; they would otherwise inflate ``cells`` by one row per table.
+    The cell address restarts at ``r0c0`` for every table, so a structured cell
+    is identified by its position (owning table, address) and by its ``block_id``
+    rather than by the address alone -- otherwise two tables of the same geometry
+    collapse into one.
+
+    ``cells`` counts cells that hold text, for both shapes: an empty cell carries
+    no content, and the two shapes must not disagree about the same table. A
+    ``table_row`` of separators is skipped only where GFM allows a delimiter row
+    (the header position or directly below it), so a data row of dash placeholders
+    is still content. Rows that are entirely blank are outside this function's
+    reach for structured inputs -- the extractors drop them before the block map
+    exists -- so they are only counted for row-shaped inputs.
     """
-    markdown_rows: list[list[str]] = []
-    cell_addresses: set[str] = set()
+    rows = 0
+    cells = 0
+    # Structured cells: one block per cell, one table after another in block order.
+    table_index = -1
+    in_structured_table = False
+    seen_cell_ids: set[str] = set()
+    seen_structured_rows: set[tuple[int, str]] = set()
+    # Row-shaped inputs: position inside a table, which starts at the header row
+    # and is where the delimiter row may legally sit. Markdown tables carry their
+    # own id (a blank line emits no block, so adjacency alone cannot separate two
+    # tables); anything else falls back to a run counter.
+    row_position = 0
+    positions: dict[str, int] = {}
     for block in blocks:
         if block.type == "table_cell" and block.table_cell:
-            cell_addresses.add(block.table_cell)
+            if not in_structured_table:
+                table_index += 1
+                in_structured_table = True
+            if block.block_id not in seen_cell_ids:
+                seen_cell_ids.add(block.block_id)
+                if block.text.strip():
+                    cells += 1
+            seen_structured_rows.add((table_index, block.table_cell.split("c", 1)[0]))
+            row_position = 0
         elif block.type == "table_row":
-            stripped = block.text.strip()
-            if not stripped.startswith("|"):
+            in_structured_table = False
+            if block.table_id:
+                row_position = positions.get(block.table_id, 0)
+            row_cells = _split_table_row(block.text)
+            if row_position <= 1 and any(row_cells) and all(_TABLE_RULE_CELL.match(cell) for cell in row_cells if cell):
+                row_position += 1
+                if block.table_id:
+                    positions[block.table_id] = row_position
                 continue
-            row_cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-            if row_cells and all(_TABLE_RULE_CELL.match(cell) for cell in row_cells if cell):
-                continue
-            markdown_rows.append(row_cells)
-    rows = len({address.split("c", 1)[0] for address in cell_addresses}) + len(markdown_rows)
-    cells = len(cell_addresses) + sum(len([cell for cell in row if cell]) for row in markdown_rows)
-    return rows, cells
+            rows += 1
+            cells += sum(1 for cell in row_cells if cell)
+            row_position += 1
+            if block.table_id:
+                positions[block.table_id] = row_position
+        else:
+            in_structured_table = False
+            row_position = 0
+    return len(seen_structured_rows) + rows, cells
