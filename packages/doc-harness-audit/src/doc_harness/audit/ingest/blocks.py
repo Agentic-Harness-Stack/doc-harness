@@ -304,8 +304,10 @@ def _split_table_row(text: str) -> list[str]:
     Only unescaped ``|`` outside an inline-code span separates cells: ``\\|`` is
     a literal pipe and ``a|b`` inside backticks is one cell. A code span closes
     only on a backtick run of the same length that opened it, so ```` ``A|B`` ````
-    stays one cell. Empty cells keep their position so the count matches the
-    table's geometry; the caller decides whether an empty cell carries content.
+    stays one cell. Inside a code span a backslash is literal (GFM does not process
+    escapes there), so a cell like `` `C:\\` `` closes at that backtick.
+    Empty cells keep their position so the count matches the table's geometry; the
+    caller decides whether an empty cell carries content.
     """
     body = text.strip()
     if body.startswith("|"):
@@ -318,7 +320,10 @@ def _split_table_row(text: str) -> list[str]:
     code_run = 0
     while index < len(body):
         char = body[index]
-        if char == "\\" and index + 1 < len(body):
+        if char == "\\" and index + 1 < len(body) and code_run == 0:
+            # Outside a code span the backslash escapes the next character. Inside
+            # one it is literal text, so it must not consume the backtick that
+            # closes the span -- that left ``code_run`` stuck open for the row.
             current.append(body[index + 1])
             index += 2
             continue
@@ -346,6 +351,22 @@ def _split_table_row(text: str) -> list[str]:
     return cells
 
 
+_MARKDOWN_TABLE_PREFIX = "md-table-"
+
+
+def _carries_delimiter_row(block: Block) -> bool:
+    """True only for a row from a GFM table, the one dialect with delimiter rows.
+
+    ``extract_html`` stamps ``html-table-<n>`` so each table keeps its own run, so
+    the id alone cannot say whether a row may be a delimiter: the dialect prefix
+    can. A row with no id at all (a hand-built block list) is read as markdown,
+    which is the shape markdown and the run-counter fallback both produce.
+    """
+    if block.table_id is None:
+        return True
+    return block.table_id.startswith(_MARKDOWN_TABLE_PREFIX)
+
+
 def table_shape(blocks: list[Block]) -> tuple[int, int]:
     """Return ``(rows, cells)`` of table content a block map produced.
 
@@ -360,12 +381,12 @@ def table_shape(blocks: list[Block]) -> tuple[int, int]:
     collapse into one.
 
     ``cells`` counts cells that hold text, for both shapes: an empty cell carries
-    no content, and the two shapes must not disagree about the same table. A
-    ``table_row`` of separators is skipped only where GFM allows a delimiter row
-    (the header position or directly below it), so a data row of dash placeholders
-    is still content. Rows that are entirely blank are outside this function's
-    reach for structured inputs -- the extractors drop them before the block map
-    exists -- so they are only counted for row-shaped inputs.
+    no content, and the two shapes must not disagree about the same table. Only a
+    GFM row can be a delimiter row, and only at the header position or directly
+    below it; HTML has no delimiter rows at all, so an HTML data row of dash
+    placeholders is content. Rows that are entirely blank are outside this
+    function's reach for structured inputs -- the extractors drop them before the
+    block map exists -- so they are only counted for row-shaped inputs.
     """
     rows = 0
     cells = 0
@@ -375,9 +396,10 @@ def table_shape(blocks: list[Block]) -> tuple[int, int]:
     seen_cell_ids: set[str] = set()
     seen_structured_rows: set[tuple[int, str]] = set()
     # Row-shaped inputs: position inside a table, which starts at the header row
-    # and is where the delimiter row may legally sit. Markdown tables carry their
-    # own id (a blank line emits no block, so adjacency alone cannot separate two
-    # tables); anything else falls back to a run counter.
+    # and is where the delimiter row may legally sit. Both extractors stamp a
+    # per-table id, because adjacency alone cannot separate two tables -- nothing
+    # emits a block for the blank line between them, and a fence emits no row.
+    # Rows without an id fall back to one run counter.
     row_position = 0
     positions: dict[str, int] = {}
     for block in blocks:
@@ -396,7 +418,12 @@ def table_shape(blocks: list[Block]) -> tuple[int, int]:
             if block.table_id:
                 row_position = positions.get(block.table_id, 0)
             row_cells = _split_table_row(block.text)
-            if row_position <= 1 and any(row_cells) and all(_TABLE_RULE_CELL.match(cell) for cell in row_cells if cell):
+            if (
+                _carries_delimiter_row(block)
+                and row_position <= 1
+                and any(row_cells)
+                and all(_TABLE_RULE_CELL.match(cell) for cell in row_cells if cell)
+            ):
                 row_position += 1
                 if block.table_id:
                     positions[block.table_id] = row_position
