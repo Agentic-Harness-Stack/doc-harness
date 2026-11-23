@@ -26,6 +26,7 @@ READ_ONLY_SUFFIXES = frozenset({".pdf"})
 
 _HTML_TR_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.IGNORECASE | re.DOTALL)
 _HTML_CELL_RE = re.compile(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", re.IGNORECASE | re.DOTALL)
+_HTML_TABLE_RE = re.compile(r"<table\b", re.IGNORECASE)
 
 
 def _clean(s: str) -> str:
@@ -191,9 +192,14 @@ def extract_markdown(text: str) -> list[dict]:
                 blocks.append({"type": "code", "text": "\n".join(code_buf)})
                 code_buf = []
                 in_code = False
+                # A table cannot continue across a fence: the next pipe row starts
+                # a new table, not the one before the block.
+                in_table = False
             else:
                 flush_para()
                 in_code = True
+                # Same on the way in: the fence ends the table it follows.
+                in_table = False
             continue
         if in_code:
             code_buf.append(line)
@@ -225,6 +231,9 @@ def extract_markdown(text: str) -> list[dict]:
                 in_table = True
             blocks.append({"type": "table_row", "text": _clean(line), "table": f"md-table-{table_count}"})
             continue
+        # Prose between pipe rows (a caption, a stray paragraph) ends the table, so
+        # a table after it gets its own id instead of resuming this one's run.
+        in_table = False
         para_buf.append(line)
     flush_para()
     if code_buf:
@@ -258,11 +267,22 @@ def _html_blocks_without_parser(text: str) -> list[dict]:
     """
     blocks: list[dict] = []
     cursor = 0
+    table_count = 0
     for match in _HTML_TR_RE.finditer(text):
-        blocks.extend(_html_paragraph_blocks(text[cursor : match.start()]))
+        gap = text[cursor : match.start()]
+        blocks.extend(_html_paragraph_blocks(gap))
+        # Count the tables opened since the previous row so each table's rows
+        # share an id of their own instead of one document-wide run.
+        table_count += len(_HTML_TABLE_RE.findall(gap))
         cell_texts = [_table_cell_text(cell) for cell in _HTML_CELL_RE.findall(match.group(1))]
         if any(cell_texts):
-            blocks.append({"type": "table_row", "text": "| " + " | ".join(cell_texts) + " |"})
+            blocks.append(
+                {
+                    "type": "table_row",
+                    "text": "| " + " | ".join(cell_texts) + " |",
+                    "table": f"html-table-{table_count or 1}",
+                }
+            )
         cursor = match.end()
     blocks.extend(_html_paragraph_blocks(text[cursor:]))
     return blocks
@@ -277,6 +297,8 @@ def extract_html(text: str) -> list[dict]:
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
     blocks: list[dict] = []
+    table_count = 0
+    table_index: dict[int, int] = {}
     for el in soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "blockquote", "tr"]):
         txt = _clean(el.get_text(" ", strip=True))
         if not txt:
@@ -293,7 +315,17 @@ def extract_html(text: str) -> list[dict]:
             cell_texts = [_table_cell_text(cell.get_text(" ", strip=True)) for cell in el.find_all(["td", "th"])]
             if cell_texts:
                 txt = "| " + " | ".join(cell_texts) + " |"
-            blocks.append({"type": "table_row", "text": txt})
+            # Rows carry the id of their own table, so one table's geometry never
+            # resumes another's. The ``html-table-`` prefix also tells the shape
+            # count that HTML has no delimiter row to skip.
+            owner = el.find_parent("table")
+            if owner is not None and id(owner) not in table_index:
+                table_count += 1
+                table_index[id(owner)] = table_count
+            block: dict = {"type": "table_row", "text": txt}
+            if owner is not None:
+                block["table"] = f"html-table-{table_index[id(owner)]}"
+            blocks.append(block)
         else:
             blocks.append({"type": "paragraph", "text": txt})
     return blocks

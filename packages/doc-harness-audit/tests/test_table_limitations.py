@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from doc_harness.audit._vendor.tech_deai.extract_text import extract_html, extract_markdown
 from doc_harness.audit.claims import build_claim_graph
 from doc_harness.audit.facts import build_fact_graph
-from doc_harness.audit.ingest.blocks import Block, table_shape
+from doc_harness.audit.ingest.blocks import Block, BlockMap, table_shape
 from doc_harness.audit.truth import build_truth_report
 
 TABLE_ONLY = "# 结果\n\n| 节点 | 可用性 |\n| --- | --- |\n| 核心 | 99.9% |\n| 边缘 | 99.9% |\n"
@@ -184,11 +185,64 @@ def test_table_shape_treats_an_unmatched_backtick_as_text() -> None:
 
 
 def test_html_cell_with_a_backslash_or_backtick_stays_one_cell(tmp_path: Path) -> None:
+    """These two cells only stay one cell because the extractor escapes each char.
+
+    ``a\\|b`` pins the backslash doubling (without it the added escape pairs with
+    the source backslash and frees the pipe) and ``a` ``/`` b` `` pins the backtick
+    escape (unescaped they pair into one span that swallows the separator). A cell
+    like ``a\\b`` pins neither: it counts the same however the escapes are written.
+    """
     source = _write(
         tmp_path / "chars.html",
-        "<table><tr><th>A</th><th>B</th></tr><tr><td>a\\b</td><td>c`d</td></tr></table>",
+        "<table><tr><th>A</th><th>B</th></tr><tr><td>a\\|b</td><td>1</td></tr><tr><td>a`</td><td>b`</td></tr></table>",
     )
     graph = build_fact_graph(source)
     table_lines = [line for line in graph.limitations if line.startswith("table content is not extracted")]
     assert len(table_lines) == 1
-    assert "2 table row(s) with 4 cell(s) were skipped" in table_lines[0]
+    assert "3 table row(s) with 6 cell(s) were skipped" in table_lines[0]
+
+
+def test_table_shape_counts_two_tables_split_by_a_caption_line() -> None:
+    """A caption line is a paragraph, not a blank line: it still ends the table."""
+    text = "| a | b |\n| --- | --- |\n| 1 | 2 |\nTable 1: caption\n| c | d |\n| --- | --- |\n| 3 | 4 |\n"
+    blocks = BlockMap(text, extract_markdown(text)).blocks
+    ids = [block.table_id for block in blocks if block.type == "table_row"]
+    assert ids[:3] != ids[3:], "the second table must not resume the first one's run"
+    assert table_shape(blocks) == (4, 8)
+
+
+def test_table_shape_counts_two_tables_split_by_a_fence() -> None:
+    text = "| a | b |\n| --- | --- |\n| 1 | 2 |\n```\ncode\n```\n| c | d |\n| --- | --- |\n| 3 | 4 |\n"
+    blocks = BlockMap(text, extract_markdown(text)).blocks
+    assert table_shape(blocks) == (4, 8)
+
+
+def test_table_shape_closes_a_code_span_on_an_escaped_backtick() -> None:
+    """A backslash is literal inside a code span, so the next backtick closes it."""
+    blocks = [_row(r"| `C:\` | 5 |", "R1")]
+    assert table_shape(blocks) == (1, 2)
+
+
+def test_table_shape_counts_an_html_dash_row_at_the_header_position() -> None:
+    """HTML has no delimiter rows, so a ``<td>-</td>`` row is content, however early."""
+    blocks = [_row("| - | - |", "R1"), _row("| a | b |", "R2"), _row("| 1 | 2 |", "R3")]
+    blocks = [
+        Block(type="table_row", block_id=block.block_id, start=0, end=1, text=block.text, table_id="html-table-1")
+        for block in blocks
+    ]
+    assert table_shape(blocks) == (3, 6)
+
+
+def test_html_tables_do_not_share_one_row_run(tmp_path: Path) -> None:
+    """Adjacent tables share no block between them, so only an id can split the run."""
+    source = _write(
+        tmp_path / "two-html-tables.html",
+        "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>"
+        "<table><tr><th>C</th><th>D</th></tr><tr><td>3</td><td>4</td></tr></table>",
+    )
+    ids = [block["table"] for block in extract_html(source.read_text(encoding="utf-8")) if block["type"] == "table_row"]
+    assert ids == ["html-table-1", "html-table-1", "html-table-2", "html-table-2"]
+    graph = build_fact_graph(source)
+    table_lines = [line for line in graph.limitations if line.startswith("table content is not extracted")]
+    assert len(table_lines) == 1
+    assert "4 table row(s) with 8 cell(s) were skipped" in table_lines[0]
