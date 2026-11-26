@@ -21,7 +21,7 @@ permissions:
 jobs:
   change-harness-verdict:
     if: github.event.workflow_run.conclusion == 'success'
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verdict.yml@347467245a5394e06957299be56abbdbe77b0615
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verdict.yml@50b5ab40d2d1ddc84ad76ca67070312176a8b6b0
     with:
       mode: shadow
       autonomy: R0
