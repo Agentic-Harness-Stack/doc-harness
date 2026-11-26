@@ -21,10 +21,10 @@ permissions:
 jobs:
   change-harness-verdict:
     if: github.event.workflow_run.conclusion == 'success'
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verdict.yml@81573b362055cbb2193cd3cdd9233480f21d3594
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verdict.yml@95e7a4518532f3b8898eb7b9a608843256b31e6d
     with:
       mode: shadow
-      autonomy: R0
+      autonomy: R1
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
     secrets:
