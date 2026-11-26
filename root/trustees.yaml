@@ -1,0 +1,20 @@
+schema: change-harness/root-trustees/v0.1
+mode: solo
+threshold: 1
+trustees:
+  - id: ralf003
+    kind: human
+    key_id: doc-harness-root-2026-01
+    public_key_file: root/trustees.public.pem
+    fingerprint: "0e:82:f9:db:31:aa:ad:89:08:ae:b7:37:5e:38:e4:6f:15:36:5e:6a:3d:df:88:e1:15:ec:21:f9:3e:dc:b2:eb"
+    key_custody: managed-local
+    backup: recovery-phrase
+    roles:
+      - root
+      - c0-approver
+      - revoker
+      - freeze
+created_at: "2026-11-26T12:40:53Z"
+ceremony: docs/design/root-ceremony.md
+notes: >
+  Doc-harness pilot root for the final onboarding shape. Private key is outside the repository.
