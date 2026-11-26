@@ -23,7 +23,8 @@
       "timeout": 600
     },
     "tests": {
-      "command": "uv run pytest",
+      "command": "uv run pytest --junitxml=.junit.xml",
+      "junit": ".junit.xml",
       "timeout": 1200
     }
   },
