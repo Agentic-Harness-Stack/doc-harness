@@ -42,6 +42,10 @@ Format: Keep a Changelog; versioning: SemVer.
 
 ### Changed
 
+- `doc-harness-audit` declares `beautifulsoup4` (MIT), so the HTML ingest path
+  is the structured one: `h1`–`h6`, `li`, and `blockquote` come back as blocks
+  and facts keep their `section_path`. The parser-less fallback is unchanged and
+  still used if the import is unavailable.
 - `audit --ledger` marks `fact_fidelity` as `partial` instead of
   `not_applicable`; it does not verify truth.
 - Schema generation and compatibility checks run in CI; Windows and Linux test
