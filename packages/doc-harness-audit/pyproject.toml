@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Doc-Harness contributors" }]
 dependencies = [
+  "beautifulsoup4>=4.12",
   "doc-harness-contracts",
   "docx-revisions>=0.1.5",
   "pydantic>=2.7",
