@@ -35,9 +35,7 @@ def test_change_harness_owns_the_gate_workflows() -> None:
     assert not (workflows / "guardian.yml").exists()
     assert not (workflows / "review-gate.yml").exists()
     assert not (ROOT / ".github" / "reviewers.yml").exists()
-    assert "pull_request_target" not in (
-        workflows / "change-harness-pr.yml"
-    ).read_text(encoding="utf-8")
+    assert "pull_request_target" not in (workflows / "change-harness-pr.yml").read_text(encoding="utf-8")
 
 
 def test_public_reviewer_keys_only() -> None:
