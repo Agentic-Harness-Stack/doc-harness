@@ -24,9 +24,7 @@ HTML = (
 
 
 def test_extract_html_keeps_headings_as_blocks() -> None:
-    headings = [
-        (block["level"], block["text"]) for block in extract_html(HTML) if block["type"] == "heading"
-    ]
+    headings = [(block["level"], block["text"]) for block in extract_html(HTML) if block["type"] == "heading"]
     assert headings == [(1, "性能结果"), (2, "容量")]
 
 
