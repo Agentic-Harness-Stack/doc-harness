@@ -5,7 +5,7 @@
     "valid_from":  "2026-11-26T12:40:53Z",
     "valid_until":  "2027-02-24T12:40:53Z",
     "reuse":  {
-                  "ref":  "95e7a4518532f3b8898eb7b9a608843256b31e6d",
+                  "ref":  "785b4bfbf5382f8c2254e050ee34ffe00d1e5149",
                   "repository":  "Agentic-Harness-Stack/change-harness"
               },
     "apps":  {
