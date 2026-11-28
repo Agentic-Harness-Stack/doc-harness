@@ -27,6 +27,7 @@ from .errors import DocHarnessError
 from .fact import FactGraph, FactKind, Polarity, ProtectedFact
 from .issue import Issue
 from .l3 import L3Proposal
+from .lead_packet import LeadPacket, PacketEvidence, PacketItem
 from .ledger import Fact, FactLedger, FactType, Source, SourceKind
 from .report import AuditReport, load_report, upcast_v1, validate_report
 from .rewrite import (
@@ -88,7 +89,10 @@ __all__ = [
     "GroundingStatus",
     "Issue",
     "L3Proposal",
+    "LeadPacket",
     "NeedsHuman",
+    "PacketEvidence",
+    "PacketItem",
     "Polarity",
     "Policy",
     "ProtectedFact",

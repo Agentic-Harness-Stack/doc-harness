@@ -1,9 +1,4 @@
-"""Build and render read-only truth reports.
-
-This module is the contract-and-CLI skeleton. Grounding checks are added in the
-follow-up implementation PR; until then every check is reported as
-``not_audited`` rather than silently passing.
-"""
+"""Build and render read-only truth reports."""
 
 from __future__ import annotations
 
@@ -12,7 +7,7 @@ import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from doc_harness.contracts import (
     ClaimGraph,
@@ -29,16 +24,37 @@ from doc_harness.contracts import (
 from ..claims import build_claim_graph
 from ..facts import build_fact_graph
 from ..ingest import extract
+from .checks import (
+    date_sanity,
+    invalid_dates,
+    numeric_inconsistencies,
+    percentage_sanity,
+    range_sanity,
+)
 
 _COVERAGE = [
-    TruthCoverageItem(check_id="T1", status="not_audited", reason="numeric consistency check is not implemented yet"),
-    TruthCoverageItem(check_id="T2", status="not_audited", reason="unit/range/percentage check is not implemented yet"),
-    TruthCoverageItem(check_id="T3", status="not_audited", reason="date validity check is not implemented yet"),
-    TruthCoverageItem(check_id="T4", status="not_audited", reason="claim grounding is not implemented yet"),
-    TruthCoverageItem(check_id="T5", status="not_audited", reason="cross-claim contradiction is not implemented yet"),
-    TruthCoverageItem(check_id="T6", status="not_audited", reason="absolute-claim analysis is not implemented yet"),
-    TruthCoverageItem(check_id="T7", status="not_audited", reason="roadmap-vs-status conflict is not implemented yet"),
-    TruthCoverageItem(check_id="T8", status="not_audited", reason="rewrite preservation is not implemented yet"),
+    TruthCoverageItem(
+        check_id="T1",
+        status="partial",
+        scope="numbers/percentages with an extracted metric/entity/unit/dimension and matching scope",
+        reason="entity-only facts, coreference, and cross-section normalization are not resolved",
+    ),
+    TruthCoverageItem(
+        check_id="T2",
+        status="partial",
+        scope="reversed ranges and share/coverage percentages outside 0–100%",
+        reason="unit conflicts stay in the ledger rules; growth rates are excluded",
+    ),
+    TruthCoverageItem(
+        check_id="T3",
+        status="partial",
+        scope="invalid canonical dates",
+        reason="chronological ordering and relative-time normalization are not checked",
+    ),
+    TruthCoverageItem(check_id="T4", status="not_audited", reason="claim grounding is not implemented in this slice"),
+    TruthCoverageItem(check_id="T5", status="not_audited", reason="cross-claim contradiction is not implemented"),
+    TruthCoverageItem(check_id="T6", status="not_audited", reason="absolute-claim analysis is not implemented"),
+    TruthCoverageItem(check_id="T7", status="not_audited", reason="roadmap-vs-status conflict is not implemented"),
 ]
 
 
@@ -53,7 +69,11 @@ def _verdict(
 ) -> TruthVerdict:
     """Compute the verdict and counters from coverage, findings, and grounding.
 
-    ``clean`` requires every item to be ``audited`` and zero findings.
+    ``clean`` is only possible when every check is ``audited`` and there are no
+    findings. Any ``partial``/``not_audited``/``skipped``/``abstained`` coverage
+    keeps the report in ``review``; it never becomes a pass. The ``clean``
+    branch stays in place for future completeness even though T4–T8 currently
+    make it unreachable.
     """
     grounding_items = grounding or []
     p0 = sum(1 for finding in findings if finding.severity == "P0")
@@ -67,7 +87,7 @@ def _verdict(
         status = "blocked"
     elif not audited:
         status = "not_audited"
-    elif incomplete or findings:
+    elif incomplete or p1 or p2 or findings:
         status = "review"
     else:
         status = "clean"
@@ -90,9 +110,14 @@ def _report_id(
     findings: list[TruthFinding],
     coverage: list[TruthCoverageItem],
     grounding: list[ClaimGrounding],
+    *,
+    mode: str = "deterministic",
+    candidate_sha256: str = "",
 ) -> str:
     payload = {
         "document_sha256": document_sha256,
+        "mode": mode,
+        "candidate_sha256": candidate_sha256,
         "policy": policy.model_dump(mode="json"),
         "findings": [finding.model_dump(mode="json") for finding in findings],
         "coverage": [item.model_dump(mode="json") for item in coverage],
@@ -102,65 +127,130 @@ def _report_id(
     return "TR-" + _sha(serialized)[:16]
 
 
+def _downgrade_single_span_p1(findings: list[TruthFinding], policy: TruthPolicy) -> list[TruthFinding]:
+    if not policy.require_two_spans_for_p1:
+        return findings
+    adjusted: list[TruthFinding] = []
+    for finding in findings:
+        if finding.severity == "P1" and len(finding.spans) < 2:
+            adjusted.append(finding.model_copy(update={"severity": "P2"}))
+        else:
+            adjusted.append(finding)
+    return adjusted
+
+
 def build_truth_report(
     path: str | Path,
     *,
     policy: TruthPolicy | None = None,
     fact_graph: FactGraph | None = None,
     claim_graph: ClaimGraph | None = None,
+    text: str | None = None,
+    blocks: list[dict] | None = None,
 ) -> TruthReport:
-    """Build a read-only truth report with explicit not-audited coverage.
+    """Build a deterministic truth/grounding report.
 
-    ``fact_graph`` and ``claim_graph`` may be supplied by callers that already
-    extracted them, which avoids a second extraction pass.
+    The report is read-only. It never writes the source, calls an LLM, or uses the
+    network. A clean report means every check was audited and no deterministic
+    inconsistency was found; it does not mean the document is true.
+
+    ``text`` and ``blocks`` may be supplied together to skip re-reading and
+    re-parsing the source. Supplied graphs are validated against the supplied (or
+    freshly extracted) current text; stale graphs and empty sha256 are rejected.
     """
     path = Path(path)
     policy = policy or TruthPolicy()
-    if fact_graph is not None and claim_graph is not None:
-        for graph in (fact_graph, claim_graph):
-            if Path(graph.document.path).resolve() != path.resolve():
-                raise ValueError("supplied graph document path does not match the report path")
-        if fact_graph.document.sha256 != claim_graph.document.sha256:
-            raise ValueError("supplied fact_graph/claim_graph document sha256 mismatch")
-    if fact_graph is None or claim_graph is None:
+    if (text is None) != (blocks is None):
+        raise ValueError("supplied text and blocks must be provided together")
+    if text is None:
         text, blocks = extract(path)
-        if fact_graph is None:
-            fact_graph = build_fact_graph(path, text=text, blocks=blocks)
-        if claim_graph is None:
-            claim_graph = build_claim_graph(path, text=text, blocks=blocks, fact_graph=fact_graph)
+    current_sha = _sha(text)
+    for graph in (fact_graph, claim_graph):
+        if graph is None:
+            continue
+        if Path(graph.document.path).resolve() != path.resolve():
+            raise ValueError("supplied graph document path does not match the report path")
+        if not graph.document.sha256:
+            raise ValueError("supplied graph is missing a document sha256")
+        if graph.document.sha256 != current_sha:
+            raise ValueError("supplied graph does not match the current document sha256")
+    if fact_graph is None:
+        fact_graph = build_fact_graph(path, text=text, blocks=blocks)
+    if claim_graph is None:
+        claim_graph = build_claim_graph(path, text=text, blocks=blocks, fact_graph=fact_graph)
     facts = fact_graph
     claims = claim_graph
-    coverage = [item.model_copy() for item in _COVERAGE]
+
     findings: list[TruthFinding] = []
+    findings.extend(numeric_inconsistencies(facts.facts, require_two_spans_for_p1=policy.require_two_spans_for_p1))
+    findings.extend(range_sanity(facts.facts))
+    findings.extend(percentage_sanity(facts.facts))
+    findings.extend(date_sanity(facts.facts))
+    known_invalid_dates = [
+        fact.text for fact in facts.facts if fact.kind == "date" and fact.value.startswith("invalid:")
+    ]
+    findings.extend(invalid_dates(text, blocks, known=known_invalid_dates))
+
+    coverage = [item.model_copy() for item in _COVERAGE]
+    mode = "deterministic"
+    candidate_sha256 = ""
+    coverage.append(
+        TruthCoverageItem(
+            check_id="T8",
+            status="skipped",
+            reason="rewrite preservation is implemented in the stacked T8 PR",
+        )
+    )
+
+    findings = _downgrade_single_span_p1(findings, policy)
+    findings.sort(key=lambda item: (item.spans[0].start, item.check_id, item.finding_id))
+    coverage.sort(key=lambda item: item.check_id)
+
     grounding = [
         ClaimGrounding(
             claim_id=claim.claim_id,
             status="not_checked",
-            reason="grounding checks are not implemented in this slice; local fact mentions are not evidence of truth.",
+            reason="T4/T5 grounding checks are not implemented in this slice; local fact mentions are not evidence of truth.",
             fact_ids=list(claim.fact_ids),
             evidence_ids=list(claim.evidence_ids),
         )
         for claim in claims.claims
     ]
-    report_id = _report_id(facts.document.sha256, policy, findings, coverage, grounding)
+    report_id = _report_id(
+        facts.document.sha256,
+        policy,
+        findings,
+        coverage,
+        grounding,
+        mode=mode,
+        candidate_sha256=candidate_sha256,
+    )
+    limitations = [
+        "Truth is limited to deterministic grounding and internal consistency; external fact verification is not performed.",
+        "T1 groups only facts with an extracted metric/entity/unit/dimension and equal scope; entity-only facts and coreference are skipped.",
+        "T2 covers reversed ranges and share percentages; unit conflicts remain ledger rules and growth rates are excluded.",
+        "T3 covers invalid canonical dates; chronological ordering and relative-time normalization are not checked.",
+        "T4–T7 grounding, cross-claim contradiction, absolute claims, and roadmap-vs-status checks are not implemented in this slice.",
+        "A clean report does not mean the document is true; absence of findings is not evidence of truth.",
+        "No LLM, network, source retrieval, or source write is used.",
+        (
+            "table content is not extracted: table rows and cells are outside the fact and claim graphs, "
+            "so a table-only document cannot be read as audited"
+        ),
+    ]
+    limitations.append("T8 rewrite preservation is not implemented in this slice; see the stacked T8 PR.")
+
     return TruthReport(
         report_id=report_id,
         created_at=datetime.now(UTC).isoformat(),
         document=facts.document,
+        mode=cast(Any, mode),
         policy=policy,
         verdict=_verdict(coverage, findings, grounding),
         findings=findings,
         claim_grounding=grounding,
         coverage=coverage,
-        limitations=[
-            "This is a read-only contract/CLI skeleton; no truth or grounding check is implemented yet.",
-            "A clean report would not mean the document is true; absence of findings is not evidence of truth.",
-            (
-                "table content is not extracted: table rows and cells are outside the fact and claim graphs, "
-                "so a table-only document cannot be read as audited"
-            ),
-            "No LLM, network, source retrieval, or source write is used.",
-        ],
+        limitations=limitations,
     )
 
 
@@ -180,16 +270,27 @@ def render_truth_markdown(report: TruthReport) -> str:
         "",
         f"- Report ID: `{data['report_id']}`",
         f"- Document: `{document['path']}`",
+        f"- Mode: `{data['mode']}`",
         f"- Findings: P0={verdict['p0']} · P1={verdict['p1']} · P2={verdict['p2']}",
         "",
-        "## Coverage",
+        "## Findings",
         "",
-        "| Check | Status | Reason |",
-        "|---|---|---|",
+        "| Severity | Check | Rule | Where | Why |",
+        "|---|---|---|---|---|",
     ]
+    if not data["findings"]:
+        lines.append("| — | — | — | — | No deterministic truth finding in the audited scope. |")
+    else:
+        for finding in data["findings"]:
+            where = " / ".join(str(item.get("text") or f"{item['start']}-{item['end']}") for item in finding["spans"])
+            lines.append(
+                f"| {_cell(finding['severity'])} | {_cell(finding['check_id'])} | "
+                f"`{_cell(finding['rule_id'])}` | {_cell(where)[:80]} | {_cell(finding['why'])} |"
+            )
+    lines += ["", "## Coverage", "", "| Check | Status | Scope / reason |", "|---|---|---|"]
     for item in data["coverage"]:
-        reason = item.get("reason") or item.get("scope") or ""
-        lines.append(f"| {_cell(item['check_id'])} | {_cell(item['status'])} | {_cell(reason)} |")
+        detail = item.get("scope") or item.get("reason") or ""
+        lines.append(f"| {_cell(item['check_id'])} | {_cell(item['status'])} | {_cell(detail)} |")
     lines += ["", "## Limitations", ""]
     lines += [f"- {item}" for item in data["limitations"]]
     lines += [
@@ -206,6 +307,10 @@ def write_truth(
     out_md: str | Path | None = None,
 ) -> None:
     parsed = report if isinstance(report, TruthReport) else TruthReport.from_dict(report)
+    source = Path(parsed.document.path).resolve()
+    for output in (out_json, out_md):
+        if output is not None and Path(output).resolve() == source:
+            raise ValueError("truth output must not overwrite the source document")
     data = parsed.to_dict()
     if out_json:
         path = Path(out_json)

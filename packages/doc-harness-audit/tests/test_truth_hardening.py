@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 from doc_harness.audit import build_claim_graph, build_fact_graph, cli
+from doc_harness.audit.ingest import extract
+from doc_harness.audit.truth.checks import _same_scope, _time_parts
 from doc_harness.audit.truth.report import (
     _report_id,
     _verdict,
@@ -21,6 +23,7 @@ from doc_harness.contracts import (
     ClaimGrounding,
     DocumentInfo,
     Evidence,
+    ProtectedFact,
     Span,
     TruthCoverageItem,
     TruthFinding,
@@ -71,6 +74,26 @@ def _finding(severity: str, *, spans: list[Span] | None = None) -> TruthFinding:
 
 def _coverage(*statuses: str) -> list[TruthCoverageItem]:
     return [TruthCoverageItem(check_id=_CHECK_IDS[index], status=status) for index, status in enumerate(statuses)]
+
+
+def _fact(context: str) -> ProtectedFact:
+    return ProtectedFact.model_construct(context=context, text="120", section_path=[])
+
+
+def test_time_cues_cover_scope_granularity() -> None:
+    assert _time_parts(_fact("2025-03")) == (2025, 3, None, None)
+    assert _time_parts(_fact("（2025）")) == (2025, None, None, None)
+    assert _time_parts(_fact("(2025)")) == (2025, None, None, None)
+    assert _time_parts(_fact("2025年")) == (2025, None, None, None)
+    assert _time_parts(_fact("2025")) == (None, None, None, None)
+    assert _time_parts(_fact("2025 年一季度")) == (2025, None, None, 1)
+    assert _time_parts(_fact("第3章")) == (None, None, None, None)
+    assert _time_parts(_fact("共 2025 个节点")) == (None, None, None, None)
+    assert _time_parts(_fact("2025 分钟")) == (None, None, None, None)
+    assert _same_scope(_fact("2025年"), _fact("2025年"))
+    assert not _same_scope(_fact("2025 年"), _fact("2025 年 3 月"))
+    assert not _same_scope(_fact("2025 年"), _fact(""))
+    assert not _same_scope(_fact("2025"), _fact("2026"))
 
 
 def test_verdict_blocks_on_p0_even_with_incomplete_coverage() -> None:
@@ -212,21 +235,24 @@ def test_build_truth_report_id_is_stable_and_policy_sensitive(tmp_path: Path) ->
     third = build_truth_report(source, policy=TruthPolicy(as_of="2026-11-15"))
     assert first.report_id == second.report_id
     assert third.report_id != first.report_id
-    assert first.verdict.status == "not_audited"
+    assert first.verdict.status == "review"
 
 
-def test_build_truth_report_reuses_supplied_graphs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_truth_report_reuses_supplied_graphs_and_extraction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     source = _write(tmp_path / "doc.md", "# 性能\n\nP95 延迟为 120 ms。\n")
+    text, blocks = extract(source)
     facts = build_fact_graph(source)
     claims = build_claim_graph(source, fact_graph=facts)
 
-    def fail_extract(*args: object, **kwargs: object) -> None:
-        raise AssertionError("extraction and graph builds must not run when both graphs are supplied")
+    def fail(*args: object, **kwargs: object) -> None:
+        raise AssertionError("supplied inputs must be reused")
 
-    monkeypatch.setattr("doc_harness.audit.truth.report.extract", fail_extract)
-    monkeypatch.setattr("doc_harness.audit.truth.report.build_fact_graph", fail_extract)
-    monkeypatch.setattr("doc_harness.audit.truth.report.build_claim_graph", fail_extract)
-    report = build_truth_report(source, fact_graph=facts, claim_graph=claims)
+    monkeypatch.setattr("doc_harness.audit.truth.report.build_fact_graph", fail)
+    monkeypatch.setattr("doc_harness.audit.truth.report.build_claim_graph", fail)
+    monkeypatch.setattr("doc_harness.audit.truth.report.extract", fail)
+    report = build_truth_report(source, fact_graph=facts, claim_graph=claims, text=text, blocks=blocks)
     assert report.document.sha256 == facts.document.sha256
     assert [item.claim_id for item in report.claim_grounding] == [claim.claim_id for claim in claims.claims]
 

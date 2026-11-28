@@ -12,6 +12,7 @@ from .claims import build_claim_graph
 from .diff import DiffItem, DiffReport, diff_documents, render_diff_markdown, write_diff
 from .engine import audit, write_report
 from .facts import build_fact_graph, equivalent
+from .lead_packet import build_lead_packet, render_lead_packet_markdown, write_lead_packet
 from .ledger import build_ledger, render_ledger_markdown, write_ledger
 from .rewrite import (
     build_rewrite_plan,
@@ -31,6 +32,7 @@ __all__ = [
     "audit",
     "build_claim_graph",
     "build_fact_graph",
+    "build_lead_packet",
     "build_ledger",
     "build_rewrite_plan",
     "build_truth_report",
@@ -38,6 +40,7 @@ __all__ = [
     "equivalent",
     "execute_plan",
     "render_diff_markdown",
+    "render_lead_packet_markdown",
     "render_ledger_markdown",
     "render_rewrite_markdown",
     "render_truth_markdown",
@@ -47,6 +50,7 @@ __all__ = [
     "verify_rewrite",
     "verify_signoff",
     "write_diff",
+    "write_lead_packet",
     "write_ledger",
     "write_report",
     "write_truth",

@@ -80,7 +80,9 @@ scope, messages, and design constraints.
 
 `facts` writes the Fact v2 slot graph; `claims` writes the claim/evidence graph.
 `review` combines audit, facts, and claims. All accept `--json PATH` and never
-write the source.
+write the source. `review --lead-packet PATH` writes a read-only LeadPacket
+Markdown handoff; combine it with `--truth` to include grounding state. Without
+truth, the packet explicitly says the truth report was not supplied.
 
 `rewrite SOURCE --candidate FILE` verifies an external rewrite, returns a plan
 plus in-memory draft, and reports fact/claim drift. It accepts `--json PATH` and
@@ -88,10 +90,8 @@ plus in-memory draft, and reports fact/claim drift. It accepts `--json PATH` and
 
 ## Truth / grounding
 
-`truth` is a read-only grounding and internal-consistency report contract and
-CLI skeleton. It does not verify external truth, call an LLM, use the network, or
-write the source. This slice reports every check as `not_audited`; the T1–T8
-checks follow in a separate implementation PR.
+`truth` is a read-only grounding and internal-consistency report. It does not
+verify external truth, call an LLM, use the network, or write the source.
 
 | Option | Meaning |
 |---|---|
@@ -101,8 +101,11 @@ checks follow in a separate implementation PR.
 | `--fail-on P0\|P1\|P2` | repeatable opt-in gate; default is read-only with exit 0 |
 | `--as-of DATE` | recorded evaluation baseline; not used by the current checks |
 
-`review --truth` adds the same report under the `truth` key. A clean report would
-not mean the document is true; absence of findings is not evidence of truth.
+The deterministic slice covers T1 same-metric conflicts, T2 reversed ranges and
+share percentages, and T3 full-year impossible dates. T4–T8 are
+`not_audited`/`skipped`, not silently passed. `review --truth` adds the report
+under `truth`. `clean` requires all checks audited, so `truth` reports `review`
+even without findings; it still would not mean the document is true.
 
 ## Signed apply
 

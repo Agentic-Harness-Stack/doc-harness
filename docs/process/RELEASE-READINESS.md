@@ -19,7 +19,7 @@
 | CI | PASS | main CI gate green at `369cb4a`; Linux 3.11/3.12/3.13 + Windows 3.11/3.13 |
 | Contract/schema | PASS | schema v2 export no diff; `check_schema_compat --require-base`; `schema_version` 2.0.0 |
 | Tests/coverage | PASS | test suites green in CI at `369cb4a`; coverage contracts ≥90%, audit ≥85%; ruff/format/mypy/import-lint clean. The 2026-11-06 per-suite counts in `RELEASE-CHECKLIST.md` are stale; re-collect them on the release tag |
-| Rule registry | PASS | 39 active rules, unique IDs |
+| Rule registry | PASS | 43 active rules, unique IDs |
 | Benchmark | PASS | 6 pilots; 10 synthetic diff pairs; no precision/recall claim |
 | Build artifacts | PASS | `uv build --all-packages`; clean-venv wheel install; `doc-harness --version` |
 | Docs | PENDING (merge/tag) | README EN/ZH, CLI reference, release notes, CHANGELOG, and ROADMAP use the shipped command set and `apply` naming; re-check against the built CLI on the tag commit |
