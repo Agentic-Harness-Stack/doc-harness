@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "description": "10-case deterministic truth pilot: 5 signal cases and 5 clean controls.",
+  "cases": [
+    {
+      "id": "t1-p95-conflict",
+      "path": "cases/t1-p95-conflict.md",
+      "expected_check_ids": [
+        "T1"
+      ],
+      "expected_rule_ids": [
+        "DH-FACT-NUM-002"
+      ],
+      "expected_status": "review"
+    },
+    {
+      "id": "t1-quarter-conflict",
+      "path": "cases/t1-quarter-conflict.md",
+      "expected_check_ids": [
+        "T1"
+      ],
+      "expected_rule_ids": [
+        "DH-FACT-NUM-002"
+      ],
+      "expected_status": "review"
+    },
+    {
+      "id": "t2-range-reversed",
+      "path": "cases/t2-range-reversed.md",
+      "expected_check_ids": [
+        "T2"
+      ],
+      "expected_rule_ids": [
+        "DH-FACT-RANGE-001"
+      ],
+      "expected_status": "review"
+    },
+    {
+      "id": "t2-share-over-100",
+      "path": "cases/t2-share-over-100.md",
+      "expected_check_ids": [
+        "T2"
+      ],
+      "expected_rule_ids": [
+        "DH-FACT-PCT-001"
+      ],
+      "expected_status": "review"
+    },
+    {
+      "id": "t3-invalid-date",
+      "path": "cases/t3-invalid-date.md",
+      "expected_check_ids": [
+        "T3"
+      ],
+      "expected_rule_ids": [
+        "DH-FACT-DATE-002"
+      ],
+      "expected_status": "review"
+    },
+    {
+      "id": "clean-different-metrics",
+      "path": "cases/clean-different-metrics.md",
+      "expected_check_ids": [],
+      "expected_rule_ids": [],
+      "expected_status": "review"
+    },
+    {
+      "id": "clean-valid-range",
+      "path": "cases/clean-valid-range.md",
+      "expected_check_ids": [],
+      "expected_rule_ids": [],
+      "expected_status": "review"
+    },
+    {
+      "id": "clean-growth-percent",
+      "path": "cases/clean-growth-percent.md",
+      "expected_check_ids": [],
+      "expected_rule_ids": [],
+      "expected_status": "review"
+    },
+    {
+      "id": "clean-valid-date",
+      "path": "cases/clean-valid-date.md",
+      "expected_check_ids": [],
+      "expected_rule_ids": [],
+      "expected_status": "review"
+    },
+    {
+      "id": "clean-target-vs-actual",
+      "path": "cases/clean-target-vs-actual.md",
+      "expected_check_ids": [],
+      "expected_rule_ids": [],
+      "expected_status": "review"
+    }
+  ]
+}
