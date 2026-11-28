@@ -27,7 +27,9 @@ _GROWTH_ABSOLUTE_CUES = ("提升至", "增长至", "达到", "升至", "提高�
 _YEAR_CANDIDATE_RE = re.compile(r"(?<![\d.,])((?:19|20)\d{2})(?!\d)")
 _YEAR_BARE_FOLLOW_RE = re.compile(r"\s*(?:[\u3002\uff0c\uff09),.;]|$)")
 _YEAR_BARE_PRECEDE_RE = re.compile(r"(?:[\u3001\u3002\uff0c,;\uff1b:\uff1a]|\s)$")
-_NON_TIME_UNIT_RE = re.compile(r"(?:\u4e07|\u4ebf|\u5343|\u767e|\u5341|\u4e2a|\u4eba|\u53f0|\u6761|\u6b21|\u540d|\u6237|\u9879|\u4ef6|\u5957|\u5143|\u7f8e\u5143)")
+_NON_TIME_UNIT_RE = re.compile(
+    r"(?:\u4e07|\u4ebf|\u5343|\u767e|\u5341|\u4e2a|\u4eba|\u53f0|\u6761|\u6b21|\u540d|\u6237|\u9879|\u4ef6|\u5957|\u5143|\u7f8e\u5143)"
+)
 _YEAR_FOLLOW_RE = re.compile(r"\s*(?:年|[-/]\s*\d{1,2}|[Qq]\s*[1-4]|第?\s*[1-4一二三四]\s*季度)")
 _MONTH_RE = re.compile(r"(?:(?<![\d.,])(?:19|20)\d{2}\s*[-/年]\s*(\d{1,2})(?!\d)|(?<!\d)(\d{1,2})\s*月)")
 _QUARTER_RE = re.compile(
@@ -124,9 +126,7 @@ def _explicit_year(text: str) -> int | None:
     for match in _YEAR_CANDIDATE_RE.finditer(text):
         following = text[match.end() :]
         parenthesized = match.start() > 0 and text[match.start() - 1] in "（(" and following.startswith(("）", ")"))
-        bare = _YEAR_BARE_FOLLOW_RE.match(following) and _YEAR_BARE_PRECEDE_RE.search(
-            text[: match.start()]
-        )
+        bare = _YEAR_BARE_FOLLOW_RE.match(following) and _YEAR_BARE_PRECEDE_RE.search(text[: match.start()])
         if parenthesized or _YEAR_FOLLOW_RE.match(following) or bare:
             return int(match.group(1))
     return None
@@ -137,11 +137,7 @@ def _ambiguous_year(text: str) -> bool:
     for match in _YEAR_CANDIDATE_RE.finditer(text):
         value = int(match.group(1))
         suffix = text[match.end() :].lstrip()
-        if (
-            value == explicit
-            or _NON_TIME_UNIT_RE.match(suffix)
-            or unit_from_prefix(suffix)[0]
-        ):
+        if value == explicit or _NON_TIME_UNIT_RE.match(suffix) or unit_from_prefix(suffix)[0]:
             continue
         return True
     return False
