@@ -10,10 +10,11 @@ Format: Keep a Changelog; versioning: SemVer.
 - `facts`: Fact v2 slot graph (entity/metric/value/unit/dimension/time/
   polarity/modality/conditions/context/source).
 - `claims`: claim/evidence graph over Fact v2 spans.
-- `truth`: read-only `TruthReport` contract and CLI skeleton. Every T1–T8 check
-  is reported as `not_audited` until the check implementation lands; no LLM,
-  network, or source write.
+- `truth`: read-only grounding and internal-consistency report with T1
+  same-metric numeric conflicts, T2 reversed ranges/share percentages, and T3
+  full-year invalid dates; T4–T8 are `not_audited`/`skipped`. No LLM, network, or source write.
 - `review --truth`: include the truth report in the read-only review payload.
+- `review --lead-packet`: write the read-only LeadPacket handoff; no source write.
 - `review`: read-only audit + facts + claims.
 - `rewrite`: verified candidate plan/draft with fact/claim drift.
 - `signoff` + `apply`: HMAC-signed apply; copy by default, explicit in-place
@@ -31,7 +32,7 @@ Format: Keep a Changelog; versioning: SemVer.
 - Report contract v2 (`schema_version` 2.0.0) with block-aware `SpanV2`
   (`block_id`, offsets, `quote_hash`); v1 reports are read and upcast with
   documented limitations.
-- Stable rule registry (39 active rules) with unique IDs, lookup, and fixture
+- Stable rule registry (43 active rules) with unique IDs, lookup, and fixture
   metadata; `scripts/check_rules.py`.
 - Six pilot benchmark cases (`benchmark/public/manifest.json`) with a
   reproducible runner.

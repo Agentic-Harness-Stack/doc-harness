@@ -14,6 +14,7 @@ from .api import (
     audit,
     build_claim_graph,
     build_fact_graph,
+    build_lead_packet,
     build_ledger,
     build_truth_report,
     diff_documents,
@@ -21,12 +22,14 @@ from .api import (
     render_truth_markdown,
     rewrite_document,
     write_diff,
+    write_lead_packet,
     write_ledger,
     write_report,
     write_truth,
 )
 from .apply import ApplyError, apply_rewrite, atomic_write, sign_signoff
 from .diff import DiffReport, render_diff_markdown
+from .ingest import extract
 from .ingest.formats import FormatError, ensure_supported
 from .ledger import render_ledger_markdown
 
@@ -140,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     review_parser.add_argument("file", type=Path)
     review_parser.add_argument("--json", type=Path, default=None, help="写出 JSON review")
     review_parser.add_argument("--truth", action="store_true", help="附加只读 truth/grounding 报告")
+    review_parser.add_argument("--lead-packet", type=Path, default=None, help="写出只读 LeadPacket Markdown")
 
     truth_parser = sub.add_parser("truth", help="只读真伪/一致性检查（grounding，不是外部事实核验）")
     truth_parser.add_argument("file", type=Path)
@@ -308,6 +312,9 @@ def main(argv: list[str] | None = None) -> int:
             print(payload)
         return 0
     if args.cmd == "truth":
+        if args.json and args.markdown and _same_file(args.json, args.markdown):
+            print("error[E_OUTPUT_CONFLICT]: --json and --markdown must not alias", file=sys.stderr)
+            return 2
         if args.json and _same_file(args.json, args.file):
             print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
             return 2
@@ -331,10 +338,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error[E_TRUTH_FAILED]: {exc}", file=sys.stderr)
             return 4
         payload = json.dumps(truth_report.to_dict(), ensure_ascii=False, indent=2)
-        if args.json:
-            write_truth(truth_report, out_json=args.json)
-        if args.markdown:
-            write_truth(truth_report, out_md=args.markdown)
+        try:
+            if args.json:
+                write_truth(truth_report, out_json=args.json)
+            if args.markdown:
+                write_truth(truth_report, out_md=args.markdown)
+        except Exception as exc:
+            print(f"error[E_TRUTH_FAILED]: {exc}", file=sys.stderr)
+            return 4
         if not args.json and not args.markdown:
             if args.format == "markdown":
                 print(render_truth_markdown(truth_report), end="")
@@ -347,6 +358,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.json and _same_file(args.json, args.file):
             print("error[E_OUTPUT_IS_SOURCE]: --json must not overwrite the source", file=sys.stderr)
             return 2
+        if args.lead_packet and _same_file(args.lead_packet, args.file):
+            print("error[E_OUTPUT_IS_SOURCE]: --lead-packet must not overwrite the source", file=sys.stderr)
+            return 2
         if not args.file.exists():
             print(f"error[E_INPUT_NOT_FOUND]: {args.file}", file=sys.stderr)
             return 2
@@ -355,18 +369,23 @@ def main(argv: list[str] | None = None) -> int:
             return format_code
         try:
             report = audit(args.file)
-            facts = build_fact_graph(args.file)
-            claims = build_claim_graph(args.file, fact_graph=facts)
+            source_text, source_blocks = extract(args.file)
+            facts = build_fact_graph(args.file, text=source_text, blocks=source_blocks)
+            claims = build_claim_graph(args.file, text=source_text, blocks=source_blocks, fact_graph=facts)
             truth_payload: dict | None = None
+            truth_report_obj = None
             if args.truth:
                 from doc_harness.contracts import TruthPolicy
 
-                truth_payload = build_truth_report(
+                truth_report_obj = build_truth_report(
                     args.file,
                     policy=TruthPolicy(),
                     fact_graph=facts,
                     claim_graph=claims,
-                ).to_dict()
+                    text=source_text,
+                    blocks=source_blocks,
+                )
+                truth_payload = truth_report_obj.to_dict()
         except FormatError as exc:
             return _print_format_error(exc)
         except Exception as exc:
@@ -376,6 +395,19 @@ def main(argv: list[str] | None = None) -> int:
         if truth_payload is not None:
             payload_obj["truth"] = truth_payload
         payload = json.dumps(payload_obj, ensure_ascii=False, indent=2)
+        if args.lead_packet:
+            from doc_harness.contracts import AuditReport
+
+            try:
+                packet = build_lead_packet(
+                    args.file,
+                    audit_report=AuditReport.from_dict(report),
+                    truth_report=truth_report_obj,
+                )
+                write_lead_packet(packet, out_md=args.lead_packet)
+            except Exception as exc:
+                print(f"error[E_REVIEW_FAILED]: {exc}", file=sys.stderr)
+                return 4
         if args.json:
             args.json.parent.mkdir(parents=True, exist_ok=True)
             with args.json.open("w", encoding="utf-8", newline="\n") as fh:
