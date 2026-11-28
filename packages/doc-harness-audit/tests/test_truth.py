@@ -94,6 +94,8 @@ def test_t2_single_span_policy_clean_and_absolute_growth_cases() -> None:
 def test_t3_invalid_date_and_unchecked_claims_are_honest() -> None:
     date_report = _report("# 计划\n\n计划于 2026-02-30 上线。\n")
     assert any(finding.rule_id == "DH-FACT-DATE-002" for finding in date_report.findings)
+
+
 def test_t3_end_to_end_invalid_date() -> None:
     report = _report("# 计划\n\n计划于 2026-02-30 上线。\n")
     assert any(finding.rule_id == "DH-FACT-DATE-002" for finding in report.findings)
