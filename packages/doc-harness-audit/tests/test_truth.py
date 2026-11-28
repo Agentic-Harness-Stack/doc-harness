@@ -29,14 +29,11 @@ def _report(text: str, candidate: str | None = None, *, policy: TruthPolicy | No
         source.write_text(text, encoding="utf-8", newline="\n")
         candidate_path = None
         if candidate is not None:
-            candidate_path = root / "candidate.md"
+            candidate_path = Path(directory) / "candidate.md"
             candidate_path.write_text(candidate, encoding="utf-8", newline="\n")
         return build_truth_report(source, candidate=candidate_path, policy=policy)
 
 
-<<<<<<< HEAD
-def test_t1_same_metric_conflict_and_bare_year_abstention() -> None:
-=======
 def _result(
     *,
     over_editing: float = 0.0,
@@ -67,7 +64,6 @@ def _empty_facts() -> FactGraph:
 
 
 def test_t1_same_metric_conflict_is_p1() -> None:
->>>>>>> 9eb7989 (fix(truth): address T8 review findings)
     report = _report("# 性能\n\nP95 延迟为 120 ms。\n\nP95 延迟为 180 ms。\n")
     assert report.verdict.status == "review"
     assert [finding.check_id for finding in report.findings] == ["T1"]
@@ -95,11 +91,9 @@ def test_t2_single_span_policy_clean_and_absolute_growth_cases() -> None:
     assert any(finding.rule_id == "DH-FACT-PCT-001" for finding in growth.findings)
 
 
-<<<<<<< HEAD
 def test_t3_invalid_date_and_unchecked_claims_are_honest() -> None:
     date_report = _report("# 计划\n\n计划于 2026-02-30 上线。\n")
     assert any(finding.rule_id == "DH-FACT-DATE-002" for finding in date_report.findings)
-=======
 def test_t3_end_to_end_invalid_date() -> None:
     report = _report("# 计划\n\n计划于 2026-02-30 上线。\n")
     assert any(finding.rule_id == "DH-FACT-DATE-002" for finding in report.findings)
@@ -255,7 +249,6 @@ def test_t8_claim_drift_uses_registered_rule() -> None:
 
 
 def test_unchecked_claims_are_honest() -> None:
->>>>>>> 18a8e82 (feat(truth): add T8 rewrite preservation checks)
     report = _report("# 方案\n\n建议在现有机房建设边缘平台。\n")
     assert (report.verdict.status, report.findings) == ("review", [])
     assert report.claim_grounding and all(item.status == "not_checked" for item in report.claim_grounding)
