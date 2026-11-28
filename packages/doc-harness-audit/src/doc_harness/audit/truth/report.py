@@ -233,6 +233,10 @@ def build_truth_report(
         "T4–T7 grounding, cross-claim contradiction, absolute claims, and roadmap-vs-status checks are not implemented in this slice.",
         "A clean report does not mean the document is true; absence of findings is not evidence of truth.",
         "No LLM, network, source retrieval, or source write is used.",
+        (
+            "table content is not extracted: table rows and cells are outside the fact and claim graphs, "
+            "so a table-only document cannot be read as audited"
+        ),
     ]
     limitations.append("T8 rewrite preservation is not implemented in this slice; see the stacked T8 PR.")
 

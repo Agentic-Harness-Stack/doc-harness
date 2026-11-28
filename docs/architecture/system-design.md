@@ -283,6 +283,25 @@ hand-written.
 the raw file bytes. It is not a file identity. v0.2 adds `file_sha256` and
 `text_sha256`; until then, consumers must not use the v1 field for provenance.
 
+### 8.1.1 Table content (implemented)
+
+Table rows and cells never become facts or claims, so the fact graph, the claim
+graph and the truth report each carry a `limitations` line saying how much
+content was skipped. The counts come from the block map rather than from
+re-reading the rendered text:
+
+- DOCX arrives one block per cell, so rows and cells are counted per owning
+  table; two tables with the same geometry still count separately.
+- Markdown and HTML rows are split on unescaped `|` outside inline code, so
+  `a \| b` is one cell and a code span closes only on the backtick run that
+  opened it. Cell text kept by the extractor escapes these characters.
+- A delimiter row is skipped only where GFM allows one (the header position or
+  directly below it), so a data row of dash placeholders still counts.
+- An empty cell carries no content and is not counted as a cell for either
+  shape. A blank source row is counted for row-shaped inputs; structured
+  extractors drop all-blank rows before the block map exists, so the count
+  cannot include them there.
+
 ### 8.2 v0.2 additions (planned)
 
 - `coverage`: audited/partial/not_audited/skipped per dimension, scope, truncation.

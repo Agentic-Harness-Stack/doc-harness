@@ -1,5 +1,7 @@
 # Branch protection
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 ## Current status
 
 `main` is protected by the active repository ruleset **`main-protection`**

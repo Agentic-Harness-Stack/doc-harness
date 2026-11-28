@@ -1,0 +1,32 @@
+schema: change-harness/authority/v0.1
+autonomy:
+  current_mode: R0-only-preview
+  target: L5-agent-native
+  current_risk_ceiling: R0
+  target_risk_ceiling: R3
+  human_per_change: none for R0; R1-R3 blocked until quorum/standing-grant wiring
+red_mode:
+  enabled: false
+  experimental: true
+  expires_at: "2027-02-24"
+  no_blocking_launch_gate: true
+  r3_allowlist: []
+  forbid_production_secret_repos: true
+  require_auto_freeze: true
+  require_budget_breaker: true
+  watermark_receipts: true
+risk:
+  classes:
+    R0: {description: docs and low-risk updates, auto_merge: true}
+    R1: {description: tests-only changes, auto_merge: false, blocked_reason: R1 canary and trusted evidence not complete}
+    R2: {description: ordinary product code, auto_merge: false, blocked_reason: R2 quorum/verification not wired}
+    R3: {description: security and release changes, auto_merge: false, blocked_reason: standing grant and quorum not wired}
+    C0: {description: constitutional changes, auto_merge: false, requires_root: true}
+seats:
+  author: {principals: [agent:kilo], write: [branch]}
+  primary_reviewer: {principals: [agent:kilo], write: [attestation]}
+  adversarial_reviewer: {principals: [agent:kilo], write: [attestation]}
+  contracts_reviewer: {principals: [agent:kilo], write: [attestation]}
+  docs_reviewer: {principals: [agent:kilo], write: [attestation]}
+  fixer: {principals: [agent:kilo], write: [fix-branch]}
+  verifier: {principals: [service:change-harness-verifier], write: [attestation]}

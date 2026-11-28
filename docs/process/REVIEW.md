@@ -1,5 +1,7 @@
 # Review Checklist
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 Reviewers write their findings independently before reading the author's summary.
 Every finding cites a file path/line or a command output. Verdict:
 `APPROVE` / `REQUEST_CHANGES` / `COMMENT`; an APPROVE must state what was **not**

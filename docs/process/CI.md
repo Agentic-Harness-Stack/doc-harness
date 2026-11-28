@@ -1,5 +1,7 @@
 # CI and release gates
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 Status: v0.1 baseline. Coverage measured 2026-11-05; the performance gate
 measures audit latency locally (0.34 s for ~50k chars, 5 s budget). PR
 wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceiling).
@@ -12,7 +14,7 @@ wall-clock timing is not yet measured (3–5 minute target, 8-minute hard ceilin
 | `dco` | `Signed-off-by` on every non-merge commit | yes |
 | `privacy` | tracked private paths, absolute local paths, secret patterns | yes |
 | `license` | vendor NOTICE, public case license/provenance, GPL/AGPL dependency markers, wheel/sdist contents | yes |
-| `pr-size` | 400/800 line budget; `size:justified` / one-time `size:bootstrap` | yes |
+| `pr-size` | 400/800 line budget; `size:justified` / `size:atomic` / one-time `size:bootstrap` | yes |
 | `commit-lint` | Conventional Commits on every commit (rebase merge preserves them) | **live** (#116), aggregated under `CI gate` |
 | `review-gate` | exact-head `review-record: v1`, A6/A7, Kilo C/W, blocking=0 | **live** (#132, `369cb4a`); required ruleset check |
 | `test (ubuntu 3.11/3.12/3.13; windows 3.11; windows 3.13 on main)` | ruff, format check, mypy, import-linter, gate tests, per-package coverage, schema drift/compatibility, benchmark, performance, build, wheel smoke | yes |

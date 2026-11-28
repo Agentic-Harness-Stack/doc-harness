@@ -38,6 +38,7 @@ class Block:
     table_cell: str | None = None
     paragraph_index: int | None = None
     anchored: bool = True
+    table_id: str | None = None
 
 
 @dataclass
@@ -207,6 +208,7 @@ class BlockMap:
                 section_path=path,
                 paragraph_index=paragraph_index,
                 anchored=doc_start is not None,
+                table_id=raw.get("table"),
             )
             paragraph_index += 1
             self.blocks.append(block)
@@ -263,3 +265,175 @@ def _block_text_from_block(block: Block) -> str:
 
 def build_block_map(text: str, blocks: list[dict]) -> BlockMap:
     return BlockMap(text, blocks)
+
+
+_TABLE_RULE_CELL = re.compile(r"^:?-+:?$")
+
+
+def _ends_with_separator(body: str) -> bool:
+    """True when ``body`` ends with an unescaped ``|`` (the outer pipe)."""
+    if not body.endswith("|"):
+        return False
+    backslashes = 0
+    for char in reversed(body[:-1]):
+        if char != "\\":
+            break
+        backslashes += 1
+    return backslashes % 2 == 0
+
+
+def _has_closing_run(body: str, start: int, run: int) -> bool:
+    """True when a backtick run of ``run`` starts at or after ``start``."""
+    index = start
+    while index < len(body):
+        if body[index] == "`":
+            length = 1
+            while index + length < len(body) and body[index + length] == "`":
+                length += 1
+            if length == run:
+                return True
+            index += length
+            continue
+        index += 1
+    return False
+
+
+def _split_table_row(text: str) -> list[str]:
+    """Split one table row into its cells.
+
+    Only unescaped ``|`` outside an inline-code span separates cells: ``\\|`` is
+    a literal pipe and ``a|b`` inside backticks is one cell. A code span closes
+    only on a backtick run of the same length that opened it, so ```` ``A|B`` ````
+    stays one cell. Inside a code span a backslash is literal (GFM does not process
+    escapes there), so a cell like `` `C:\\` `` closes at that backtick.
+    Empty cells keep their position so the count matches the table's geometry; the
+    caller decides whether an empty cell carries content.
+    """
+    body = text.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if _ends_with_separator(body):
+        body = body[:-1]
+    cells: list[str] = []
+    current: list[str] = []
+    index = 0
+    code_run = 0
+    while index < len(body):
+        char = body[index]
+        if char == "\\" and index + 1 < len(body) and code_run == 0:
+            # Outside a code span the backslash escapes the next character. Inside
+            # one it is literal text, so it must not consume the backtick that
+            # closes the span -- that left ``code_run`` stuck open for the row.
+            current.append(body[index + 1])
+            index += 2
+            continue
+        if char == "`":
+            run = 1
+            while index + run < len(body) and body[index + run] == "`":
+                run += 1
+            if code_run == 0:
+                # An unmatched run is literal text in GFM; opening it would put
+                # every later separator inside "code" and undercount the row.
+                if _has_closing_run(body, index + run, run):
+                    code_run = run
+            elif run == code_run:
+                code_run = 0
+            current.append("`" * run)
+            index += run
+            continue
+        if char == "|" and code_run == 0:
+            cells.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    cells.append("".join(current).strip())
+    return cells
+
+
+_MARKDOWN_TABLE_PREFIX = "md-table-"
+
+
+def _carries_delimiter_row(block: Block) -> bool:
+    """True only for a row from a GFM table, the one dialect with delimiter rows.
+
+    ``extract_html`` stamps ``html-table-<n>`` so each table keeps its own run, so
+    the id alone cannot say whether a row may be a delimiter: the dialect prefix
+    can. A row with no id at all (a hand-built block list) is read as markdown,
+    which is the shape markdown and the run-counter fallback both produce.
+    """
+    if block.table_id is None:
+        return True
+    return block.table_id.startswith(_MARKDOWN_TABLE_PREFIX)
+
+
+def table_shape(blocks: list[Block]) -> tuple[int, int]:
+    """Return ``(rows, cells)`` of table content a block map produced.
+
+    Structured inputs (DOCX) surface one ``table_cell`` block per cell, addressed
+    ``r<row>c<col>``; markdown and HTML surface one ``table_row`` block per source
+    row. Neither shape is extracted into facts or claims, so the counts exist to
+    say how much content the report skipped rather than to describe it.
+
+    The cell address restarts at ``r0c0`` for every table, so a structured cell
+    is identified by its position (owning table, address) and by its ``block_id``
+    rather than by the address alone -- otherwise two tables of the same geometry
+    collapse into one.
+
+    ``cells`` counts cells that hold text, for both shapes: an empty cell carries
+    no content, and the two shapes must not disagree about the same table. Only a
+    GFM row can be a delimiter row, and only at the header position or directly
+    below it; HTML has no delimiter rows at all, so an HTML data row of dash
+    placeholders is content. Rows that are entirely blank are outside this
+    function's reach for structured inputs -- the extractors drop them before the
+    block map exists -- so they are only counted for row-shaped inputs.
+    """
+    rows = 0
+    cells = 0
+    # Structured cells: one block per cell, one table after another in block order.
+    table_index = -1
+    in_structured_table = False
+    seen_cell_ids: set[str] = set()
+    seen_structured_rows: set[tuple[int, str]] = set()
+    # Row-shaped inputs: position inside a table, which starts at the header row
+    # and is where the delimiter row may legally sit. Both extractors stamp a
+    # per-table id, because adjacency alone cannot separate two tables -- nothing
+    # emits a block for the blank line between them, and a fence emits no row.
+    # Rows without an id fall back to one run counter.
+    row_position = 0
+    positions: dict[str, int] = {}
+    for block in blocks:
+        if block.type == "table_cell" and block.table_cell:
+            if not in_structured_table:
+                table_index += 1
+                in_structured_table = True
+            if block.block_id not in seen_cell_ids:
+                seen_cell_ids.add(block.block_id)
+                if block.text.strip():
+                    cells += 1
+            seen_structured_rows.add((table_index, block.table_cell.split("c", 1)[0]))
+            row_position = 0
+        elif block.type == "table_row":
+            in_structured_table = False
+            if block.table_id:
+                row_position = positions.get(block.table_id, 0)
+            row_cells = _split_table_row(block.text)
+            if (
+                _carries_delimiter_row(block)
+                and row_position <= 1
+                and any(row_cells)
+                and all(_TABLE_RULE_CELL.match(cell) for cell in row_cells if cell)
+            ):
+                row_position += 1
+                if block.table_id:
+                    positions[block.table_id] = row_position
+                continue
+            rows += 1
+            cells += sum(1 for cell in row_cells if cell)
+            row_position += 1
+            if block.table_id:
+                positions[block.table_id] = row_position
+        else:
+            in_structured_table = False
+            row_position = 0
+    return len(seen_structured_rows) + rows, cells

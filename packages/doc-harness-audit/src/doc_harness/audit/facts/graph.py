@@ -18,7 +18,7 @@ from doc_harness.contracts import (
 )
 
 from ..ingest import extract
-from ..ingest.blocks import build_block_map, quote_hash
+from ..ingest.blocks import build_block_map, quote_hash, table_shape
 from .units import (
     MODAL_RANK,
     canonical_date,
@@ -443,6 +443,18 @@ def build_fact_graph(
             )
         ).hexdigest()[:16]
     )
+    table_rows, table_cells = table_shape(block_map.blocks)
+    if table_rows:
+        table_limitation = (
+            "table content is not extracted: "
+            f"{table_rows} table row(s) with {table_cells} cell(s) were skipped, "
+            "so a clean report does not mean tables were audited"
+        )
+    else:
+        table_limitation = (
+            "table content is not extracted: table rows and cells never become facts, "
+            "so a clean report does not mean tables were audited"
+        )
     return FactGraph(
         graph_id=graph_id,
         document=DocumentInfo(
@@ -456,6 +468,7 @@ def build_fact_graph(
             "entity is the section title and metric is a nearby metric cue; full entity/metric alignment is not inferred",
             "numeric facts without a recognized unit are compared by value only",
             "source locators are sentence-local; cross-section references may be missed",
+            table_limitation,
         ],
     )
 

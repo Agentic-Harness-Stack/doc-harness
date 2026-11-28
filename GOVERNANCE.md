@@ -1,5 +1,7 @@
 # Governance
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [docs/process/UNIFIED-AGENT-WORKFLOW.md](docs/process/UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 ## Maintainers
 
 - @ralf003 (lead maintainer)

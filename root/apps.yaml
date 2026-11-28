@@ -1,0 +1,20 @@
+schema: change-harness/apps/v0.1
+apps:
+  - slug: change-harness-bot
+    app_id: 5871655
+    client_id: Iv23lioczPF7LMey3bhJ
+    installation_id: 184585264
+    key_rotated_at: "2026-11-22"
+    role: adjudicator
+    permissions: {checks: write, contents: read, metadata: read, pull_requests: read}
+    repositories: [Agentic-Harness-Stack/doc-harness]
+    notes: Pilot reuse of the Agentic-Harness-Stack adjudicator App; migrate to a doc-harness App before production.
+  - slug: change-harness-merger
+    app_id: 5875157
+    client_id: Iv23libUsT5Lt077ibZO
+    installation_id: 184683283
+    key_rotated_at: "2026-11-22"
+    role: merger
+    permissions: {actions: read, checks: read, contents: write, metadata: read, pull_requests: write}
+    repositories: [Agentic-Harness-Stack/doc-harness]
+    notes: Pilot reuse of the Agentic-Harness-Stack merger App; migrate to a doc-harness App before production.

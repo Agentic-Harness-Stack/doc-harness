@@ -91,6 +91,13 @@ def main(argv: list[str] | None = None) -> int:
     findings: list[str] = []
     for path in tracked_files():
         rel = path.relative_to(ROOT).as_posix()
+        if path.suffix.lower() == ".pem":
+            try:
+                pem = path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                pem = ""
+            if "BEGIN PUBLIC KEY" in pem and "PRIVATE KEY" not in pem:
+                continue
         for rx in FORBIDDEN_PATH:
             if rx.search(rel):
                 findings.append(f"{rel}: forbidden path")

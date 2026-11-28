@@ -1,5 +1,7 @@
 # Working discipline
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 Every task uses this loop. If a step does not apply, say why in the PR or
 handoff; do not skip it silently.
 

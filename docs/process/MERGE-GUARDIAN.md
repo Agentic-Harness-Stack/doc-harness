@@ -1,5 +1,7 @@
 # Operating model: agent review gate (policy v7)
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 Status: active, 2026-11-07. Supersedes Merge Guardian v1 and Quality Manager
 v2/v5/v6. Precedence: `GOVERNANCE.md` > `WORKING-AGREEMENTS.md` > this file >
 `REVIEW.md`/`CI.md`/`PR-ISSUE-SOP.md`/`WORKING-DISCIPLINE.md`. This file is the canonical merge policy;

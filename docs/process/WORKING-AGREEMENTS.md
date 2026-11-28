@@ -1,5 +1,7 @@
 # Working Agreements
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 - Status: active
 - Owner: @ralf003
 - Scope: all human and agent contributors

@@ -24,6 +24,9 @@ from pathlib import Path
 WRITABLE_SUFFIXES = frozenset({".docx", ".md", ".markdown", ".txt", ".text", ".html", ".htm"})
 READ_ONLY_SUFFIXES = frozenset({".pdf"})
 
+_HTML_TR_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.IGNORECASE | re.DOTALL)
+_HTML_CELL_RE = re.compile(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", re.IGNORECASE | re.DOTALL)
+_HTML_TABLE_RE = re.compile(r"<table\b", re.IGNORECASE)
 
 
 def _clean(s: str) -> str:
@@ -96,7 +99,9 @@ def _docx_annotations(path: Path) -> list[dict]:
                             {
                                 "type": "comment",
                                 "text": text,
-                                "author": comment.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}author", ""),
+                                "author": comment.get(
+                                    "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}author", ""
+                                ),
                             }
                         )
             if "word/document.xml" in names:
@@ -105,9 +110,7 @@ def _docx_annotations(path: Path) -> list[dict]:
                     kind = local(node.tag)
                     if kind not in {"ins", "del"}:
                         continue
-                    text = _clean(
-                        "".join(t.text or "" for t in node.iter() if local(t.tag) in {"t", "delText"})
-                    )
+                    text = _clean("".join(t.text or "" for t in node.iter() if local(t.tag) in {"t", "delText"}))
                     if text:
                         out.append({"type": "revision", "text": text, "revision": kind})
     except Exception:
@@ -172,6 +175,8 @@ def extract_markdown(text: str) -> list[dict]:
     in_code = False
     code_buf: list[str] = []
     para_buf: list[str] = []
+    table_count = 0
+    in_table = False
 
     def flush_para():
         nonlocal para_buf
@@ -187,33 +192,48 @@ def extract_markdown(text: str) -> list[dict]:
                 blocks.append({"type": "code", "text": "\n".join(code_buf)})
                 code_buf = []
                 in_code = False
+                # A table cannot continue across a fence: the next pipe row starts
+                # a new table, not the one before the block.
+                in_table = False
             else:
                 flush_para()
                 in_code = True
+                # Same on the way in: the fence ends the table it follows.
+                in_table = False
             continue
         if in_code:
             code_buf.append(line)
             continue
         if not line.strip():
             flush_para()
+            in_table = False
             continue
         m = re.match(r"^(#{1,6})\s+(.*)$", line)
         if m:
             flush_para()
+            in_table = False
             blocks.append({"type": "heading", "level": len(m.group(1)), "text": _clean(m.group(2))})
             continue
         if re.match(r"^\s*(?:[-*+]|\d+[.)])\s+", line):
             flush_para()
+            in_table = False
             blocks.append({"type": "list_item", "text": _clean(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line))})
             continue
         if line.lstrip().startswith(">"):
             flush_para()
+            in_table = False
             blocks.append({"type": "quote", "text": _clean(line.lstrip()[1:])})
             continue
         if re.match(r"^\s*\|.*\|\s*$", line):
             flush_para()
-            blocks.append({"type": "table_row", "text": _clean(line)})
+            if not in_table:
+                table_count += 1
+                in_table = True
+            blocks.append({"type": "table_row", "text": _clean(line), "table": f"md-table-{table_count}"})
             continue
+        # Prose between pipe rows (a caption, a stray paragraph) ends the table, so
+        # a table after it gets its own id instead of resuming this one's run.
+        in_table = False
         para_buf.append(line)
     flush_para()
     if code_buf:
@@ -221,16 +241,64 @@ def extract_markdown(text: str) -> list[dict]:
     return blocks
 
 
+def _table_cell_text(fragment: str) -> str:
+    """Cell text with the characters a table row uses as syntax escaped.
+
+    A cell that contains ``|`` or a backtick would otherwise be re-read as a cell
+    separator or as code-span syntax downstream, so it is escaped here and stays
+    one cell (and one cell's worth of code).
+    """
+    text = _clean(re.sub(r"<[^>]+>", " ", fragment))
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("`", "\\`")
+
+
+def _html_paragraph_blocks(fragment: str) -> list[dict]:
+    plain = re.sub(r"<[^>]+>", " ", fragment)
+    lines = (_clean(part) for part in re.split(r"\n+", plain))
+    return [{"type": "paragraph", "text": line} for line in lines if line]
+
+
+def _html_blocks_without_parser(text: str) -> list[dict]:
+    """Fallback when bs4 is unavailable: keep table rows, prose as paragraphs.
+
+    Flattening ``<tr>`` into the same paragraph as its surroundings loses the cell
+    boundaries the audit reports as skipped content, so rows are lifted out in
+    document order and rebuilt with the same pipe shape markdown uses.
+    """
+    blocks: list[dict] = []
+    cursor = 0
+    table_count = 0
+    for match in _HTML_TR_RE.finditer(text):
+        gap = text[cursor : match.start()]
+        blocks.extend(_html_paragraph_blocks(gap))
+        # Count the tables opened since the previous row so each table's rows
+        # share an id of their own instead of one document-wide run.
+        table_count += len(_HTML_TABLE_RE.findall(gap))
+        cell_texts = [_table_cell_text(cell) for cell in _HTML_CELL_RE.findall(match.group(1))]
+        if any(cell_texts):
+            blocks.append(
+                {
+                    "type": "table_row",
+                    "text": "| " + " | ".join(cell_texts) + " |",
+                    "table": f"html-table-{table_count or 1}",
+                }
+            )
+        cursor = match.end()
+    blocks.extend(_html_paragraph_blocks(text[cursor:]))
+    return blocks
+
+
 def extract_html(text: str) -> list[dict]:
     try:
         from bs4 import BeautifulSoup  # type: ignore
     except Exception:
-        plain = re.sub(r"<[^>]+>", " ", text)
-        return [{"type": "paragraph", "text": _clean(p)} for p in re.split(r"\n+", plain) if _clean(p)]
+        return _html_blocks_without_parser(text)
     soup = BeautifulSoup(text, "html.parser")
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
     blocks: list[dict] = []
+    table_count = 0
+    table_index: dict[int, int] = {}
     for el in soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "blockquote", "tr"]):
         txt = _clean(el.get_text(" ", strip=True))
         if not txt:
@@ -242,7 +310,22 @@ def extract_html(text: str) -> list[dict]:
         elif el.name == "blockquote":
             blocks.append({"type": "quote", "text": txt})
         elif el.name == "tr":
-            blocks.append({"type": "table_row", "text": txt})
+            # Keep cell boundaries: a row whose cells were joined with spaces is
+            # indistinguishable from prose, so table counts would report zero.
+            cell_texts = [_table_cell_text(cell.get_text(" ", strip=True)) for cell in el.find_all(["td", "th"])]
+            if cell_texts:
+                txt = "| " + " | ".join(cell_texts) + " |"
+            # Rows carry the id of their own table, so one table's geometry never
+            # resumes another's. The ``html-table-`` prefix also tells the shape
+            # count that HTML has no delimiter row to skip.
+            owner = el.find_parent("table")
+            if owner is not None and id(owner) not in table_index:
+                table_count += 1
+                table_index[id(owner)] = table_count
+            block: dict = {"type": "table_row", "text": txt}
+            if owner is not None:
+                block["table"] = f"html-table-{table_index[id(owner)]}"
+            blocks.append(block)
         else:
             blocks.append({"type": "paragraph", "text": txt})
     return blocks

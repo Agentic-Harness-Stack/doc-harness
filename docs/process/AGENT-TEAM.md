@@ -1,5 +1,7 @@
 # Agent team
 
+> **v8 supersession:** the unified approval, review-evidence, required-check and merge rules are in [UNIFIED-AGENT-WORKFLOW.md](UNIFIED-AGENT-WORKFLOW.md). Where this file conflicts, that file wins.
+
 Doc-Harness uses a small, typed agent team. Agents do not replace legally required
 human signatures; routine merge approval is agent review under policy v7.
 
