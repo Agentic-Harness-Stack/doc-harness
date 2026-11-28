@@ -180,7 +180,7 @@ def _extract_sentence(
                     entity=entity_from_context(context, start),
                     metric=metric,
                     value=value,
-                    time=value,
+                    time="",
                     polarity=cast(Polarity, polarity),
                     modality=cue_modality,
                     conditions=sentence_conditions,
