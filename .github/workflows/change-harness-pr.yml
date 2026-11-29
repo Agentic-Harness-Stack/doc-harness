@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   change-harness-pr:
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-pr.yml@b9f1c9519e7093a83a19e830ed04d5d202fbd2ff
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-pr.yml@e10fcc622f98f645a235cab4774f3efa49462b3d
     with:
       mode: shadow
       autonomy: R1
@@ -24,12 +24,12 @@ jobs:
     secrets:
       mechanism_token: ${{ secrets.MECHANISM_TOKEN }}
   change-harness-verify:
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verify.yml@b9f1c9519e7093a83a19e830ed04d5d202fbd2ff
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verify.yml@e10fcc622f98f645a235cab4774f3efa49462b3d
     with:
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
       risk: R1
-      harness-ref: b9f1c9519e7093a83a19e830ed04d5d202fbd2ff
+      harness-ref: e10fcc622f98f645a235cab4774f3efa49462b3d
       setup: "python -m pip install --disable-pip-version-check --quiet uv && uv sync"
     secrets:
       mechanism_token: ${{ secrets.MECHANISM_TOKEN }}
