@@ -1,0 +1,28 @@
+{
+  "schema": "change-harness/policy-overlay/v0.1",
+  "profile": "doc-harness",
+  "extends": "default",
+  "demotions": [],
+  "r0": [
+    "docs/**",
+    "benchmark/**",
+    "examples/**"
+  ],
+  "r1": [
+    "tests/**",
+    "packages/*/tests/**"
+  ],
+  "r2": [
+    "packages/*/src/**",
+    "scripts/**"
+  ],
+  "source_paths": [
+    "packages/doc-harness-audit/src",
+    "packages/doc-harness-contracts/src"
+  ],
+  "test_paths": [
+    "tests",
+    "packages/doc-harness-audit/tests",
+    "packages/doc-harness-contracts/tests"
+  ]
+}

@@ -21,6 +21,7 @@ jobs:
       autonomy: R1
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
+      risk_policy: policies/change-harness.policy.json
     secrets:
       mechanism_token: ${{ secrets.MECHANISM_TOKEN }}
   change-harness-verify:
