@@ -5,7 +5,7 @@
     "valid_from":  "2026-11-26T12:40:53Z",
     "valid_until":  "2027-02-24T12:40:53Z",
     "reuse":  {
-                  "ref":  "838123f9ad06a44e12170cd2f888925044c57641",
+                  "ref":  "92aba10c2ea12ab02788affbec4482596cecc454",
                   "repository":  "Agentic-Harness-Stack/change-harness"
               },
     "apps":  {
@@ -25,5 +25,8 @@
     "permit":  {
                    "public_key":  "root/trusted-permit.pub",
                    "digest":  "sha256:50ab9fe77ba1ee4b25f038f65066eb823418866bbf7af66930887d440de8f79e"
-               }
+               },
+    "constraints":  {
+                        "max_permit_ttl_seconds":  600
+                    }
 }
