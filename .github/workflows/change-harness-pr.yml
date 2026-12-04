@@ -22,6 +22,7 @@ jobs:
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
       risk_policy: policies/change-harness.policy.json
+      python_extras: ""
       test_mode: profile
     secrets:
       mechanism_token: ${{ secrets.MECHANISM_TOKEN }}
