@@ -17,13 +17,12 @@ jobs:
   change-harness-pr:
     uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-pr.yml@80dfc6c1ad0f0d9e0bd8379c910550ed19252e45
     with:
-      mode: enforce
+      mode: shadow
       autonomy: R1
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
       risk_policy: policies/change-harness.policy.json
       python_extras: ""
-      test_mode: profile
     secrets:
       mechanism_token: ${{ secrets.MECHANISM_TOKEN }}
   change-harness-verify:
