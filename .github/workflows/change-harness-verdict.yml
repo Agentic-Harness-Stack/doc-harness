@@ -39,7 +39,7 @@ permissions:
 jobs:
   change-harness-enforce:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@92aba10c2ea12ab02788affbec4482596cecc454
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@80dfc6c1ad0f0d9e0bd8379c910550ed19252e45
     with:
       mode: enforce
       autonomy: R1
@@ -53,10 +53,20 @@ jobs:
       risk_policy: policies/change-harness.policy.json
     secrets:
       mechanism_token: ${{ secrets.MECHANISM_TOKEN }}
+      CHANGE_HARNESS_APP_ID: ${{ secrets.CHANGE_HARNESS_APP_ID }}
+      CHANGE_HARNESS_APP_PRIVATE_KEY: ${{ secrets.CHANGE_HARNESS_APP_PRIVATE_KEY }}
+      CHANGE_HARNESS_INSTALLATION_ID: ${{ secrets.CHANGE_HARNESS_INSTALLATION_ID }}
+      CHANGE_HARNESS_MERGER_APP_ID: ${{ secrets.CHANGE_HARNESS_MERGER_APP_ID }}
+      CHANGE_HARNESS_MERGER_APP_PRIVATE_KEY: ${{ secrets.CHANGE_HARNESS_MERGER_APP_PRIVATE_KEY }}
+      CHANGE_HARNESS_MERGER_INSTALLATION_ID: ${{ secrets.CHANGE_HARNESS_MERGER_INSTALLATION_ID }}
+      CHANGE_HARNESS_EVIDENCE_KEY: ${{ secrets.CHANGE_HARNESS_EVIDENCE_KEY }}
+      CHANGE_HARNESS_EVIDENCE_PASSWORD: ${{ secrets.CHANGE_HARNESS_EVIDENCE_PASSWORD }}
+      CHANGE_HARNESS_PERMIT_KEY: ${{ secrets.CHANGE_HARNESS_PERMIT_KEY }}
+      CHANGE_HARNESS_PERMIT_PASSWORD: ${{ secrets.CHANGE_HARNESS_PERMIT_PASSWORD }}
 
   root-approval-upload:
     if: github.event_name == 'workflow_dispatch'
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@92aba10c2ea12ab02788affbec4482596cecc454
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@80dfc6c1ad0f0d9e0bd8379c910550ed19252e45
     with:
       root_approval_upload: true
       upload_pr: ${{ inputs.pr }}
