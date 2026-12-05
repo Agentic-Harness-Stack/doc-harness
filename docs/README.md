@@ -37,6 +37,7 @@
 - [Agent team](process/AGENT-TEAM.md)
 - [Branch protection](process/BRANCH-PROTECTION.md)
 - [CI and release gates](process/CI.md)
+- [Change-harness R1 adoption](process/CHANGE-HARNESS-READINESS.md)
 - [PR and issue triage SOP](process/PR-ISSUE-SOP.md)
 - [Working discipline](process/WORKING-DISCIPLINE.md)
 - [Sign-off records](process/signoffs/README.md)
