@@ -18,7 +18,7 @@ app: existing
 profile: profiles/doc-harness.json
 reuse:
   repo: Agentic-Harness-Stack/change-harness
-  ref: f86e86dbc50071d3b1b5c60f0a3e76c4edad8df6
+  ref: 1a2edec92d0d237a854759c0f91ef198f9a0375b
 detected:
   languages:
     - python

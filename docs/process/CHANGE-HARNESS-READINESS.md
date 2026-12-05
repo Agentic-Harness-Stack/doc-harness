@@ -21,8 +21,8 @@ track, not a reason to weaken the gate.
 
 | Item | State |
 |---|---|
-| Consumer mode | `shadow` on doc-harness `main` (`515174c`) |
-| Pinned change-harness | `80dfc6c`; latest audited `f86e86d` adds a cosign-path fix |
+| Consumer mode | `shadow` on doc-harness `main` (`306caf4`) |
+| Pinned change-harness | `1a2edec`; profile trusted-test evidence and admission-profile binding |
 | Admission environment | `admission` exists, branch policy is exactly `main` |
 | Admission secrets | all ten required `CHANGE_HARNESS_*` names are present |
 | Root material | root-signed lightweight policy and seat registry verify locally |
@@ -38,16 +38,17 @@ exposed the missing R1 wiring below. It did not authorize a merge.
 
 ### P0: reusable enforce R1 evidence wiring (change-harness)
 
-- `trusted_evidence.py` is invoked without the pinned cosign path; fixed on
-  change-harness `main` (`f86e86d`), not yet consumed by doc-harness.
-- `run_profile.py --tests-only` emits count-only evidence. R1 needs the
-  trusted-test evidence shape: `tests` block, expected/actual IDs,
-  `removed_test_ids`, `weakened_test_ids`, `skipped_ids`, and digests.
-- The reusable enforce path does not invoke `check_admission_inputs.py` or pass
-  `--admission-inputs`, `--seat-registry`, `--attestations`,
+- [x] `trusted_evidence.py` receives the pinned cosign path.
+- [x] `run_profile.py --tests-only` emits the trusted-test evidence shape:
+  `tests` block, actual/expected IDs, skipped IDs, expected digest, and
+  base-derived removed/weakened IDs. A local doc-harness run produced 521
+  tests, zero skipped, and no removed/weakened IDs; the evidence and R1 oracle
+  validators accepted it.
+- [x] The enforce verify path uses the consumer's admission profile, so the
+  report project/profile/digest/phase plan matches the builder.
+- [ ] The reusable enforce path still does not invoke `check_admission_inputs.py`
+  or pass `--admission-inputs`, `--seat-registry`, `--attestations`,
   `--quorum-policy`, and `--attestation-public-keys-dir`.
-- The verification report is rejected for project/profile/profile-digest/phase
-  mismatch. Its producer and consumer must bind the same profile and plan.
 
 ### P1: doc-harness R1 admission evidence
 
