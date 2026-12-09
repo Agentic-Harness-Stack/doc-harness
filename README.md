@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="docs/assets/doc-harness.png" alt="Doc-Harness" width="112" />
+</div>
+
 # Doc-Harness
 
 **English** | [Chinese](README.zh-CN.md)
