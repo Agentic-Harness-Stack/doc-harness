@@ -32,6 +32,10 @@ For tech leads, architects, documentation teams, and reviewers.
 
 After install: `uv run doc-harness audit examples/quickstart/sample.md --genre proposal`
 
+<div align="center">
+  <img src="docs/assets/agentic-harness-stack-hero.jpg" alt="An agent at work inside a locked, policy-controlled enclosure" width="720" />
+</div>
+
 ## Have you seen documents like this?
 
 - A confident conclusion with no data, baseline, or source.

@@ -25,6 +25,10 @@ Doc-Harness 是一个审计优先的中文技术文档工具。v0.1 提供 `audi
 
 装好后试一下：`uv run doc-harness audit examples/quickstart/sample.md --genre proposal`
 
+<div align="center">
+  <img src="docs/assets/agentic-harness-stack-hero.jpg" alt="智能体在带锁、受策略约束的封闭空间内工作" width="720" />
+</div>
+
 ## 你是不是也见过这样的文档？
 
 - 结论很漂亮，但没有数据、口径或来源；
