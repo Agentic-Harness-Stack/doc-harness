@@ -1,32 +1,32 @@
 {
-    "schema":  "change-harness/lightweight-policy/v0.1",
-    "epoch":  1,
-    "root_fingerprint":  "0e:82:f9:db:31:aa:ad:89:08:ae:b7:37:5e:38:e4:6f:15:36:5e:6a:3d:df:88:e1:15:ec:21:f9:3e:dc:b2:eb",
-    "valid_from":  "2026-11-26T12:40:53Z",
-    "valid_until":  "2027-02-24T12:40:53Z",
-    "reuse":  {
-                  "ref":  "1a2edec92d0d237a854759c0f91ef198f9a0375b",
-                  "repository":  "Agentic-Harness-Stack/change-harness"
-              },
-    "apps":  {
-                 "merger":  {
-                                "app_id":  5875157,
-                                "installation_id":  184683283
-                            },
-                 "adjudicator":  {
-                                     "app_id":  5871655,
-                                     "installation_id":  184585264
-                                 }
-             },
-    "evidence":  {
-                     "public_key":  "root/trusted-evidence.pub",
-                     "digest":  "sha256:61234e3f754743f70501fe37743e497052b540f248bbeb21f7fcaf44b7c07d02"
-                 },
-    "permit":  {
-                   "public_key":  "root/trusted-permit.pub",
-                   "digest":  "sha256:50ab9fe77ba1ee4b25f038f65066eb823418866bbf7af66930887d440de8f79e"
-               },
-    "constraints":  {
-                        "max_permit_ttl_seconds":  600
-                    }
+    "schema": "change-harness/lightweight-policy/v0.1",
+    "epoch": 1,
+    "root_fingerprint": "0e:82:f9:db:31:aa:ad:89:08:ae:b7:37:5e:38:e4:6f:15:36:5e:6a:3d:df:88:e1:15:ec:21:f9:3e:dc:b2:eb",
+    "valid_from": "2026-11-26T12:40:53Z",
+    "valid_until": "2027-02-24T12:40:53Z",
+    "reuse": {
+        "ref": "4e1536cb0d0875b5a6c50c3033e0bb836817bd68",
+        "repository": "Agentic-Harness-Stack/change-harness"
+    },
+    "apps": {
+        "merger": {
+            "app_id": 5875157,
+            "installation_id": 184683283
+        },
+        "adjudicator": {
+            "app_id": 5871655,
+            "installation_id": 184585264
+        }
+    },
+    "evidence": {
+        "public_key": "root/trusted-evidence.pub",
+        "digest": "sha256:61234e3f754743f70501fe37743e497052b540f248bbeb21f7fcaf44b7c07d02"
+    },
+    "permit": {
+        "public_key": "root/trusted-permit.pub",
+        "digest": "sha256:50ab9fe77ba1ee4b25f038f65066eb823418866bbf7af66930887d440de8f79e"
+    },
+    "constraints": {
+        "max_permit_ttl_seconds": 600
+    }
 }
