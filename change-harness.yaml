@@ -3,7 +3,7 @@
 # Author is omitted; the PR principal becomes the author at runtime.
 schema: change-harness/consumer/v0.1
 repo: Agentic-Harness-Stack/doc-harness
-mode: shadow
+mode: enforce
 autonomy: R1
 reviewers:
   primary_reviewer:
