@@ -21,7 +21,7 @@ jobs:
       autonomy: R1
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
-      risk_policy: policies/change-harness.policy.json
+      risk_policy: policies/doc-harness.policy.json
       python_extras: ""
       external_tests: ""
   change-harness-verify:

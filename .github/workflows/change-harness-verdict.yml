@@ -43,7 +43,7 @@ jobs:
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
       source_paths: "packages/doc-harness-audit/src,packages/doc-harness-contracts/src"
-      risk_policy: policies/change-harness.policy.json
+      risk_policy: policies/doc-harness.policy.json
       python_extras: ""
       external_tests: ""
       test_mode: profile
