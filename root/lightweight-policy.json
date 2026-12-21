@@ -6,7 +6,7 @@
     "valid_until": "2027-02-24T12:40:53Z",
     "reuse": {
         "ref": "4e1536cb0d0875b5a6c50c3033e0bb836817bd68",
-        "repository": "Agentic-Harness-Stack/change-harness"
+        "repository": "Agentic-Harness-Stack/change-harness-dist"
     },
     "apps": {
         "merger": {
