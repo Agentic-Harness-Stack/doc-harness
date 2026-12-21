@@ -47,7 +47,6 @@ jobs:
       python_extras: ""
       external_tests: ""
       test_mode: profile
-    secrets: inherit
 
   root-approval-upload:
     if: github.event_name == 'workflow_dispatch'
@@ -57,4 +56,3 @@ jobs:
       upload_pr: ${{ inputs.pr }}
       root_approval_b64: ${{ inputs.root_approval_b64 }}
       root_approval_bundle_b64: ${{ inputs.root_approval_bundle_b64 }}
-    secrets: inherit
