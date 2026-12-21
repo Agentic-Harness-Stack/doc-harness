@@ -12,7 +12,7 @@ def test_lightweight_policy_binds_root_apps_and_verifiers() -> None:
     policy = json.loads((ROOT / "root" / "lightweight-policy.json").read_text())
     assert policy["schema"] == "change-harness/lightweight-policy/v0.1"
     assert policy["root_fingerprint"]
-    assert policy["reuse"]["repository"] == "Agentic-Harness-Stack/change-harness"
+    assert policy["reuse"]["repository"] == "Agentic-Harness-Stack/change-harness-dist"
     assert policy["apps"]["adjudicator"]["app_id"] > 0
     assert policy["apps"]["merger"]["app_id"] > 0
     assert policy["evidence"]["digest"].startswith("sha256:")
