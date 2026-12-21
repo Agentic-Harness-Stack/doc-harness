@@ -24,6 +24,7 @@ jobs:
       risk_policy: policies/doc-harness.policy.json
       python_extras: ""
       external_tests: ""
+      test_mode: profile
   change-harness-verify:
     uses: Agentic-Harness-Stack/change-harness-dist/.github/workflows/change-harness-verify.yml@587db4e57f293f669cc7dd29594d248c0114bc6f
     with:
