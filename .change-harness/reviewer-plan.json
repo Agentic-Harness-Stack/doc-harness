@@ -1,0 +1,50 @@
+{
+  "assurance": "triple",
+  "reviewer_count": 3,
+  "schema": "change-harness/reviewer-plan/v0.1",
+  "seats": [
+    {
+      "agent": "kilo-cli-primary",
+      "context": "primary_reviewer",
+      "execution": "command",
+      "framework": "kilo-cli",
+      "model_family": "kilo-cli",
+      "owner": "primary-owner",
+      "principal": "agent:kilo-cli-primary",
+      "provider": "local-agent-kilo-cli",
+      "runner_location": "local",
+      "seat": "primary_reviewer",
+      "signing": "runtime",
+      "vendor": "kilo"
+    },
+    {
+      "agent": "hermes-adversarial",
+      "context": "adversarial_reviewer",
+      "execution": "command",
+      "framework": "hermes",
+      "model_family": "hermes-cli",
+      "owner": "adversarial-owner",
+      "principal": "agent:hermes-adversarial",
+      "provider": "local-agent-hermes",
+      "runner_location": "local",
+      "seat": "adversarial_reviewer",
+      "signing": "runtime",
+      "vendor": "hermes"
+    },
+    {
+      "agent": "openclaw-contracts",
+      "context": "contracts_reviewer",
+      "execution": "command",
+      "framework": "openclaw",
+      "model_family": "openclaw-cli",
+      "owner": "contracts-owner",
+      "principal": "agent:openclaw-contracts",
+      "provider": "local-agent-openclaw",
+      "runner_location": "local",
+      "seat": "contracts_reviewer",
+      "signing": "runtime",
+      "vendor": "openclaw"
+    }
+  ],
+  "target_risk": "R3"
+}

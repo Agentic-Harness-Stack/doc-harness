@@ -1,0 +1,26 @@
+{
+  "hermes-adversarial": {
+    "seat": "adversarial_reviewer",
+    "principal": "agent:hermes-adversarial",
+    "vendor": "hermes",
+    "model_family": "hermes-cli",
+    "framework": "hermes",
+    "context": "adversarial_reviewer"
+  },
+  "kilo-cli-primary": {
+    "seat": "primary_reviewer",
+    "principal": "agent:kilo-cli-primary",
+    "vendor": "kilo",
+    "model_family": "kilo-cli",
+    "framework": "kilo-cli",
+    "context": "primary_reviewer"
+  },
+  "openclaw-contracts": {
+    "seat": "contracts_reviewer",
+    "principal": "agent:openclaw-contracts",
+    "vendor": "openclaw",
+    "model_family": "openclaw-cli",
+    "framework": "openclaw",
+    "context": "contracts_reviewer"
+  }
+}
