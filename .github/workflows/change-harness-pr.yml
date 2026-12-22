@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   change-harness-pr:
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-pr.yml@9ed75d172f27afe42eefd5d03a8bb36b8db40fea
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-pr.yml@f2c863d24fbe724a55987cdb0e8da1f656c41928
     with:
       mode: enforce
       autonomy: R1
@@ -26,12 +26,12 @@ jobs:
       external_tests: ""
       test_mode: profile
   change-harness-verify:
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verify.yml@9ed75d172f27afe42eefd5d03a8bb36b8db40fea
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-verify.yml@f2c863d24fbe724a55987cdb0e8da1f656c41928
     with:
       profile: profiles/doc-harness.json
       runner: '["ubuntu-latest"]'
       risk: R1
-      harness-ref: 9ed75d172f27afe42eefd5d03a8bb36b8db40fea
+      harness-ref: f2c863d24fbe724a55987cdb0e8da1f656c41928
       setup: "python3 -m pip install --disable-pip-version-check --quiet uv && uv sync"
 
 # touch for workflow validation
