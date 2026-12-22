@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN_RE = re.compile(r"@([0-9a-f]{40})\b")
-DISTRIBUTION_REF = "71c70ebe1b0ec68aab19f420e24cb671b63a3824"
+DISTRIBUTION_REF = "cb3f07ff8427916858a28f8a41acaf2601526e3f"
 AUDITED_REUSE_REFS = {
     "260fe9effa16346061df520c8f0eff14bcfc5a04",
     "3462ecf7c885e8f30d70aded6c70d455ac2ad2e2",
