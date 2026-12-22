@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN_RE = re.compile(r"@([0-9a-f]{40})\b")
-DISTRIBUTION_REF = "587db4e57f293f669cc7dd29594d248c0114bc6f"
+DISTRIBUTION_REF = "5ded7b8c71685162982e628953fcbc32c476eb83"
 AUDITED_REUSE_REFS = {
     "260fe9effa16346061df520c8f0eff14bcfc5a04",
     "3462ecf7c885e8f30d70aded6c70d455ac2ad2e2",
@@ -18,7 +18,7 @@ AUDITED_REUSE_REFS = {
 
 def test_workflow_pins_match_distribution_ref() -> None:
     policy = json.loads((ROOT / "root" / "lightweight-policy.json").read_text())
-    assert policy["reuse"]["repository"] == "Agentic-Harness-Stack/change-harness-dist"
+    assert policy["reuse"]["repository"] == "Agentic-Harness-Stack/change-harness"
     assert policy["reuse"]["ref"] in AUDITED_REUSE_REFS
     for name in ("change-harness-pr.yml", "change-harness-verdict.yml"):
         text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
