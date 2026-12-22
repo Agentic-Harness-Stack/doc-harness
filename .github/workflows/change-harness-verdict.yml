@@ -28,7 +28,7 @@ concurrency:
 
 permissions:
   contents: read
-  actions: write
+  actions: read
   checks: write
   pull-requests: write
   id-token: write
@@ -36,7 +36,7 @@ permissions:
 jobs:
   change-harness-enforce:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@f2c863d24fbe724a55987cdb0e8da1f656c41928
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@15649d263b8d272e77714e50e7103c353553d4e8
     secrets:
       onboard_app_id: ${{ secrets.onboard_app_id }}
       onboard_app_private_key: ${{ secrets.onboard_app_private_key }}
@@ -63,7 +63,7 @@ jobs:
 
   root-approval-upload:
     if: github.event_name == 'workflow_dispatch'
-    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@f2c863d24fbe724a55987cdb0e8da1f656c41928
+    uses: Agentic-Harness-Stack/change-harness/.github/workflows/change-harness-enforce.yml@15649d263b8d272e77714e50e7103c353553d4e8
     secrets:
       onboard_app_id: ${{ secrets.onboard_app_id }}
       onboard_app_private_key: ${{ secrets.onboard_app_private_key }}
